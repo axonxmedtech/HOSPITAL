@@ -720,10 +720,19 @@ public class ClinicalPdfService {
                 labHead.setSpacingBefore(10f);
                 document.add(labHead);
                 String tests = labOrders.stream()
+                        .filter(o -> !"CANCELLED".equals(o.getStatus()))
                         .map(com.hms.entity.LabOrder::getTestName)
                         .filter(java.util.Objects::nonNull)
                         .collect(java.util.stream.Collectors.joining(", "));
                 document.add(new Paragraph(tests, PdfLayoutHelper.NORMAL_FONT));
+                // Results recorded since the visit (Lab Results tab) print under the tests.
+                for (com.hms.entity.LabOrder o : labOrders) {
+                    if (o.getResultText() == null || "CANCELLED".equals(o.getStatus())) continue;
+                    Paragraph r = new Paragraph();
+                    r.add(new com.lowagie.text.Chunk(o.getTestName() + ": ", PdfLayoutHelper.UNICODE_BOLD_FONT));
+                    r.add(new com.lowagie.text.Chunk(o.getResultText(), PdfLayoutHelper.NORMAL_FONT));
+                    document.add(r);
+                }
             }
 
             // 5. Follow-up date (printed when the doctor scheduled one)

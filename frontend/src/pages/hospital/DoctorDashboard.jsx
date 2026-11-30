@@ -14,6 +14,7 @@ import EmptyState from '../../components/EmptyState';
 import FollowUpPanel from '../../components/FollowUpPanel';
 import HospitalInventoryTab from '../../components/HospitalInventoryTab';
 import IpdAdmitModal from '../../components/IpdAdmitModal';
+import OpdLabResultsView from '../../components/lab/OpdLabResultsView';
 import LowStockBanner from '../../components/LowStockBanner';
 import MedicineInventoryTab from '../../components/MedicineInventoryTab';
 import Navbar from '../../components/Navbar';
@@ -85,6 +86,7 @@ const DOCTOR_SUBTITLES = {
   ipd: 'Your admitted patients, in the wards and in ICU',
   billing: 'Bills for your consultations and admissions',
   'follow-ups': 'Your patients asked to come back, by due date',
+  'lab-results': 'Lab tests you advised — results as reports come in',
   ot: 'Your surgery requests and scheduled operations',
 };
 
@@ -972,6 +974,7 @@ const DoctorDashboard = () => {
     ...(hasAppointments ? [{ id: 'appointments', label: 'Appointments', icon: null }] : []),
     { id: 'opd', label: 'OPD', icon: null },
     { id: 'follow-ups', label: 'Follow-ups', icon: null },
+    { id: 'lab-results', label: 'Lab Results', icon: null },
     ...(hasIPD ? [{ id: 'ipd', label: 'IPD', icon: null }] : []),
     ...(hasBilling ? [{ id: 'billing', label: 'Billing', icon: null }] : []),
     ...(hasBilling ? [{ id: 'daily-collection', label: 'Daily Collection', icon: null }] : []),
@@ -1845,6 +1848,7 @@ const DoctorDashboard = () => {
                 ))}
 
               {activeTab === 'follow-ups' && <FollowUpPanel role="DOCTOR" mine />}
+              {activeTab === 'lab-results' && <OpdLabResultsView canCancel />}
 
               {activeTab === 'opd' &&
                 (opds.length > 0 ? (
