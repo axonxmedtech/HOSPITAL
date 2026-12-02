@@ -311,6 +311,11 @@ public final class TenantTables {
         // Patients' rights requests and their history: evidence the facility answered them.
         retain("privacy_requests", Ownership.DIRECT);
         retain("privacy_request_events", Ownership.DIRECT);
+        // Breach register (facility-owned rows; AxonX's own have hospital_id NULL) and the notices
+        // AxonX sent each facility: legal evidence of how a breach was handled.
+        retain("security_incidents", Ownership.DIRECT);
+        retain("security_incident_events", Ownership.DIRECT);
+        retain("incident_facility_notices", Ownership.DIRECT);
         retain("bed_status_audits", Ownership.DIRECT);
         retain("support_tickets", Ownership.DIRECT);
 

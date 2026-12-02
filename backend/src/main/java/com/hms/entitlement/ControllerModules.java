@@ -52,7 +52,9 @@ public final class ControllerModules {
                 // them a notice, whatever its plan.
                 "PatientPrivacyController",
                 // Patients' rights requests and grievances (DPDP): owed by every facility.
-                "PrivacyRequestController");
+                "PrivacyRequestController",
+                // The facility's own breach register and AxonX's security notices (DPDP).
+                "HospitalIncidentController");
 
         put(EntitlementRegistry.OPD, "OpdController", "VitalSettingsController",
                 // Follow-ups are the tail of an OPD consultation, so they follow OPD.
@@ -113,6 +115,7 @@ public final class ControllerModules {
             "PlatformUserController", "PlatformTicketController", "PlatformFaqController",
             "PlatformMedicineController", "PlatformInventoryItemController", "PlatformAuditController",
             "PlatformStatementController", "PlatformLegalController",
+            "PlatformIncidentController", "PlatformDataExportController",
             "HealthController", "PublicLegalController");
 
     /** The module this controller belongs to, or null if it has not been declared. */

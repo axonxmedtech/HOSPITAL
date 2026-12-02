@@ -81,6 +81,9 @@ class ClinicPharmacyIsolationTest {
             // type signs the same platform contract; reads only the caller's own record.
             "LegalAcceptanceController",
             "HospitalAuthController",
+            // A facility's own breach register and AxonX's security notices: every tenant type
+            // processes personal data, so /clinic and /pharmacy too. Admin-only, own facility only.
+            "HospitalIncidentController",
             "HospitalFeeController",
             "HospitalInventoryController",
             "HospitalServiceController",

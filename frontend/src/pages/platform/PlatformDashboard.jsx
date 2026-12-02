@@ -5,6 +5,7 @@ import ActionMenu from '../../components/ActionMenu';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import DataTable from '../../components/DataTable';
 import DateSelect from '../../components/DateSelect';
+import IncidentRegister from '../../components/incidents/IncidentRegister';
 import Navbar from '../../components/Navbar';
 import PageHeader from '../../components/PageHeader';
 import PlansTab from '../../components/PlansTab';
@@ -22,6 +23,7 @@ import { SkeletonTable, SkeletonDashboard } from '../../components/Skeleton';
 import { useToast } from '../../context/ToastContext';
 import { API_BASE_URL } from '../../services/apiService';
 import authService from '../../services/authService';
+import incidentService from '../../services/incidentService';
 import platformService from '../../services/platformService';
 import statsCache from '../../services/platformStatsCache';
 import { extractApiError } from '../../utils/apiError';
@@ -766,6 +768,7 @@ const PlatformDashboard = () => {
     // What users could not find in in-app help, and how answers were rated.
     { id: 'help_insights', label: 'Help Insights', isTopLevel: true },
     { id: 'legal', label: 'Legal', isTopLevel: true },
+    { id: 'incidents', label: 'Incidents', isTopLevel: true },
   ];
 
   // Helper: Get display label for active tab
@@ -846,6 +849,9 @@ const PlatformDashboard = () => {
                     'What users could not find in in-app help, and how each answer was rated.';
                 else if (subtab === 'plans')
                   subtitle = 'Prices, modules and limits of each plan facilities can be on.';
+                else if (activeTab === 'incidents')
+                  subtitle =
+                    'Security incidents and breaches: CERT-In within 6 hours, affected facilities within 24 hours.';
                 else if (activeTab === 'legal')
                   subtitle =
                     'Terms, Data Processing Agreement and Privacy Policy: publish versions and see who has accepted.';
@@ -1068,6 +1074,7 @@ const PlatformDashboard = () => {
           {/* Help Insights — unanswered help questions and answer ratings */}
           {activeTab === 'help_insights' && <HelpInsightsTab />}
           {activeTab === 'legal' && <LegalTab />}
+          {activeTab === 'incidents' && <IncidentRegister scope="platform" />}
 
           {/* Inventory Items Tab */}
           {(() => {
@@ -3033,6 +3040,31 @@ const HospitalsTable = ({
                   </svg>
                 ),
                 danger: true,
+              },
+              {
+                // DPA §11 exit export: everything this facility has, as CSVs. Reason audited.
+                label: 'Export all data',
+                onClick: async () => {
+                  try {
+                    await incidentService.exportFacility(info.row.original);
+                  } catch {
+                    globalThis.alert('The export failed. Please try again.');
+                  }
+                },
+                icon: (
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-4 w-4"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                ),
               },
               {
                 label: info.row.original.isActive ? 'Deactivate' : 'Activate',

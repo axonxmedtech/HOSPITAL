@@ -2813,6 +2813,33 @@ CREATE TABLE IF NOT EXISTS privacy_request_events (
   KEY idx_privacy_request_events_request (hospital_id, request_id, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- V55: breach register (DPDP Phase 4).
+CREATE TABLE IF NOT EXISTS security_incident_events (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  incident_id BIGINT NOT NULL,
+  hospital_id BIGINT NULL,
+  event_type VARCHAR(40) NOT NULL,
+  note VARCHAR(4000) NULL,
+  performed_by VARCHAR(255) NULL,
+  performed_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_security_incident_events (incident_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS incident_facility_notices (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  incident_id BIGINT NOT NULL,
+  hospital_id BIGINT NOT NULL,
+  message VARCHAR(4000) NOT NULL,
+  notified_by VARCHAR(255) NULL,
+  notified_at DATETIME(6) NOT NULL,
+  acknowledged_by VARCHAR(255) NULL,
+  acknowledged_at DATETIME(6) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_incident_facility (incident_id, hospital_id),
+  KEY idx_incident_notices_hospital (hospital_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Indexes created by Flyway migrations (V6, V7, V11). Mirrored here so a database built from
 -- this file (dev, a fresh install, a restore drill) has the same query performance as

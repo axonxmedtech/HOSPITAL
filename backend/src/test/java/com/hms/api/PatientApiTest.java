@@ -222,6 +222,47 @@ class PatientApiTest {
         assertThat(mine.getBody()).contains("COMPLETED");
     }
 
+    /** DPDP Phase 4: the Super Admin's exit export is a real ZIP of this facility's data, without secrets. */
+    @Test
+    void facilityExport_zipsTheFacilitysTables_withoutPasswords_andNeedsAReason() throws Exception {
+        String body = "{\"name\":\"Export Patient\",\"dateOfBirth\":\"1970-02-02\",\"gender\":\"MALE\","
+                + "\"phone\":\"9900115566\",\"privacyConsent\":{\"status\":\"GIVEN\",\"givenBy\":\"PATIENT\"}}";
+        assertThat(rest.exchange("/hospital/patients", HttpMethod.POST, new HttpEntity<>(body, auth()), String.class)
+                .getStatusCode().is2xxSuccessful()).isTrue();
+
+        com.hms.entity.User su = new com.hms.entity.User();
+        su.setEmail("sa-" + System.nanoTime() + "@apitest.com");
+        su.setPassword("{noop}x");
+        su.setName("Super");
+        su.setRole("SUPER_ADMIN");
+        su.setIsActive(true);
+        su = userRepository.save(su);
+        HttpHeaders sa = new HttpHeaders();
+        sa.setBearerAuth(jwtUtil.generateToken(su.getId(), su.getEmail(), "SUPER_ADMIN", null, List.of(), null, null,
+                List.of(), su.getTokenVersion()));
+
+        String url = "/platform/hospitals/" + hospital.getPublicId() + "/export";
+        assertThat(rest.exchange(url + "?reason=x", HttpMethod.GET, new HttpEntity<>(sa), String.class)
+                .getStatusCode().value()).isEqualTo(400);
+        assertThat(rest.exchange(url + "?reason=Client+leaving", HttpMethod.GET, new HttpEntity<>(auth()), String.class)
+                .getStatusCode().value()).as("a facility admin cannot export").isIn(401, 403);
+
+        ResponseEntity<byte[]> zip = rest.exchange(url + "?reason=Client+leaving", HttpMethod.GET,
+                new HttpEntity<>(sa), byte[].class);
+        assertThat(zip.getStatusCode().is2xxSuccessful()).isTrue();
+        java.util.Map<String, String> files = new java.util.HashMap<>();
+        try (var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip.getBody()))) {
+            java.util.zip.ZipEntry e;
+            while ((e = in.getNextEntry()) != null) {
+                files.put(e.getName(), new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+        assertThat(files).containsKeys("README.txt", "hospitals.csv", "patients.csv", "users.csv", "patient_consents.csv");
+        assertThat(files.get("patients.csv")).contains("Export Patient");
+        assertThat(files.get("users.csv")).contains("admin-" + hospital.getId()).doesNotContain("password");
+        assertThat(files.get("README.txt")).contains("patients: 1");
+    }
+
     @Test
     void registerPatient_missingDateOfBirth_returns400() {
         String body = "{\"name\":\"No DOB\",\"gender\":\"MALE\",\"phone\":\"9900112233\"}";

@@ -243,6 +243,19 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
 - **Nominee:** a patient's nominee is their latest `COMPLETED` `NOMINATION`.
 - Design: `docs/superpowers/specs/2026-12-02-privacy-requests-design.md`.
 
+### Breach register, exit export & log retention (DPDP Phase 4)
+
+- **Incidents:** `security_incidents` belong to one owner. `hospital_id` NULL means an AxonX incident (Platform → Incidents, Super Admin). Set means the facility's own (Settings → Security Incidents, admin, all tenant types).
+  - `service/security/IncidentService` loads an incident only scoped to its owner.
+  - Clocks run from `detected_at`: CERT-In 6 h (platform), affected facilities 24 h (platform), Data Protection Board 72 h plus patients (facility). Each shows as PENDING, OVERDUE, ON_TIME or LATE.
+  - Status only moves forward (OPEN → CONTAINED → RESOLVED → CLOSED). Closing needs a root cause and the remediation.
+  - History is in `security_incident_events` (append-only). AxonX → facility notices are `incident_facility_notices`, with an in-app alert and acknowledgement.
+- **Exit export:** `GET /platform/hospitals/{publicId}/export?reason=` (`FacilityDataExportService`) returns a ZIP of CSVs.
+  - Every table comes from `TenantTables`. A table without a predicate is reached via `patient_id`, admission or `batch_id`, and anything unreachable is listed in README.txt.
+  - Secret columns are dropped. It runs as one read-only REPEATABLE READ snapshot, and the audit row is written before any streaming.
+- **Logs:** run `scripts/ops/log-retention.sh` on the VPS (journald and nginx, 400 days).
+- **Runbook:** `docs/security/INCIDENT_RESPONSE.md`. Design: `docs/superpowers/specs/2026-12-02-incident-register-design.md`.
+
 ### Design docs
 
 Specs and phase plans live under `docs/superpowers/specs/` and `docs/superpowers/plans/` (dated markdown). Consult the latest `nursing-mgmt-phase*` docs before extending the nurse module.
