@@ -127,7 +127,7 @@ const LegalAcceptanceGate = () => {
           {signatoryRequired && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="text-sm text-gray-700">
-                Your full name
+                <span>Your full name</span>
                 <input
                   className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
                   value={name}
@@ -137,7 +137,7 @@ const LegalAcceptanceGate = () => {
                 />
               </label>
               <label className="text-sm text-gray-700">
-                Designation
+                <span>Designation</span>
                 <input
                   className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
                   value={designation}

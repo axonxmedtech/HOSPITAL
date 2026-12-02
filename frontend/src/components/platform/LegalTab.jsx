@@ -281,7 +281,7 @@ const LegalTab = () => {
         <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
           <h3 className="font-bold text-gray-900">{form.id ? 'Edit draft' : 'New draft'}</h3>
           <label className="block text-sm text-gray-700">
-            Document
+            <span>Document</span>
             <select
               className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
               value={form.docType}
@@ -296,7 +296,7 @@ const LegalTab = () => {
             </select>
           </label>
           <label className="block text-sm text-gray-700">
-            Title
+            <span>Title</span>
             <input
               className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
               value={form.title}
@@ -305,7 +305,7 @@ const LegalTab = () => {
             />
           </label>
           <label className="block text-sm text-gray-700">
-            What changed (shown to users when they re-accept)
+            <span>What changed (shown to users when they re-accept)</span>
             <input
               className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
               value={form.changeSummary}
@@ -314,7 +314,7 @@ const LegalTab = () => {
             />
           </label>
           <label className="block text-sm text-gray-700">
-            Text (plain text; blank lines separate paragraphs)
+            <span>Text (plain text; blank lines separate paragraphs)</span>
             <textarea
               className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-xs"
               rows={20}

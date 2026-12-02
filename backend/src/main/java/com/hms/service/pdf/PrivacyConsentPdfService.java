@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -63,7 +64,7 @@ public class PrivacyConsentPdfService {
         doc.add(new Paragraph(label(lang, "sign") + ": ______________________________", text));
         doc.add(new Paragraph(label(lang, "guardian") + ": ______________________________", text));
         doc.add(new Paragraph(label(lang, "staff") + ": ______________________________", text));
-        doc.add(new Paragraph(label(lang, "date") + ": " + LocalDate.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy")), text));
+        doc.add(new Paragraph(label(lang, "date") + ": " + LocalDate.now(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM-yyyy")), text));
         Paragraph ref = new Paragraph("Notice v" + notice.getVersion() + " · " + abbreviate(notice.getContentHash()), EN_TEXT);
         ref.setSpacingBefore(18);
         doc.add(ref);
