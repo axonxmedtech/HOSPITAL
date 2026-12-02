@@ -44,7 +44,10 @@ public class TenantAccessGuardFilter extends OncePerRequestFilter {
     private static final List<Pattern> ALWAYS_ALLOWED = List.of(
             Pattern.compile("^/tickets(/.*)?$"),
             Pattern.compile("^/notifications(/.*)?$"),
-            Pattern.compile("^/help(/.*)?$"));
+            Pattern.compile("^/help(/.*)?$"),
+            // Accepting the current legal documents is never "new work" (LegalAcceptanceGuardFilter):
+            // a tenant whose demo ended must still be able to agree to the Terms.
+            Pattern.compile("^/legal(/.*)?$"));
     private static final Set<String> ALWAYS_ALLOWED_EXACT = Set.of("/auth/profile", "/login");
 
     /** New work that stops once a plan has expired (POST, after the tenant prefix is removed). */

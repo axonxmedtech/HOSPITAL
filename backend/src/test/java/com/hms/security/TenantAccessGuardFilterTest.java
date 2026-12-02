@@ -23,6 +23,8 @@ class TenantAccessGuardFilterTest {
         assertThat(TenantAccessGuardFilter.refuses(State.DEMO_ENDED, "PUT", "/auth/profile")).isFalse();
         // In-app help keeps working: a user can still learn the software after a demo ends.
         assertThat(TenantAccessGuardFilter.refuses(State.DEMO_ENDED, "PUT", "/help/progress")).isFalse();
+        // Accepting the current Terms / Privacy Policy (LegalAcceptanceGuardFilter) is never blocked.
+        assertThat(TenantAccessGuardFilter.refuses(State.DEMO_ENDED, "POST", "/legal/accept")).isFalse();
     }
 
     @Test
