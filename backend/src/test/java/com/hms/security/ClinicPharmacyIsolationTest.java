@@ -72,6 +72,9 @@ class ClinicPharmacyIsolationTest {
             // serves. Reachable from /clinic, never /pharmacy, for the same reason as documents.
             "PatientImportController",
             "HospitalAuditController",
+            // Legal documents every staff login accepts (Terms, DPA, Privacy Policy). Each tenant
+            // type signs the same platform contract; reads only the caller's own record.
+            "LegalAcceptanceController",
             "HospitalAuthController",
             "HospitalFeeController",
             "HospitalInventoryController",

@@ -10,6 +10,7 @@ import PageHeader from '../../components/PageHeader';
 import PlansTab from '../../components/PlansTab';
 import HelpInsightsTab from '../../components/platform/HelpInsightsTab';
 import HospitalPlanControls from '../../components/platform/HospitalPlanControls';
+import LegalTab from '../../components/platform/LegalTab';
 import SubscriptionBadge from '../../components/platform/SubscriptionBadge';
 import SubscriptionOverview from '../../components/platform/SubscriptionOverview';
 import PlatformInventoryItemsTab from '../../components/PlatformInventoryItemsTab';
@@ -764,6 +765,7 @@ const PlatformDashboard = () => {
     { id: 'audit_logs', label: 'Audit Logs', isTopLevel: true },
     // What users could not find in in-app help, and how answers were rated.
     { id: 'help_insights', label: 'Help Insights', isTopLevel: true },
+    { id: 'legal', label: 'Legal', isTopLevel: true },
   ];
 
   // Helper: Get display label for active tab
@@ -844,6 +846,9 @@ const PlatformDashboard = () => {
                     'What users could not find in in-app help, and how each answer was rated.';
                 else if (subtab === 'plans')
                   subtitle = 'Prices, modules and limits of each plan facilities can be on.';
+                else if (activeTab === 'legal')
+                  subtitle =
+                    'Terms, Data Processing Agreement and Privacy Policy: publish versions and see who has accepted.';
                 else if (activeTab === 'audit_logs')
                   subtitle =
                     'Track system activities and administrative actions across the platform.';
@@ -1062,6 +1067,7 @@ const PlatformDashboard = () => {
 
           {/* Help Insights — unanswered help questions and answer ratings */}
           {activeTab === 'help_insights' && <HelpInsightsTab />}
+          {activeTab === 'legal' && <LegalTab />}
 
           {/* Inventory Items Tab */}
           {(() => {

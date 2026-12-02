@@ -200,6 +200,22 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
   - The old `icu-dashboard` / `icu-beds` tab ids redirect via `LEGACY_ICU_TABS`. "ICU Wards & Beds" stays as admin setup under Rooms.
   - An ICU patient leaves the hospital through the same `DischargeCheckoutModal`, after the doctor plans it. "Move to ICU" / "Move out of ICU" are bed moves (`changeBed`), offered to the desk roles only.
 
+### Legal documents & acceptance (DPDP Phase 1) — not module-gated
+
+- **Documents:** `legal_documents` holds platform-wide, versioned documents (`service/legal/LegalDocumentType`):
+  - `TERMS_OF_SERVICE`, `DATA_PROCESSING_AGREEMENT`, `ACCEPTABLE_USE_POLICY` are FACILITY documents. A facility admin signs once per facility, with a typed name and designation.
+  - `STAFF_TERMS` and `PRIVACY_POLICY` are USER documents. Every staff login accepts them.
+  - `SUB_PROCESSORS` is PUBLIC only.
+  - The Super Admin drafts and publishes them (`/platform/legal`, Platform → Legal). Publishing freezes the text (`content_hash` SHA-256) and retires the previous version. Nothing is deleted.
+- **Evidence:** `legal_acceptances` is append-only (who, facility, version, hash, IP, browser, time). It is retained on facility purge. The admin reads it in Settings → Legal & Agreements.
+- **Gate:** `security/LegalAcceptanceGuardFilter` refuses **writes** with 403 `LEGAL_ACCEPTANCE_REQUIRED` until the caller has accepted every current document that applies to them.
+  - Reads, `/legal`, auth, tickets, notifications and help always pass.
+  - FACILITY documents hold up only the admin, never staff.
+  - Nothing is published ⇒ no gate.
+  - The frontend `components/legal/LegalAcceptanceGate` (mounted in `ProtectedRoute`) shows the documents after login and on that code.
+- **Public:** `GET /api/public/legal[/{type}]` (permitAll), shown at `/legal/:slug`; the login page links to it.
+- **Drafts for counsel:** `docs/legal/`. Design: `docs/superpowers/specs/2026-12-02-legal-acceptance-design.md`.
+
 ### Design docs
 
 Specs and phase plans live under `docs/superpowers/specs/` and `docs/superpowers/plans/` (dated markdown). Consult the latest `nursing-mgmt-phase*` docs before extending the nurse module.

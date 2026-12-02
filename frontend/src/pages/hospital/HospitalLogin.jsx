@@ -336,6 +336,27 @@ const HospitalLogin = ({ portalType = 'HOSPITAL' }) => {
                     Password). Administrators: contact AxonX support to reset yours.
                   </p>
                 </details>
+                <p className="text-xs text-gray-500 text-center">
+                  By signing in you agree to our{' '}
+                  <a
+                    href="/legal/terms-of-service"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    Terms
+                  </a>{' '}
+                  and{' '}
+                  <a
+                    href="/legal/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    Privacy Policy
+                  </a>
+                  .
+                </p>
               </form>
             </div>
           </div>

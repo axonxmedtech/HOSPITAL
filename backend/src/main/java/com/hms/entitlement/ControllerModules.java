@@ -44,7 +44,10 @@ public final class ControllerModules {
                 "PatientDocumentController",
                 // Bulk registration of a hospital's existing patients: the same CORE capability as
                 // registering them one at a time.
-                "PatientImportController");
+                "PatientImportController",
+                // Legal documents every staff login accepts (Terms, DPA, Privacy Policy): no plan
+                // grants or withholds them.
+                "LegalAcceptanceController");
 
         put(EntitlementRegistry.OPD, "OpdController", "VitalSettingsController",
                 // Follow-ups are the tail of an OPD consultation, so they follow OPD.
@@ -104,8 +107,8 @@ public final class ControllerModules {
             "PlatformAuthController", "PlatformHospitalController", "PlatformPlanController",
             "PlatformUserController", "PlatformTicketController", "PlatformFaqController",
             "PlatformMedicineController", "PlatformInventoryItemController", "PlatformAuditController",
-            "PlatformStatementController",
-            "HealthController");
+            "PlatformStatementController", "PlatformLegalController",
+            "HealthController", "PublicLegalController");
 
     /** The module this controller belongs to, or null if it has not been declared. */
     public static String moduleOf(String controllerSimpleName) {
