@@ -308,6 +308,9 @@ public final class TenantTables {
         retain("patient_privacy_notices", Ownership.DIRECT);
         retain("patient_consents", Ownership.DIRECT);
         retain("hospital_privacy_settings", Ownership.DIRECT);
+        // Patients' rights requests and their history: evidence the facility answered them.
+        retain("privacy_requests", Ownership.DIRECT);
+        retain("privacy_request_events", Ownership.DIRECT);
         retain("bed_status_audits", Ownership.DIRECT);
         retain("support_tickets", Ownership.DIRECT);
 

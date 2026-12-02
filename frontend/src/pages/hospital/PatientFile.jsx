@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import PatientRightsPanel from '../../components/privacy/PatientRightsPanel';
 import PrivacyConsentPanel from '../../components/privacy/PrivacyConsentPanel';
 import PatientAccessLog from '../../components/records/PatientAccessLog';
 import { useToast } from '../../context/ToastContext';
@@ -114,7 +115,7 @@ const TABS = [
   { id: 'bills', label: 'Bills', key: 'bills', needs: 'billing' },
   { id: 'docs', label: 'Documents', key: 'documents', needs: 'clinical' },
   { id: 'timeline', label: 'Clinical timeline', needs: 'clinical' },
-  { id: 'privacy', label: 'Privacy consent', needs: 'desk' },
+  { id: 'privacy', label: 'Privacy', needs: 'desk' },
   { id: 'access', label: 'Access log', needs: 'admin' },
 ];
 
@@ -511,6 +512,14 @@ export default function PatientFile() {
           <section className="bg-white rounded-2xl border border-gray-200 p-4">
             <h2 className="text-base font-bold text-gray-900 mb-3">Privacy consent</h2>
             <PrivacyConsentPanel patientId={publicId} dateOfBirth={file?.patient?.dateOfBirth} />
+          </section>
+        )}
+        {isDesk && tab === 'privacy' && (
+          <section className="bg-white rounded-2xl border border-gray-200 p-4">
+            <h2 className="text-base font-bold text-gray-900 mb-3">
+              Rights requests &amp; grievances
+            </h2>
+            <PatientRightsPanel patientId={publicId} patientName={file?.patient?.name} />
           </section>
         )}
         {isAdmin && tab === 'access' && <PatientAccessLog publicId={publicId} />}

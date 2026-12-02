@@ -50,7 +50,9 @@ public final class ControllerModules {
                 "LegalAcceptanceController",
                 // Patient privacy notice and consent: every facility that registers patients owes
                 // them a notice, whatever its plan.
-                "PatientPrivacyController");
+                "PatientPrivacyController",
+                // Patients' rights requests and grievances (DPDP): owed by every facility.
+                "PrivacyRequestController");
 
         put(EntitlementRegistry.OPD, "OpdController", "VitalSettingsController",
                 // Follow-ups are the tail of an OPD consultation, so they follow OPD.

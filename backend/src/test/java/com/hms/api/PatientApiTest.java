@@ -189,6 +189,39 @@ class PatientApiTest {
                 String.class).getStatusCode().is2xxSuccessful()).isTrue();
     }
 
+    /** DPDP Phase 3: a rights request is logged against the patient, worked and closed with an outcome. */
+    @Test
+    void privacyRequest_lifecycle_overHttp() {
+        String body = "{\"name\":\"Rights Patient\",\"dateOfBirth\":\"1975-03-03\",\"gender\":\"MALE\","
+                + "\"phone\":\"9900113344\",\"privacyConsent\":{\"status\":\"GIVEN\",\"givenBy\":\"PATIENT\"}}";
+        ResponseEntity<String> created = rest.exchange("/hospital/patients", HttpMethod.POST,
+                new HttpEntity<>(body, auth()), String.class);
+        assertThat(created.getStatusCode().is2xxSuccessful()).isTrue();
+        String publicId = com.jayway.jsonpath.JsonPath.read(created.getBody(), "$.publicId");
+
+        String nomination = "{\"patientId\":\"" + publicId + "\",\"type\":\"NOMINATION\","
+                + "\"requesterName\":\"Rights Patient\",\"requesterRelation\":\"SELF\","
+                + "\"details\":\"Nominate my daughter\",\"nomineeName\":\"Priya\",\"nomineeRelation\":\"Daughter\"}";
+        ResponseEntity<String> logged = rest.exchange("/hospital/privacy/requests", HttpMethod.POST,
+                new HttpEntity<>(nomination, auth()), String.class);
+        assertThat(logged.getStatusCode().is2xxSuccessful()).as(logged.getBody()).isTrue();
+        Integer id = com.jayway.jsonpath.JsonPath.read(logged.getBody(), "$.data.id");
+
+        ResponseEntity<String> open = rest.exchange("/hospital/privacy/requests?view=OPEN", HttpMethod.GET,
+                new HttpEntity<>(auth()), String.class);
+        assertThat(open.getBody()).contains("Nominate my daughter");
+        assertThat((Integer) com.jayway.jsonpath.JsonPath.read(open.getBody(), "$.data.openCount")).isEqualTo(1);
+
+        ResponseEntity<String> closed = rest.exchange("/hospital/privacy/requests/" + id + "/status", HttpMethod.POST,
+                new HttpEntity<>("{\"status\":\"COMPLETED\",\"note\":\"Nominee recorded\"}", auth()), String.class);
+        assertThat(closed.getStatusCode().is2xxSuccessful()).as(closed.getBody()).isTrue();
+
+        ResponseEntity<String> mine = rest.exchange("/hospital/patients/" + publicId + "/privacy-requests",
+                HttpMethod.GET, new HttpEntity<>(auth()), String.class);
+        assertThat(mine.getBody()).contains("\"nominee\":{\"name\":\"Priya\"");
+        assertThat(mine.getBody()).contains("COMPLETED");
+    }
+
     @Test
     void registerPatient_missingDateOfBirth_returns400() {
         String body = "{\"name\":\"No DOB\",\"gender\":\"MALE\",\"phone\":\"9900112233\"}";

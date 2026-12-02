@@ -31,8 +31,51 @@ const privacyService = {
         { reason }
       )
     ).data,
+  // Patients' rights requests and grievances (DPDP Phase 3)
+  createRequest: async (payload) =>
+    (await apiClient.post('/hospital/privacy/requests', payload)).data,
+  listRequests: async ({ view = 'OPEN', type = '', page = 0, size = 50 } = {}) =>
+    (
+      await apiClient.get('/hospital/privacy/requests', {
+        params: { view, type: type || undefined, page, size },
+      })
+    ).data,
+  requestDetail: async (id) => (await apiClient.get(`/hospital/privacy/requests/${id}`)).data,
+  changeRequestStatus: async (id, status, note) =>
+    (await apiClient.post(`/hospital/privacy/requests/${id}/status`, { status, note })).data,
+  patientRequests: async (patientId) =>
+    (await apiClient.get(`/hospital/patients/${encodeURIComponent(patientId)}/privacy-requests`))
+      .data,
   slipPath: (patientId, lang) =>
     `/hospital/patients/${encodeURIComponent(patientId)}/privacy-consent/pdf?lang=${lang}`,
+};
+
+export const REQUEST_TYPES = [
+  {
+    value: 'ACCESS',
+    label: 'Access – a summary of their data',
+    hint: 'Print the Patient File for them.',
+  },
+  {
+    value: 'CORRECTION',
+    label: 'Correction / update',
+    hint: 'Edit the patient; the change is audited.',
+  },
+  {
+    value: 'ERASURE',
+    label: 'Erasure',
+    hint: 'Medical and billing records must be kept by law. Record what was removed, or refuse with the legal reason.',
+  },
+  { value: 'NOMINATION', label: 'Nominate someone to act for them', hint: '' },
+  { value: 'GRIEVANCE', label: 'Grievance / complaint', hint: '' },
+];
+export const requestTypeLabel = (t) =>
+  (REQUEST_TYPES.find((x) => x.value === t)?.label || t || '').split(' – ')[0];
+export const REQUEST_STATUS_LABEL = {
+  OPEN: 'Open',
+  IN_PROGRESS: 'In progress',
+  COMPLETED: 'Completed',
+  REJECTED: 'Refused',
 };
 
 export const NOTICE_LANGUAGES = [
