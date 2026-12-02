@@ -90,7 +90,7 @@ const OtListPrint = ({ onClose }) => {
               type="button"
               onClick={print}
               disabled={loading}
-              className="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+              className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800"
             >
               Print
             </button>

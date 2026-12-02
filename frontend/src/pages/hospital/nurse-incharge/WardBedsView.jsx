@@ -157,7 +157,7 @@ const WardBedsView = () => {
                           <button
                             type="button"
                             onClick={() => setActionFor({ bed: b, action: 'available' })}
-                            className="px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                            className="px-3 py-1 text-xs font-semibold rounded-lg bg-sky-700 text-white hover:bg-sky-800"
                           >
                             Back to Available
                           </button>
@@ -271,7 +271,7 @@ const BedActionModal = ({ bed, action, onClose, onDone, onError }) => {
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+            className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
           >
             {submitting ? 'Saving…' : 'Confirm'}
           </button>

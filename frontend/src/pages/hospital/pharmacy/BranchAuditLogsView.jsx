@@ -234,7 +234,7 @@ const BranchAuditLogsView = ({ refreshKey = 0 }) => {
                 onClick={() => setPage(i)}
                 className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                   page === i
-                    ? 'bg-gray-900 text-white shadow-sm'
+                    ? 'bg-sky-700 text-white shadow-sm'
                     : 'border border-gray-300 hover:bg-white text-gray-600'
                 }`}
               >

@@ -150,7 +150,7 @@ const BranchSettingsView = () => {
             className={`px-5 py-2.5 text-white text-xs font-bold rounded-xl transition-all shadow-md active:scale-95 ${
               saving
                 ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-gray-900 hover:bg-gray-800 cursor-pointer'
+                : 'bg-sky-700 hover:bg-sky-800 cursor-pointer'
             }`}
           >
             {saving ? 'Saving changes...' : 'Save Settings'}

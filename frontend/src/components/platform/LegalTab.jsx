@@ -133,7 +133,7 @@ const LegalTab = () => {
       type="button"
       onClick={() => setView(id)}
       className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${
-        view === id ? 'bg-blue-600 text-white' : 'bg-white border border-gray-300 text-gray-700'
+        view === id ? 'bg-sky-700 text-white' : 'bg-white border border-gray-300 text-gray-700'
       }`}
     >
       {label}
@@ -164,7 +164,7 @@ const LegalTab = () => {
             <button
               type="button"
               onClick={() => setForm({ ...emptyForm })}
-              className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-semibold"
+              className="px-3 py-1.5 rounded-lg bg-sky-700 text-white text-sm font-semibold"
             >
               New draft
             </button>
@@ -334,7 +334,7 @@ const LegalTab = () => {
               type="button"
               onClick={save}
               disabled={saving || !form.content.trim()}
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-sky-700 text-white font-semibold disabled:opacity-50"
             >
               {saving ? 'Saving…' : 'Save draft'}
             </button>

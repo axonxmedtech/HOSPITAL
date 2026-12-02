@@ -232,7 +232,7 @@ const SupplierForm = ({ isOpen = false, onClose, onSuccess, mode = 'create', sup
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 bg-gray-900 text-white rounded text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+              className="px-4 py-2 bg-sky-700 text-white rounded text-sm font-medium hover:bg-sky-800 disabled:opacity-50"
             >
               {submitLabel}
             </button>

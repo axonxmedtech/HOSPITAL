@@ -200,7 +200,7 @@ export default function PlatformInventoryItemsTab({ hospitalType = null }) {
           <button
             type="button"
             onClick={openCreate}
-            className="flex-1 sm:flex-none px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition text-sm font-semibold flex items-center justify-center gap-1"
+            className="flex-1 sm:flex-none px-4 py-2 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition text-sm font-semibold flex items-center justify-center gap-1"
           >
             + Add Master Item
           </button>
@@ -396,7 +396,7 @@ export default function PlatformInventoryItemsTab({ hospitalType = null }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-lg transition text-sm font-semibold disabled:opacity-50"
+                  className="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg transition text-sm font-semibold disabled:opacity-50"
                 >
                   {submitting ? 'Saving...' : 'Save Item'}
                 </button>

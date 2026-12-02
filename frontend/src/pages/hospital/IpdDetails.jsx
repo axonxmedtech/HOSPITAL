@@ -38,6 +38,7 @@ import { canManageBilling as userCanManageBilling } from '../../utils/billingAcc
 import { formatDay, formatWhen } from '../../utils/date';
 import { FOOD_TIMING_OPTIONS, isFoodTimingApplicable } from '../../utils/foodTiming';
 import { keyForAct, newIdempotencyKey } from '../../utils/idempotencyKey';
+import { labelFor } from '../../utils/labels';
 import { printBlob } from '../../utils/printPdf';
 import { buildSidebarConfig, getRoleNavigateUrl } from '../../utils/sidebarNavigation';
 import IcuStayCard from './icu/IcuStayCard';
@@ -703,7 +704,7 @@ const IpdDetails = () => {
                         ? data.ipdNumber
                         : `IPD ${data.ipdNumber || ''}`.trim()
                     }
-                    subtitle={`${data.patient?.name || ''} • ${data.patient?.age || ''} • ${data.patient?.gender || ''}`}
+                    subtitle={`${data.patient?.name || ''} • ${data.patient?.age || ''} • ${data.patient?.gender ? labelFor(data.patient.gender) : ''}`}
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2 lg:justify-end lg:pt-1">
@@ -717,7 +718,7 @@ const IpdDetails = () => {
                           })
                         }
                         title="Vitals, medicines, tests, diet and today's round on one screen"
-                        className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-sky-700 hover:bg-sky-800 whitespace-nowrap"
                       >
                         Round mode
                       </button>
@@ -726,7 +727,7 @@ const IpdDetails = () => {
                     <button
                       type="button"
                       onClick={() => setOtModalOpen(true)}
-                      className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-sky-700 hover:bg-sky-800 whitespace-nowrap"
                     >
                       Create Surgery Request
                     </button>
@@ -738,7 +739,7 @@ const IpdDetails = () => {
                       <button
                         type="button"
                         onClick={() => setIsAdmissionFormOpen(true)}
-                        className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-sky-700 hover:bg-sky-800 whitespace-nowrap"
                       >
                         Complete Admission
                       </button>
@@ -869,7 +870,7 @@ const IpdDetails = () => {
                         type="button"
                         onClick={printDischargePack}
                         disabled={printingPack}
-                        className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 whitespace-nowrap disabled:opacity-60"
+                        className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-sky-700 hover:bg-sky-800 whitespace-nowrap disabled:opacity-60"
                       >
                         {printingPack ? 'Preparing…' : 'Print Summary + Bill'}
                       </button>
@@ -988,7 +989,7 @@ const IpdDetails = () => {
                             : '-'}
                         </div>
                         <div>
-                          <strong>Type:</strong> {data.admission?.admissionType || '-'}
+                          <strong>Type:</strong> {labelFor(data.admission?.admissionType)}
                         </div>
                         <div>
                           <strong>Doctor:</strong> {data.admission?.doctor || '-'}
@@ -1028,7 +1029,7 @@ const IpdDetails = () => {
                             )}
                         </div>
                         <div>
-                          <strong>Status:</strong> {data.status || '-'}
+                          <strong>Status:</strong> {labelFor(data.status)}
                           {data.dischargeType &&
                             (data.status === 'DISCHARGE_PLANNED' ||
                               data.status === 'DISCHARGED') && (
@@ -1679,7 +1680,7 @@ const IpdDetails = () => {
                         <div className="mt-3">
                           <button
                             type="button"
-                            className="px-3 py-1 bg-blue-600 text-white rounded"
+                            className="px-3 py-1 bg-sky-700 text-white rounded"
                             onClick={onAddMedicine}
                           >
                             + Add Medicine
@@ -2007,7 +2008,7 @@ const IpdDetails = () => {
                         type="button"
                         onClick={handleBedChange}
                         disabled={!bedModal.selectedBed || bedModal.saving}
-                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium disabled:opacity-50"
+                        className="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded font-medium disabled:opacity-50"
                       >
                         {bedModal.saving ? 'Saving...' : 'Update Bed'}
                       </button>

@@ -212,7 +212,7 @@ const ConfirmationModal = ({
               disabled={isLoading || blocked}
               aria-label={isLoading ? 'Processing, please wait' : confirmLabel || 'Confirm action'}
               aria-busy={isLoading}
-              className={`bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 flex items-center gap-2 ${isLoading || blocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-800'}`}
+              className={`bg-sky-700 text-white px-4 py-2 rounded-lg font-medium transition shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 flex items-center gap-2 ${isLoading || blocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-sky-800'}`}
             >
               {isLoading && (
                 <svg

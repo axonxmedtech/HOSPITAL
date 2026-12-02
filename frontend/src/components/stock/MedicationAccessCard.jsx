@@ -73,7 +73,7 @@ export default function MedicationAccessCard() {
           type="button"
           onClick={save}
           disabled={saving || roles.length === 0}
-          className="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-900 text-white disabled:opacity-50"
+          className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>

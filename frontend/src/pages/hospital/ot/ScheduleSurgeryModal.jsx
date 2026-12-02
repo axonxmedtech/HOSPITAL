@@ -276,7 +276,7 @@ const ScheduleSurgeryModal = ({ surgery, onClose, onScheduled }) => {
             title={
               canSchedule ? undefined : 'Scheduling is done by reception or the theatre incharge'
             }
-            className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
+            className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
           >
             {saving ? 'Scheduling…' : 'Schedule'}
           </button>

@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import hospitalService from '../../services/hospitalService';
 import { extractApiError } from '../../utils/apiError';
+import { formatDay } from '../../utils/date';
 import { printBlob } from '../../utils/printPdf';
 
-import { formatDay } from '../../utils/date';
 const MODES = [
   { value: 'CASH', label: 'Cash' },
   { value: 'UPI', label: 'UPI' },
@@ -32,7 +32,7 @@ function Modal({ title, children, onClose, onSubmit, saving, submitLabel }) {
             type="button"
             onClick={onSubmit}
             disabled={saving}
-            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded disabled:opacity-60"
+            className="px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded disabled:opacity-60"
           >
             {saving ? 'Saving…' : submitLabel}
           </button>

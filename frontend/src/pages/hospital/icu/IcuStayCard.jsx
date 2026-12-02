@@ -153,7 +153,7 @@ const IcuStayCard = ({ admissionId, refreshKey = 0 }) => {
                   type="button"
                   onClick={save}
                   disabled={saving}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
                 >
                   {saving ? 'Saving…' : 'Save'}
                 </button>

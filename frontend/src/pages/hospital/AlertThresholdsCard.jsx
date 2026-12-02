@@ -128,7 +128,7 @@ const AlertThresholdsCard = ({ refreshKey = 0 }) => {
                     type="button"
                     onClick={() => save(m, true)}
                     disabled={savingKey === m.key}
-                    className="px-4 py-2 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+                    className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
                   >
                     {savingKey === m.key ? 'Saving…' : 'Save'}
                   </button>

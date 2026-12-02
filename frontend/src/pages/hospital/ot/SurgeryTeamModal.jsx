@@ -248,7 +248,7 @@ const SurgeryTeamModal = ({ surgery, onClose }) => {
                   disabled={busy || !canAssign}
                   title={canAssign ? undefined : 'Assigned by the surgeon or theatre incharge'}
                   onClick={add}
-                  className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300"
+                  className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:bg-gray-300"
                 >
                   + Add
                 </button>

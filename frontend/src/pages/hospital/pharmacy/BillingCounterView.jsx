@@ -541,7 +541,12 @@ const BillingCounterView = ({ initialData }) => {
                 <tbody className="divide-y divide-gray-50">
                   {/* Unified Input Row at the Top */}
                   <tr className="bg-blue-50/20 border-b-2 border-blue-100">
-                    <td className="px-6 py-4 font-bold text-gray-900 text-center">Sr.No</td>
+                    <td
+                      className="px-6 py-4 font-bold text-gray-400 text-center"
+                      aria-label="New item"
+                    >
+                      +
+                    </td>
                     <td className="px-6 py-4">
                       <div className="relative">
                         <input
@@ -640,7 +645,7 @@ const BillingCounterView = ({ initialData }) => {
                         type="button"
                         onClick={addToCart}
                         disabled={!selectedBatch}
-                        className="w-full py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 disabled:bg-gray-100 disabled:text-gray-400 transition-all flex items-center justify-center gap-1 shadow-sm active:scale-95"
+                        className="w-full py-2 bg-sky-700 text-white text-xs font-bold rounded-lg hover:bg-sky-800 disabled:bg-gray-100 disabled:text-gray-400 transition-all flex items-center justify-center gap-1 shadow-sm active:scale-95"
                       >
                         <svg
                           className="w-3.5 h-3.5"
@@ -799,7 +804,7 @@ const BillingCounterView = ({ initialData }) => {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('CASH')}
-                  className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'CASH' ? 'bg-gray-900 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
+                  className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'CASH' ? 'bg-sky-700 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -814,7 +819,7 @@ const BillingCounterView = ({ initialData }) => {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('UPI')}
-                  className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'UPI' ? 'bg-gray-900 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
+                  className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'UPI' ? 'bg-sky-700 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -826,11 +831,12 @@ const BillingCounterView = ({ initialData }) => {
                   </svg>
                   UPI / QR
                 </button>
-                {!isStandalonePharmacy && (
+                {/* Only a facility with IPD has admission bills to post to (not a clinic). */}
+                {!isStandalonePharmacy && user?.modules?.includes('IPD') && (
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('IPD_BILL')}
-                    className={`p-3 text-[11px] font-black rounded-xl border transition-all col-span-2 flex items-center justify-center gap-2 ${paymentMethod === 'IPD_BILL' ? 'bg-gray-900 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
+                    className={`p-3 text-[11px] font-black rounded-xl border transition-all col-span-2 flex items-center justify-center gap-2 ${paymentMethod === 'IPD_BILL' ? 'bg-sky-700 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path
@@ -913,7 +919,7 @@ const BillingCounterView = ({ initialData }) => {
                       <button
                         type="button"
                         onClick={() => resumeHeldBill(b)}
-                        className="px-2 py-1 text-[11px] font-bold rounded-md bg-gray-900 text-white"
+                        className="px-2 py-1 text-[11px] font-bold rounded-md bg-sky-700 text-white"
                       >
                         Resume
                       </button>

@@ -291,7 +291,7 @@ const ManufacturerMasterView = () => {
           <button
             type="button"
             onClick={handleAdd}
-            className="px-5 py-2.5 bg-gray-900 text-white text-sm font-bold rounded-xl hover:bg-gray-800 transition-all shadow-sm flex items-center gap-2"
+            className="px-5 py-2.5 bg-sky-700 text-white text-sm font-bold rounded-xl hover:bg-sky-800 transition-all shadow-sm flex items-center gap-2"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path

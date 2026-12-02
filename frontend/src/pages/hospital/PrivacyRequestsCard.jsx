@@ -103,7 +103,7 @@ const PrivacyRequestsCard = () => {
             }}
             className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${
               view === v.id
-                ? 'bg-blue-600 text-white'
+                ? 'bg-sky-700 text-white'
                 : 'bg-white border border-gray-300 text-gray-700'
             }`}
           >

@@ -284,7 +284,7 @@ const SurgeryFormFrame = ({
               type="button"
               onClick={handleSave}
               disabled={saving || loading}
-              className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
+              className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
             >
               {saving ? 'Saving…' : amending ? `Save as version ${version + 1}` : 'Save'}
             </button>
@@ -303,7 +303,7 @@ const SurgeryFormFrame = ({
             type="button"
             onClick={handlePrint}
             disabled={!saved || loading}
-            className={`px-4 py-2 rounded-lg font-semibold ${saved ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+            className={`px-4 py-2 rounded-lg font-semibold ${saved ? 'bg-sky-700 text-white hover:bg-sky-800' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
           >
             Print
           </button>

@@ -230,7 +230,7 @@ const PatientRightsPanel = ({ patientId, patientName }) => {
               type="button"
               disabled={saving}
               onClick={submit}
-              className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-sky-700 text-white font-semibold disabled:opacity-50"
             >
               Log request
             </button>

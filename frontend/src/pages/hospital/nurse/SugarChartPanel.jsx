@@ -336,7 +336,7 @@ const SugarChartPanel = ({ admissionId, readOnly = false }) => {
                 type="button"
                 onClick={add}
                 disabled={submitting}
-                className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${submitting ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
+                className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${submitting ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
               >
                 {submitting ? 'Saving…' : 'Add Entry'}
               </button>
@@ -350,7 +350,7 @@ const SugarChartPanel = ({ admissionId, readOnly = false }) => {
             <button
               type="button"
               onClick={handlePrint}
-              className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
+              className="px-3 py-1.5 rounded-lg bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800"
             >
               Print Sugar Chart
             </button>

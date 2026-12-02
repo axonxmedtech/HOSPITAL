@@ -673,7 +673,7 @@ const PurchaseForm = ({ isOpen, onClose, onSave, initial = null }) => {
             type="button"
             onClick={() => handleSubmit('POSTED')}
             disabled={isSubmitting}
-            className="px-8 py-2.5 bg-gray-900 text-white rounded-lg text-sm font-bold hover:bg-gray-800 transition-all shadow-lg hover:shadow-gray-200 disabled:opacity-50"
+            className="px-8 py-2.5 bg-sky-700 text-white rounded-lg text-sm font-bold hover:bg-sky-800 transition-all shadow-lg hover:shadow-gray-200 disabled:opacity-50"
           >
             {isSubmitting ? 'Posting...' : 'Post & Update Inventory'}
           </button>

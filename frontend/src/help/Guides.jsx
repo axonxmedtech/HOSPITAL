@@ -152,7 +152,7 @@ export default function Guides({ user, onGo }) {
                 <button
                   type="button"
                   onClick={() => tourStore.start(t)}
-                  className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-900 text-white hover:bg-gray-800"
+                  className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-700 text-white hover:bg-sky-800"
                 >
                   {toursDone[t.id] === 'done' ? 'Again' : 'Start'}
                 </button>

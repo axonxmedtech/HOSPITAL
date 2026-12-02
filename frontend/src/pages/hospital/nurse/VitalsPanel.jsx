@@ -417,7 +417,7 @@ const VitalsPanel = ({ admissionId, readOnly = false, refreshKey = 0 }) => {
                   type="button"
                   aria-pressed={painPresent === false}
                   onClick={() => setPain(false)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${painPresent === false ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${painPresent === false ? 'bg-sky-700 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'}`}
                 >
                   No
                 </button>
@@ -425,7 +425,7 @@ const VitalsPanel = ({ admissionId, readOnly = false, refreshKey = 0 }) => {
                   type="button"
                   aria-pressed={painPresent === true}
                   onClick={() => setPain(true)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${painPresent === true ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${painPresent === true ? 'bg-sky-700 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'}`}
                 >
                   Yes
                 </button>
@@ -487,7 +487,7 @@ const VitalsPanel = ({ admissionId, readOnly = false, refreshKey = 0 }) => {
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting}
-                className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+                className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
               >
                 {submitting ? 'Saving…' : 'Record Vitals'}
               </button>

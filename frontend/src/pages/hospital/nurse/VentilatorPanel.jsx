@@ -325,7 +325,7 @@ const VentilatorPanel = ({ admissionId, readOnly = false, refreshKey = 0 }) => {
               type="button"
               onClick={() => submitCorrection(e)}
               disabled={submitting}
-              className="px-4 py-2 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+              className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
             >
               {submitting ? 'Saving…' : 'Save correction'}
             </button>
@@ -433,7 +433,7 @@ const VentilatorPanel = ({ admissionId, readOnly = false, refreshKey = 0 }) => {
               type="button"
               onClick={submit}
               disabled={submitting}
-              className="px-5 py-2 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+              className="px-5 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
             >
               {submitting ? 'Saving…' : 'Record'}
             </button>

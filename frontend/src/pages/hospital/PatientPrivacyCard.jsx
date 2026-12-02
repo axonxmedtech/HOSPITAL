@@ -155,7 +155,7 @@ const PatientPrivacyCard = ({ officerOnly = false }) => {
             type="button"
             onClick={saveOfficer}
             disabled={saving}
-            className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-sky-700 text-white font-semibold disabled:opacity-50"
           >
             Save
           </button>
@@ -200,7 +200,7 @@ const PatientPrivacyCard = ({ officerOnly = false }) => {
                 <button
                   type="button"
                   onClick={() => openDraft(false)}
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-semibold"
+                  className="px-3 py-1.5 rounded-lg bg-sky-700 text-white text-sm font-semibold"
                 >
                   Edit (new version)
                 </button>

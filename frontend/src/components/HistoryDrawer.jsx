@@ -4,7 +4,6 @@ import React, { Fragment, useEffect, useState } from 'react';
 import { useToast } from '../context/ToastContext';
 import hospitalService from '../services/hospitalService';
 import { extractApiError } from '../utils/apiError';
-
 import { formatDay } from '../utils/date';
 const HistoryDrawer = ({ isOpen, onClose, entityType, entityId, entityName }) => {
   const [clinicalLogs, setClinicalLogs] = useState([]);
@@ -82,7 +81,7 @@ const HistoryDrawer = ({ isOpen, onClose, entityType, entityId, entityName }) =>
                         <div className="ml-3 flex h-7 items-center">
                           <button
                             type="button"
-                            className="relative rounded-md bg-gray-900 text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-white"
+                            className="relative rounded-md bg-sky-700 text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-white"
                             onClick={onClose}
                           >
                             <span className="absolute -inset-2.5" />

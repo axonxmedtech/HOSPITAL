@@ -559,7 +559,7 @@ const AppointmentModal = ({ isOpen, onClose, onSuccess, doctors, patients }) => 
                                                       isBooked
                                                         ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed decoration-slice'
                                                         : isSelected
-                                                          ? 'bg-gray-900 text-white border-gray-900 shadow-md transform scale-105'
+                                                          ? 'bg-sky-700 text-white border-gray-900 shadow-md transform scale-105'
                                                           : 'bg-white text-gray-700 border-gray-300 hover:border-gray-900 hover:text-gray-900'
                                                     }
                                                 `}
@@ -607,7 +607,7 @@ const AppointmentModal = ({ isOpen, onClose, onSuccess, doctors, patients }) => 
             <button
               type="submit"
               disabled={submitting}
-              className={`flex-1 px-4 py-2 rounded-lg font-medium transition flex items-center justify-center gap-2 ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-800'}`}
+              className={`flex-1 px-4 py-2 rounded-lg font-medium transition flex items-center justify-center gap-2 ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 text-white hover:bg-sky-800'}`}
             >
               {submitting && (
                 <svg

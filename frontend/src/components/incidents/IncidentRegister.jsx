@@ -210,9 +210,7 @@ const IncidentRegister = ({ scope }) => {
             type="button"
             onClick={() => setView(v)}
             className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${
-              view === v
-                ? 'bg-blue-600 text-white'
-                : 'bg-white border border-gray-300 text-gray-700'
+              view === v ? 'bg-sky-700 text-white' : 'bg-white border border-gray-300 text-gray-700'
             }`}
           >
             {v === 'OPEN' ? 'Active' : v === 'CLOSED' ? 'Closed' : 'All'}
@@ -477,7 +475,7 @@ const IncidentRegister = ({ scope }) => {
                       );
                       if (ok) setReport(null);
                     }}
-                    className="px-3 py-2 rounded-lg bg-blue-600 text-white font-semibold"
+                    className="px-3 py-2 rounded-lg bg-sky-700 text-white font-semibold"
                   >
                     Save
                   </button>
@@ -535,7 +533,7 @@ const IncidentRegister = ({ scope }) => {
                     );
                     if (ok) setEdit({});
                   }}
-                  className="px-3 py-2 rounded-lg bg-blue-600 text-white font-semibold disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg bg-sky-700 text-white font-semibold disabled:opacity-50"
                 >
                   Save changes
                 </button>

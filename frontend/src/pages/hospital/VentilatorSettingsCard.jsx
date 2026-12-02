@@ -206,7 +206,7 @@ const VentilatorSettingsCard = ({ refreshKey = 0 }) => {
           <button
             type="button"
             onClick={() => saveEdit(p)}
-            className="px-4 py-2 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700"
+            className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800"
           >
             Save
           </button>
@@ -304,7 +304,7 @@ const VentilatorSettingsCard = ({ refreshKey = 0 }) => {
             type="button"
             onClick={add}
             disabled={adding}
-            className="px-5 py-2 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+            className="px-5 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
           >
             {adding ? 'Saving…' : 'Add parameter'}
           </button>

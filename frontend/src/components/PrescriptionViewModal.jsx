@@ -221,7 +221,7 @@ const PrescriptionViewModal = ({ isOpen, onClose, patient }) => {
             <button
               type="button"
               onClick={handlePrint}
-              className="ml-3 px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 font-medium flex items-center gap-2 transition"
+              className="ml-3 px-4 py-2 bg-sky-700 text-white rounded-lg hover:bg-sky-800 font-medium flex items-center gap-2 transition"
             >
               <span>Print</span>
             </button>

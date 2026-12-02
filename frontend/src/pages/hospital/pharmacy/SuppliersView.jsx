@@ -209,7 +209,7 @@ const SuppliersView = () => {
                 setModalMode('create');
                 setIsModalOpen(true);
               }}
-              className="px-4 py-2 bg-gray-900 text-white text-sm font-bold rounded-lg hover:bg-gray-800 transition-all shadow-md"
+              className="px-4 py-2 bg-sky-700 text-white text-sm font-bold rounded-lg hover:bg-sky-800 transition-all shadow-md"
             >
               + Add Supplier
             </button>

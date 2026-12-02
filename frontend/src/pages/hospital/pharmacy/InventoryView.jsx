@@ -204,7 +204,7 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate('purchase')}
-                  className="px-4 py-2 bg-gray-900 text-white text-sm font-bold rounded-lg hover:bg-gray-800 transition-all shadow-md"
+                  className="px-4 py-2 bg-sky-700 text-white text-sm font-bold rounded-lg hover:bg-sky-800 transition-all shadow-md"
                 >
                   + Add Stock
                 </button>
@@ -310,7 +310,7 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
                           setSelectedItem(item);
                           setIsDetailModalOpen(true);
                         }}
-                        className="px-3 py-1.5 bg-gray-900 text-white text-xs font-bold rounded-lg hover:bg-gray-800 transition-all shadow-sm active:scale-95 flex items-center gap-1.5 mx-auto"
+                        className="px-3 py-1.5 bg-sky-700 text-white text-xs font-bold rounded-lg hover:bg-sky-800 transition-all shadow-sm active:scale-95 flex items-center gap-1.5 mx-auto"
                       >
                         <svg
                           className="w-3.5 h-3.5"
@@ -581,7 +581,7 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
                 <button
                   type="button"
                   onClick={() => setIsAdjustmentModalOpen(true)}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-all shadow-md shadow-blue-200 active:scale-95"
+                  className="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold rounded-lg transition-all shadow-md shadow-blue-200 active:scale-95"
                 >
                   Adjust Stock (Audit)
                 </button>
@@ -601,7 +601,7 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
                   setIsDetailModalOpen(false);
                   setSelectedItem(null);
                 }}
-                className="px-5 py-2 bg-gray-950 text-white text-xs font-bold rounded-lg hover:bg-gray-800 transition-all shadow-md active:scale-95"
+                className="px-5 py-2 bg-sky-700 text-white text-xs font-bold rounded-lg hover:bg-sky-800 transition-all shadow-md active:scale-95"
               >
                 Close Details
               </button>
@@ -734,7 +734,7 @@ function LowStockLevelRow({ medicine, onSaved }) {
             type="button"
             onClick={save}
             disabled={saving || value === String(current)}
-            className="px-2 py-1 rounded bg-gray-900 text-white text-[11px] font-semibold disabled:opacity-40"
+            className="px-2 py-1 rounded bg-sky-700 text-white text-[11px] font-semibold disabled:opacity-40"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

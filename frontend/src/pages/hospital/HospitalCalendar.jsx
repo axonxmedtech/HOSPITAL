@@ -134,7 +134,7 @@ const HospitalCalendar = () => {
         <button
           type="button"
           onClick={() => setEventFormOpen(true)}
-          className="px-4 py-2 bg-gray-900 text-white text-sm font-semibold rounded-lg hover:bg-gray-800"
+          className="px-4 py-2 bg-sky-700 text-white text-sm font-semibold rounded-lg hover:bg-sky-800"
         >
           + Add Event
         </button>
@@ -429,7 +429,7 @@ const EventForm = ({ initialDate, onClose, onSaved, onError }) => {
             type="button"
             onClick={submit}
             disabled={saving}
-            className="px-4 py-2 text-sm bg-gray-900 text-white rounded-lg hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 text-sm bg-sky-700 text-white rounded-lg hover:bg-sky-800 disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

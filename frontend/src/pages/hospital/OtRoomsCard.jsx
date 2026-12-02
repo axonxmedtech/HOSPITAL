@@ -156,7 +156,7 @@ const OtRoomsCard = () => {
           type="button"
           disabled={busy}
           onClick={() => add(name)}
-          className="px-4 py-2 rounded-lg text-sm font-semibold border border-transparent bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300"
+          className="px-4 py-2 rounded-lg text-sm font-semibold border border-transparent bg-sky-700 text-white hover:bg-sky-800 disabled:bg-gray-300"
         >
           + Add
         </button>
@@ -278,8 +278,8 @@ const OtRoomsCard = () => {
       {suggestions.length > 0 && (
         <div className="bg-amber-50 border border-amber-100 rounded-lg p-3">
           <p className="text-xs font-semibold text-amber-800 mb-2">
-            Wards that look like theatres — confirm each (some, like &quot;FOOT WARD&quot;, only
-            match by chance):
+            These wards may be theatres. Add each one that is a theatre, so it stops counting as
+            inpatient beds:
           </p>
           <div className="flex flex-wrap gap-2">
             {suggestions.map((w) => (

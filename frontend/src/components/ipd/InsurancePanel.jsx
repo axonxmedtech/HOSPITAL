@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import hospitalService from '../../services/hospitalService';
 import { extractApiError } from '../../utils/apiError';
-
 import { formatWhen } from '../../utils/date';
 export const PAYER_TYPES = [
   { value: 'TPA', label: 'TPA (cashless)' },
@@ -58,7 +57,7 @@ function Dialog({ title, children, onClose, onSubmit, saving, submitLabel }) {
             type="button"
             onClick={onSubmit}
             disabled={saving}
-            className="px-3 py-1.5 bg-blue-600 text-white rounded disabled:opacity-60"
+            className="px-3 py-1.5 bg-sky-700 text-white rounded disabled:opacity-60"
           >
             {saving ? 'Saving…' : submitLabel}
           </button>
@@ -142,7 +141,7 @@ export default function InsurancePanel({ admissionId, canEdit = false, onChanged
               requestedAmount: '',
             })
           }
-          className="mb-4 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-semibold"
+          className="mb-4 px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded text-sm font-semibold"
         >
           + Record insurance / TPA claim
         </button>

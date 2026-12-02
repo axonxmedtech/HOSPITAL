@@ -409,7 +409,7 @@ const TempAssignmentForm = ({ nurses, wards, onDone, onError }) => {
       <button
         type="submit"
         disabled={saving}
-        className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
+        className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${saving ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
       >
         {saving ? 'Adding…' : 'Add'}
       </button>
@@ -525,7 +525,7 @@ const SubstitutionForm = ({ nurses, onDone, onError }) => {
       <button
         type="submit"
         disabled={saving}
-        className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
+        className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${saving ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
       >
         {saving ? 'Adding…' : 'Add'}
       </button>

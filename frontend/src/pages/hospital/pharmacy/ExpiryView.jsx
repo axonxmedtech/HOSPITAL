@@ -687,7 +687,7 @@ const ExpiryView = () => {
                 type="button"
                 onClick={handleReturnToSupplier}
                 disabled={processingReturn}
-                className={`px-4 py-2 text-white text-xs font-bold rounded-lg shadow-md shadow-indigo-200 ${processingReturn ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}
+                className={`px-4 py-2 text-white text-xs font-bold rounded-lg shadow-md shadow-indigo-200 ${processingReturn ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
               >
                 {processingReturn ? 'Dispatching...' : 'Dispatch Return'}
               </button>

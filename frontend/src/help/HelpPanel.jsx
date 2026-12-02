@@ -252,7 +252,7 @@ function Assistant({ entries, screen, user, initialQuestion, initialAnswerId, on
         <button
           type="submit"
           disabled={!text.trim()}
-          className="px-3 py-2 rounded-lg text-sm font-semibold bg-gray-900 text-white disabled:opacity-40"
+          className="px-3 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white disabled:opacity-40"
         >
           Ask
         </button>

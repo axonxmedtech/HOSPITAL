@@ -320,14 +320,14 @@ const WardPatientsView = ({ refreshKey, onOpenPatient }) => {
                     <button
                       type="button"
                       onClick={() => onOpenPatient(p.ipdAdmissionId)}
-                      className="px-3 py-1 text-xs font-semibold rounded-lg bg-primary-600 text-white hover:bg-primary-700"
+                      className="px-3 py-1 text-xs font-semibold rounded-lg bg-sky-700 text-white hover:bg-sky-800"
                     >
                       Open Chart
                     </button>
                     <button
                       type="button"
                       onClick={() => openAssign(p)}
-                      className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800"
+                      className="px-3 py-1 text-xs font-semibold rounded-lg bg-sky-700 text-white hover:bg-sky-800"
                     >
                       Assign Nurse
                     </button>
@@ -440,7 +440,7 @@ export const UnassignedPatientsView = ({ refreshKey }) => {
                   <button
                     type="button"
                     onClick={() => openAssign(patient)}
-                    className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white"
+                    className="px-3 py-1 text-xs font-semibold rounded-lg bg-sky-700 text-white"
                   >
                     Assign nurse
                   </button>
@@ -481,7 +481,7 @@ export const UnassignedPatientsView = ({ refreshKey }) => {
                 type="button"
                 onClick={assign}
                 disabled={!nurseProfileId || saving}
-                className="px-3 py-2 text-sm rounded-lg bg-gray-900 text-white"
+                className="px-3 py-2 text-sm rounded-lg bg-sky-700 text-white"
               >
                 {saving ? 'Assigning…' : 'Assign'}
               </button>

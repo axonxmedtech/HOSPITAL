@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useToast } from '../context/ToastContext';
 import hospitalService from '../services/hospitalService';
 import { extractApiError } from '../utils/apiError';
+import { formatDay, formatWhen } from '../utils/date';
 import ConfirmationModal from './ConfirmationModal';
 import DateSelect from './DateSelect';
 import FrequencyInput from './FrequencyInput';
 
-import { formatDay, formatWhen } from '../utils/date';
 /**
  * @param {boolean} hidePrescribingColumns - Hide the Frequency / Duration / Manufacturer
  *   columns in Purchase History. Reception doesn't prescribe, so those columns are noise for
@@ -224,7 +224,7 @@ const MedicineInventoryTab = ({ hidePrescribingColumns = false }) => {
       <div className="flex justify-between items-center bg-teal-50/40 p-4 rounded-xl border border-teal-100/60">
         <div className="text-sm text-teal-800 font-medium">
           {subTab === 'inventory' &&
-            `Displaying ${inventoryList.filter((x) => x.isActive !== false).length} active stock items in-clinic`}
+            `Displaying ${inventoryList.filter((x) => x.isActive !== false).length} active stock items`}
           {subTab === 'purchase' && `Displaying ${purchaseList.length} purchase ledger entries`}
         </div>
         {subTab === 'purchase' && (

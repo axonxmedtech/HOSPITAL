@@ -192,7 +192,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
           <button
             type="button"
             onClick={() => onNavigate('billing')}
-            className="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded hover:bg-gray-800 transition-colors inline-flex items-center gap-2"
+            className="px-4 py-2 bg-sky-700 text-white text-sm font-medium rounded hover:bg-sky-800 transition-colors inline-flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
@@ -361,7 +361,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
               <button
                 type="button"
                 onClick={() => onNavigate('billing')}
-                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
+                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
               >
                 <span>🚶‍♂️ Walk-In & Prescription Billing</span>
                 <span>&rarr;</span>
@@ -370,7 +370,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate('prescriptions')}
-                  className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
+                  className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
                 >
                   <span>📋 Live Doctor Prescriptions</span>
                   <span>&rarr;</span>
@@ -379,7 +379,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
               <button
                 type="button"
                 onClick={() => onNavigate('purchase')}
-                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
+                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
               >
                 <span>📦 Purchase Invoice Entry</span>
                 <span>&rarr;</span>
@@ -387,7 +387,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
               <button
                 type="button"
                 onClick={() => onNavigate('reports')}
-                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
+                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
               >
                 <span>📊 Sales & Stock Reports</span>
                 <span>&rarr;</span>

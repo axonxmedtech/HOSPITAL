@@ -80,7 +80,7 @@ const OtNotesSection = ({ admissionId }) => {
           type="button"
           onClick={add}
           disabled={saving}
-          className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-indigo-600 hover:bg-indigo-700'}`}
+          className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
         >
           Add
         </button>

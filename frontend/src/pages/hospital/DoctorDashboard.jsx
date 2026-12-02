@@ -1356,7 +1356,7 @@ const DoctorDashboard = () => {
                         <button
                           type="button"
                           onClick={() => setIsAddModalOpen(true)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
                         >
                           <svg
                             className="w-4 h-4"
@@ -1402,7 +1402,7 @@ const DoctorDashboard = () => {
                           className="w-full pl-9 pr-4 py-1.5 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all"
                         />
                       </div>
-                      <div className="flex bg-gray-100 rounded-xl p-1 border border-gray-200">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['today', 'upcoming', 'history'].map((view) => (
                           <button
                             type="button"
@@ -1561,7 +1561,7 @@ const DoctorDashboard = () => {
                                         type="button"
                                         onClick={() => handleStartOpdConsultation(q.opd)}
                                         disabled={!!startingConsultationId}
-                                        className={`px-3 py-1 font-semibold rounded-lg transition-colors cursor-pointer ${startingConsultationId ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800 text-white'}`}
+                                        className={`px-3 py-1 font-semibold rounded-lg transition-colors cursor-pointer ${startingConsultationId ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800 text-white'}`}
                                       >
                                         Consult
                                       </button>
@@ -1632,7 +1632,7 @@ const DoctorDashboard = () => {
                   activeTab === 'appointments' && hasAppointments ? (
                     <div className="flex items-center gap-4">
                       {/* View Filter Buttons */}
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['today', 'upcoming', 'history'].map((view) => (
                           <button
                             type="button"
@@ -1651,7 +1651,7 @@ const DoctorDashboard = () => {
                     </div>
                   ) : activeTab === 'billing' ? (
                     <div className="flex flex-wrap items-center gap-3">
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['PENDING', 'PARTIAL', 'PAID', 'CANCELLED'].map((status) => (
                           <button
                             type="button"
@@ -1694,7 +1694,7 @@ const DoctorDashboard = () => {
                     </div>
                   ) : activeTab === 'patients' ? (
                     <div className="flex items-center gap-2">
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['All', 'Date'].map((view) => (
                           <button
                             key={view}
@@ -1740,7 +1740,7 @@ const DoctorDashboard = () => {
                     </div>
                   ) : activeTab === 'opd' ? (
                     <div className="flex items-center gap-2">
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['Live', 'Date'].map((view) => (
                           <button
                             key={view}
@@ -1785,7 +1785,7 @@ const DoctorDashboard = () => {
                       />
                     </div>
                   ) : activeTab === 'ipd' ? (
-                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                       {[
                         { value: 'current', label: 'Current Patients' },
                         ...(canDoctorManageReception
@@ -1964,7 +1964,7 @@ const DoctorDashboard = () => {
                       <button
                         type="button"
                         onClick={() => startRound()}
-                        className="px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold"
+                        className="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold"
                       >
                         Start ward round ({opds.length})
                       </button>
@@ -2205,7 +2205,7 @@ const DoctorDashboard = () => {
               <button
                 type="button"
                 onClick={handleUpdateAppointment}
-                className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition"
+                className="px-4 py-2 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition"
               >
                 Save Changes
               </button>
@@ -3014,7 +3014,7 @@ const DoctorDashboard = () => {
                     type="button"
                     onClick={handleSaveBillItems}
                     disabled={editBillItemsSubmitting}
-                    className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition disabled:opacity-50"
+                    className="px-4 py-2 bg-sky-700 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition disabled:opacity-50"
                   >
                     {editBillItemsSubmitting ? 'Saving...' : 'Save Changes'}
                   </button>

@@ -115,7 +115,7 @@ const OtBoard = ({
                         <button
                           type="button"
                           onClick={() => onSchedule(r)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 mr-2"
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-sky-700 hover:bg-sky-800 mr-2"
                         >
                           Schedule
                         </button>
@@ -199,7 +199,7 @@ const OtBoard = ({
                     <button
                       type="button"
                       onClick={() => onComplete(r)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-sky-700 hover:bg-sky-800"
                     >
                       Complete
                     </button>

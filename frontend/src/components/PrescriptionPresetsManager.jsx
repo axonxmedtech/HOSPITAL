@@ -223,7 +223,7 @@ const PrescriptionPresetsManager = ({ isAdmin = false }) => {
           <button
             type="button"
             onClick={openCreateForm}
-            className="bg-gray-950 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-gray-800 transition whitespace-nowrap"
+            className="bg-sky-700 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-sky-800 transition whitespace-nowrap"
           >
             + Create Preset
           </button>
@@ -358,7 +358,7 @@ const PrescriptionPresetsManager = ({ isAdmin = false }) => {
               disabled={
                 saving || !formName.trim() || !formItems.some((it) => it.medicineName.trim())
               }
-              className="bg-primary-600 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary-700 transition disabled:opacity-50"
+              className="bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-sky-800 transition disabled:opacity-50"
             >
               {editingId ? 'Save Changes' : 'Create Preset'}
             </button>

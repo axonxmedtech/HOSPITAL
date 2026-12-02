@@ -1,7 +1,7 @@
 /** The small segmented switch dashboards use above a list ("Current Patients | History"). */
 export default function SubTabs({ options, value, onChange }) {
   return (
-    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
       {options.map((o) => (
         <button
           key={o.value}

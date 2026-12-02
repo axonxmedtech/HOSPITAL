@@ -99,7 +99,7 @@ describe('AdminOverviewAnalytics', () => {
 
     expect(screen.queryByText('Admissions')).not.toBeInTheDocument();
     expect(screen.queryByText('Bed Occupancy')).not.toBeInTheDocument();
-    expect(screen.queryByText('Pharmacy Sales')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pharmacy bills')).not.toBeInTheDocument();
   });
 
   it('omits the OPD block entirely when the response has no opd key', async () => {
@@ -143,14 +143,14 @@ describe('AdminOverviewAnalytics', () => {
     expect(screen.getByText('Maintenance')).toBeInTheDocument();
   });
 
-  it('renders pharmacy only when pharmacy is present, and calls it Pharmacy Sales', async () => {
+  it('renders pharmacy only when pharmacy is present, and calls it Pharmacy bills (a count)', async () => {
     hospitalService.getDashboardOverview.mockResolvedValue(
       overview({ pharmacy: { pharmacySales: 88 } })
     );
     render(<AdminOverviewAnalytics />);
     await settled();
 
-    expect(screen.getByText('Pharmacy Sales')).toBeInTheDocument();
+    expect(screen.getByText('Pharmacy bills')).toBeInTheDocument();
     expect(screen.getByText('88')).toBeInTheDocument();
     expect(screen.queryByText(/medicines dispensed/i)).not.toBeInTheDocument();
   });
@@ -255,7 +255,7 @@ describe('AdminOverviewAnalytics', () => {
     // Present with zeros, which is a different fact from the block being absent.
     expect(screen.getByText('OPD Visits')).toBeInTheDocument();
     expect(screen.getByText('OPD Trend')).toBeInTheDocument();
-    expect(screen.getByText('Pharmacy Sales')).toBeInTheDocument();
+    expect(screen.getByText('Pharmacy bills')).toBeInTheDocument();
     expect(screen.getAllByText('0').length).toBeGreaterThan(0);
     expect(screen.getByText('No OPD visits in this period.')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -518,7 +518,7 @@ describe('AdminOverviewAnalytics', () => {
     expect(screen.queryByText('Admissions')).not.toBeInTheDocument();
     expect(screen.queryByText('Bed Occupancy')).not.toBeInTheDocument();
     expect(screen.queryByText('Collection')).not.toBeInTheDocument();
-    expect(screen.queryByText('Pharmacy Sales')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pharmacy bills')).not.toBeInTheDocument();
   });
 
   it('renders beds even when IPD is absent, because the server decides that pairing', async () => {
@@ -554,7 +554,7 @@ describe('AdminOverviewAnalytics', () => {
     expect(screen.getByText('Admissions')).toBeInTheDocument();
     expect(screen.getByText('Bed Status')).toBeInTheDocument();
     expect(screen.getByText('Collection')).toBeInTheDocument();
-    expect(screen.getByText('Pharmacy Sales')).toBeInTheDocument();
+    expect(screen.getByText('Pharmacy bills')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

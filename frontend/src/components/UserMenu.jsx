@@ -52,7 +52,7 @@ const UserMenu = ({ user, onLogout, onProfile, onSupport }) => {
       <button
         type="button"
         onClick={toggleMenu}
-        className="group relative h-11 w-11 rounded-lg bg-gray-900 flex items-center justify-center text-white font-semibold text-sm border-2 border-white hover:bg-gray-800 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+        className="group relative h-11 w-11 rounded-lg bg-sky-700 flex items-center justify-center text-white font-semibold text-sm border-2 border-white hover:bg-sky-800 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
         aria-label="User menu"
       >
         {getInitials(user?.name)}

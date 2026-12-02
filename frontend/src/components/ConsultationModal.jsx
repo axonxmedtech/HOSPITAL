@@ -1993,7 +1993,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
                         type="button"
                         onClick={handleAddMedicine}
                         disabled={!newMedicine.medicineName}
-                        className="flex-1 bg-primary-600 text-white py-2 rounded-lg hover:bg-primary-700 transition disabled:bg-gray-300 disabled:cursor-not-allowed text-sm font-semibold"
+                        className="flex-1 bg-sky-700 text-white py-2 rounded-lg hover:bg-sky-800 transition disabled:bg-gray-300 disabled:cursor-not-allowed text-sm font-semibold"
                       >
                         {editingMedicineIndex !== null ? 'Save Changes' : '+ Add Medicine'}
                       </button>
@@ -2028,7 +2028,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
                     type="button"
                     onClick={handleAdmitToIpdClick}
                     disabled={submitting}
-                    className={`px-6 py-2.5 bg-blue-600 text-white rounded-lg transition font-semibold shadow-md ${submitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-700'}`}
+                    className={`px-6 py-2.5 bg-sky-700 text-white rounded-lg transition font-semibold shadow-md ${submitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-sky-800'}`}
                   >
                     Admit to IPD
                   </button>

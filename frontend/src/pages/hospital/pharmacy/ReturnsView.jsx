@@ -347,7 +347,7 @@ const ReturnsView = () => {
                 <button
                   type="submit"
                   disabled={searchingBill}
-                  className="px-6 py-2.5 bg-gray-900 text-white rounded-lg text-sm font-bold hover:bg-gray-800 transition-colors disabled:bg-gray-400 active:scale-95"
+                  className="px-6 py-2.5 bg-sky-700 text-white rounded-lg text-sm font-bold hover:bg-sky-800 transition-colors disabled:bg-gray-400 active:scale-95"
                 >
                   {searchingBill ? 'Searching...' : 'Search Bill'}
                 </button>

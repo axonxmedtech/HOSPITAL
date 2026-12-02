@@ -332,7 +332,7 @@ const PrescriptionsView = ({ onNavigate }) => {
                       <button
                         type="button"
                         onClick={() => setSelectedPrescription(p)}
-                        className="px-4 py-1.5 bg-white border border-gray-300 text-gray-700 font-bold text-xs rounded hover:bg-gray-900 hover:text-white transition-colors shadow-sm"
+                        className="px-4 py-1.5 bg-white border border-gray-300 text-gray-700 font-bold text-xs rounded hover:bg-sky-800 hover:text-white transition-colors shadow-sm"
                       >
                         View Report
                       </button>
@@ -542,7 +542,7 @@ const PrescriptionsView = ({ onNavigate }) => {
                               <button
                                 type="button"
                                 onClick={() => setDispensing(med)}
-                                className="px-3 py-1 text-[11px] font-bold rounded border border-gray-300 text-gray-700 hover:bg-gray-900 hover:text-white transition-colors"
+                                className="px-3 py-1 text-[11px] font-bold rounded border border-gray-300 text-gray-700 hover:bg-sky-800 hover:text-white transition-colors"
                               >
                                 Dispense
                               </button>
@@ -603,7 +603,7 @@ const PrescriptionsView = ({ onNavigate }) => {
                     prescription: selectedPrescription,
                   })
                 }
-                className="px-6 py-2 bg-gray-900 text-white rounded text-sm font-bold hover:bg-gray-800 transition-colors shadow-md"
+                className="px-6 py-2 bg-sky-700 text-white rounded text-sm font-bold hover:bg-sky-800 transition-colors shadow-md"
               >
                 Process Bill
               </button>

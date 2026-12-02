@@ -170,7 +170,7 @@ const PatientDocumentsPanel = ({ patientId, opdId, ipdAdmissionId, readOnly = fa
               setShowForm((open) => !open);
               setUploadError('');
             }}
-            className="px-3 py-1.5 text-sm font-semibold text-white bg-gray-900 rounded-md hover:bg-gray-800"
+            className="px-3 py-1.5 text-sm font-semibold text-white bg-sky-700 rounded-md hover:bg-sky-800"
           >
             {showForm ? 'Cancel' : 'Add document'}
           </button>
@@ -293,7 +293,7 @@ const PatientDocumentsPanel = ({ patientId, opdId, ipdAdmissionId, readOnly = fa
             <button
               type="submit"
               disabled={uploading}
-              className="px-4 py-2 text-sm font-semibold text-white bg-gray-900 rounded-md hover:bg-gray-800 disabled:opacity-50"
+              className="px-4 py-2 text-sm font-semibold text-white bg-sky-700 rounded-md hover:bg-sky-800 disabled:opacity-50"
             >
               {uploading ? 'Uploading…' : 'Upload'}
             </button>

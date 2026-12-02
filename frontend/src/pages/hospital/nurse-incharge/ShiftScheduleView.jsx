@@ -233,7 +233,7 @@ const ShiftScheduleView = () => {
         <button
           type="button"
           onClick={() => setRangeFillOpen(true)}
-          className="px-4 py-2 text-sm font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800"
+          className="px-4 py-2 text-sm font-semibold rounded-lg bg-sky-700 text-white hover:bg-sky-800"
         >
           Range Fill
         </button>
@@ -475,7 +475,7 @@ const RangeFillModal = ({ nurses, templates, onClose, onDone }) => {
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+            className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
           >
             {submitting ? 'Filling…' : 'Fill Schedule'}
           </button>

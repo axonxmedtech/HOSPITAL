@@ -46,7 +46,7 @@ describe('NotePresetsManager', () => {
     render(<NotePresetsManager fieldType="TREATMENT_NOTES" />);
     await screen.findByText('Avoid oily food');
 
-    fireEvent.change(screen.getByPlaceholderText(/Search platform notes|Avoid oily food/i), {
+    fireEvent.change(screen.getByPlaceholderText(/Search notes or type|Avoid oily food/i), {
       target: { value: 'Rest well' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
@@ -73,7 +73,7 @@ describe('NotePresetsManager', () => {
     expect(await screen.findByText('Take complete rest')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Take complete rest'));
 
-    expect(screen.getByPlaceholderText(/Search platform notes|Avoid oily food/i)).toHaveValue(
+    expect(screen.getByPlaceholderText(/Search notes or type|Avoid oily food/i)).toHaveValue(
       'Take complete rest'
     );
 

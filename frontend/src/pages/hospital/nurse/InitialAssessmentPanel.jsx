@@ -252,7 +252,7 @@ const YN = ({ value, onChange }) => (
         key={lbl}
         type="button"
         onClick={() => onChange(value === v ? undefined : v)}
-        className={`px-2 py-0.5 text-xs font-semibold rounded border ${value === v ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-300'}`}
+        className={`px-2 py-0.5 text-xs font-semibold rounded border ${value === v ? 'bg-sky-700 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-300'}`}
       >
         {lbl}
       </button>
@@ -380,14 +380,14 @@ const InitialAssessmentPanel = ({ admissionId, readOnly = false }) => {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
             >
               {saving ? 'Saving…' : 'Save'}
             </button>
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+              className="px-4 py-2 rounded-lg bg-sky-700 text-white text-sm font-semibold hover:bg-sky-800"
             >
               Print
             </button>
@@ -514,7 +514,7 @@ const InitialAssessmentPanel = ({ admissionId, readOnly = false }) => {
                 type="button"
                 title={l}
                 onClick={() => setPainScore(painScore === n ? null : n)}
-                className={`w-9 h-9 rounded-full border text-sm font-bold ${painScore === n ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'}`}
+                className={`w-9 h-9 rounded-full border text-sm font-bold ${painScore === n ? 'bg-sky-700 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'}`}
               >
                 {n}
               </button>

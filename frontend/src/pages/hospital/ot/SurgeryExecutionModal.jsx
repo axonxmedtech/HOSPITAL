@@ -231,7 +231,7 @@ const SurgeryExecutionModal = ({ surgery, onClose }) => {
                     type="button"
                     disabled={busy || !note.trim()}
                     onClick={saveNote}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300"
+                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:bg-gray-300"
                   >
                     Save note
                   </button>

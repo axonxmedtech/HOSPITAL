@@ -249,7 +249,7 @@ export default function PlansTab({ hospitalType = null }) {
           type="button"
           onClick={openCreate}
           disabled={Boolean(catalogError)}
-          className="px-4 py-2 bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 transition-colors"
+          className="px-4 py-2 bg-sky-700 text-white text-sm font-medium hover:bg-sky-800 transition-colors"
         >
           + Create Plan
         </button>
@@ -435,7 +435,7 @@ export default function PlansTab({ hospitalType = null }) {
                         }
                         className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors ${
                           form.modules.includes(mod)
-                            ? 'bg-gray-900 text-white border-gray-900'
+                            ? 'bg-sky-700 text-white border-gray-900'
                             : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
                         }`}
                       >
@@ -547,7 +547,7 @@ export default function PlansTab({ hospitalType = null }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-700 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-medium text-white bg-sky-700 rounded-lg hover:bg-sky-800 disabled:opacity-50"
                 >
                   {submitting ? 'Saving...' : editingPlan ? 'Update Plan' : 'Create Plan'}
                 </button>

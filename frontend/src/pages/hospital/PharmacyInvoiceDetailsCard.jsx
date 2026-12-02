@@ -92,7 +92,7 @@ export default function PharmacyInvoiceDetailsCard() {
         <button
           type="submit"
           disabled={saving || Boolean(gstinError)}
-          className="px-5 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold disabled:opacity-50"
+          className="px-5 py-2 rounded-lg bg-sky-700 text-white text-sm font-semibold disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save invoice details'}
         </button>

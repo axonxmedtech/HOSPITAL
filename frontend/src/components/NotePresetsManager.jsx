@@ -16,7 +16,7 @@ const NotePresetsManager = ({
   // (defaults preserve the original Quick Notes wording).
   title = 'Quick Notes',
   noun = 'quick note',
-  placeholder = 'Search platform notes or enter new note...',
+  placeholder = 'Search notes or type a new one…',
   description = 'Common phrases that appear as one-click buttons under Treatment Notes during a consultation.',
 }) => {
   const nounCap = noun.charAt(0).toUpperCase() + noun.slice(1);
@@ -290,7 +290,7 @@ const NotePresetsManager = ({
         <button
           type="submit"
           disabled={adding || !newText.trim()}
-          className="bg-gray-950 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-gray-800 transition disabled:opacity-50 whitespace-nowrap"
+          className="bg-sky-700 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-sky-800 transition disabled:opacity-50 whitespace-nowrap"
         >
           + Add
         </button>

@@ -188,7 +188,7 @@ const MyTasksView = ({ refreshKey }) => {
                     type="button"
                     onClick={() => handleStart(task.publicId)}
                     disabled={submittingId === task.publicId}
-                    className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-400"
+                    className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-700 text-white hover:bg-sky-800 disabled:bg-gray-400"
                   >
                     {submittingId === task.publicId ? 'Starting…' : 'Start Task'}
                   </button>

@@ -235,7 +235,7 @@ const DayCareSurgeryModal = ({ isOpen, onClose, onSuccess }) => {
                 ? undefined
                 : 'Surgery requests are raised by the surgeon or theatre incharge'
             }
-            className={`px-4 py-2 rounded-lg font-semibold text-white ${canSubmit ? 'bg-gray-900 hover:bg-gray-800' : 'bg-gray-300 cursor-not-allowed'}`}
+            className={`px-4 py-2 rounded-lg font-semibold text-white ${canSubmit ? 'bg-sky-700 hover:bg-sky-800' : 'bg-gray-300 cursor-not-allowed'}`}
           >
             {submitting ? 'Requesting…' : 'Request Surgery'}
           </button>

@@ -123,7 +123,7 @@ export default function InvestigationsPanel({ admissionId, canOrder = false, can
               type="button"
               onClick={order}
               disabled={saving}
-              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-semibold disabled:opacity-60"
+              className="px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded text-sm font-semibold disabled:opacity-60"
             >
               Order
             </button>

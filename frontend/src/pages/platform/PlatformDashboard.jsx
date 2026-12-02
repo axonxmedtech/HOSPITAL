@@ -931,7 +931,7 @@ const PlatformDashboard = () => {
                     <button
                       type="button"
                       onClick={() => setActiveTab('hospitals')}
-                      className="px-4 py-2 bg-gray-900 text-white font-medium hover:bg-gray-700 transition-colors duration-200"
+                      className="px-4 py-2 bg-sky-700 text-white font-medium hover:bg-sky-800 transition-colors duration-200"
                     >
                       View All
                     </button>
@@ -1035,7 +1035,7 @@ const PlatformDashboard = () => {
                     <button
                       type="button"
                       onClick={openCreateModal}
-                      className="px-6 py-2 bg-gray-900 text-white font-medium hover:bg-gray-700 transition-colors duration-200"
+                      className="px-6 py-2 bg-sky-700 text-white font-medium hover:bg-sky-800 transition-colors duration-200"
                     >
                       Create Hospital
                     </button>
@@ -1281,7 +1281,7 @@ const PlatformDashboard = () => {
               <button
                 type="button"
                 onClick={() => setViewTicket(null)}
-                className="px-4 h-10 text-sm font-semibold bg-gray-900 text-white rounded-xl hover:bg-gray-700 transition-colors"
+                className="px-4 h-10 text-sm font-semibold bg-sky-700 text-white rounded-xl hover:bg-sky-800 transition-colors"
               >
                 Close
               </button>
@@ -1571,7 +1571,7 @@ const PlatformDashboard = () => {
                       </button>
                       <button
                         type="submit"
-                        className="flex-1 bg-gray-900 text-white px-4 py-2 font-medium hover:bg-gray-700"
+                        className="flex-1 bg-sky-700 text-white px-4 py-2 font-medium hover:bg-sky-800"
                       >
                         Create {entityNameCap}
                       </button>
@@ -1664,7 +1664,7 @@ const PlatformDashboard = () => {
                   <button
                     type="submit"
                     disabled={faqSubmitting}
-                    className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white font-semibold text-sm rounded-xl transition-all duration-300 flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 disabled:opacity-50"
+                    className="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm rounded-xl transition-all duration-300 flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 disabled:opacity-50"
                   >
                     {faqSubmitting ? (
                       <>
@@ -1926,7 +1926,7 @@ const PlatformDashboard = () => {
                   <button
                     type="button"
                     onClick={handleHospitalUpdate}
-                    className="flex-1 bg-gray-900 text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-800 transition-colors duration-200"
+                    className="flex-1 bg-sky-700 text-white px-6 py-3 rounded-xl font-semibold hover:bg-sky-800 transition-colors duration-200"
                   >
                     Save Changes
                   </button>
@@ -1999,7 +1999,7 @@ const PlatformDashboard = () => {
 
               <button
                 onClick={() => setPasswordModal({ ...passwordModal, isOpen: false })}
-                className="w-full bg-gray-900 text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-800 transition-colors duration-200"
+                className="w-full bg-sky-700 text-white px-6 py-3 rounded-xl font-semibold hover:bg-sky-800 transition-colors duration-200"
               >
                 Done
               </button>
@@ -2211,7 +2211,7 @@ const SetPasswordModal = ({ hospitalId, onClose, onSuccess }) => {
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="flex-1 h-10 text-sm bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors disabled:opacity-60"
+              className="flex-1 h-10 text-sm bg-sky-700 text-white font-semibold rounded-xl hover:bg-sky-800 transition-colors disabled:opacity-60"
             >
               {loading ? 'Resetting...' : 'Reset Password'}
             </button>
@@ -2378,7 +2378,7 @@ const PasswordResetModal = ({ email, password, onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            className="w-full h-11 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors duration-200"
+            className="w-full h-11 bg-sky-700 text-white font-semibold rounded-xl hover:bg-sky-800 transition-colors duration-200"
           >
             Done
           </button>
@@ -2669,7 +2669,7 @@ const SuperAdminProfileModal = ({ user, onClose }) => {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 h-10 text-sm bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors disabled:opacity-60"
+              className="flex-1 h-10 text-sm bg-sky-700 text-white font-semibold rounded-xl hover:bg-sky-800 transition-colors disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Save Changes'}
             </button>

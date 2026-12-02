@@ -131,7 +131,7 @@ const PrivacyConsentPanel = ({ patientId, dateOfBirth, onChanged }) => {
               setMode('record');
               setFormError('');
             }}
-            className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-semibold"
+            className="px-3 py-1.5 rounded-lg bg-sky-700 text-white text-sm font-semibold"
           >
             Record consent
           </button>
@@ -193,7 +193,7 @@ const PrivacyConsentPanel = ({ patientId, dateOfBirth, onChanged }) => {
               type="button"
               disabled={saving}
               onClick={record}
-              className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-sky-700 text-white font-semibold disabled:opacity-50"
             >
               Save consent
             </button>

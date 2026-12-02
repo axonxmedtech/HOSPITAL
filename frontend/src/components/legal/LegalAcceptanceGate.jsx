@@ -178,7 +178,7 @@ const LegalAcceptanceGate = () => {
               type="button"
               onClick={submit}
               disabled={!canSubmit}
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-sky-700 text-white font-semibold disabled:opacity-50"
             >
               {saving ? 'Saving…' : 'I agree'}
             </button>

@@ -185,7 +185,7 @@ const RecoveryModal = ({ surgery, onClose }) => {
                     disabled={busy || !selectedBay}
                     onClick={admit}
                     title={!selectedBay ? 'Select a recovery bay first' : undefined}
-                    className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Admit to recovery
                   </button>
@@ -262,7 +262,7 @@ const RecoveryModal = ({ surgery, onClose }) => {
                         type="button"
                         disabled={busy}
                         onClick={discharge}
-                        className="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800"
+                        className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800"
                       >
                         Discharge
                       </button>

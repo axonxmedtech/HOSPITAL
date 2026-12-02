@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pageMeta } from '../../utils/pageMeta';
 import { describe, expect, it } from 'vitest';
+import { pageMeta } from '../../utils/pageMeta';
 
 /**
  * Structural guard for the Overview redesign.
@@ -49,7 +49,7 @@ describe('Hospital Admin Overview composition', () => {
     expect(source).toContain('Total Registered Patients');
     expect(source).toContain('Patients This Month');
     expect(source).toContain('Patients Today');
-    expect(source).toContain('Manage registered hospital patients');
+    expect(source).toContain('Everyone registered here');
     expect(source).toContain('{!isHospitalTenant && (');
   });
 
@@ -61,7 +61,7 @@ describe('Hospital Admin Overview composition', () => {
       source.indexOf('Today&apos;s Appointments')
     );
     expect(clinicBranch).toContain('Total Registered Patients');
-    expect(clinicBranch).toContain('Manage registered hospital patients');
+    expect(clinicBranch).toContain('Everyone registered here');
     expect(clinicBranch).toContain('{!isHospitalTenant && (');
   });
 

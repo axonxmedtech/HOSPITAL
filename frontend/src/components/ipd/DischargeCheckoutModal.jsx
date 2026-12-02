@@ -204,7 +204,7 @@ function DoneStep({ showBed, bedCleaned, onMarkBed, printing, onPrint, onClose }
           type="button"
           onClick={onPrint}
           disabled={printing}
-          className="px-3 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold disabled:opacity-60"
+          className="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold disabled:opacity-60"
         >
           {printing ? 'Preparing…' : 'Print summary + bill'}
         </button>

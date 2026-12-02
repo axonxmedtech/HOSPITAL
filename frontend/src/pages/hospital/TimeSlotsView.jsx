@@ -142,7 +142,7 @@ const TimeSlotModal = ({ open, mode, kind, initial, onClose, onSave, isSubmittin
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 bg-gray-900 text-white rounded text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-sky-700 text-white rounded text-sm font-medium hover:bg-sky-800 transition-colors disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : 'Save'}
             </button>
@@ -300,7 +300,7 @@ const TimeSlotsView = () => {
         <button
           type="button"
           onClick={openAdd}
-          className="px-5 py-2.5 bg-gray-900 text-white text-sm font-bold rounded-xl hover:bg-gray-800 transition-all shadow-sm flex items-center gap-2"
+          className="px-5 py-2.5 bg-sky-700 text-white text-sm font-bold rounded-xl hover:bg-sky-800 transition-all shadow-sm flex items-center gap-2"
         >
           <span className="text-lg leading-none">+</span>
           {subTab === 'shifts' ? 'Add Shift Template' : 'Add Slot'}
