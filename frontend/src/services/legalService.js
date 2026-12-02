@@ -34,6 +34,6 @@ export const LEGAL_REQUIRED_EVENT = 'hms:legal-acceptance-required';
 export const legalSlug = (docType) =>
   String(docType || '')
     .toLowerCase()
-    .replace(/_/g, '-');
+    .replaceAll('_', '-');
 
 export default legalService;

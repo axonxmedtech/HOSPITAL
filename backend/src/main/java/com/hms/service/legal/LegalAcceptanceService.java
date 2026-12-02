@@ -17,6 +17,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -181,7 +182,7 @@ public class LegalAcceptanceService {
             a.setSignatoryDesignation(isFacility(d) ? designation : null);
             a.setIpAddress(ip);
             a.setUserAgent(ua);
-            a.setAcceptedAt(LocalDateTime.now());
+            a.setAcceptedAt(LocalDateTime.now(ZoneId.systemDefault()));
             // A concurrent duplicate (double click racing itself) hits uk_legal_acceptance_doc_user
             // and fails; the retry then finds the document already accepted and records nothing.
             acceptances.save(a);

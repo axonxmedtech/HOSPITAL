@@ -174,7 +174,7 @@ public class PatientConsentService {
         row.setRecordedBy(currentEmail());
         row.setRecordedByRole(currentRole());
         row.setIpAddress(ClientIp.current());
-        row.setRecordedAt(LocalDateTime.now());
+        row.setRecordedAt(LocalDateTime.now(ZoneId.systemDefault()));
         return row;
     }
 

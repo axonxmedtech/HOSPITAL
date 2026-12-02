@@ -88,7 +88,7 @@ const PrivacyConsentFields = ({
               checked={choice === 'PATIENT'}
               onChange={() => choose('PATIENT')}
             />
-            Patient read / was explained the notice and consents
+            <span>Patient read / was explained the notice and consents</span>
           </label>
         )}
         <label className="flex items-center gap-2">
@@ -98,7 +98,9 @@ const PrivacyConsentFields = ({
             checked={choice === 'GUARDIAN'}
             onChange={() => choose('GUARDIAN')}
           />
-          Parent / guardian consents for the patient{minor ? ' (patient is under 18)' : ''}
+          <span>
+            Parent / guardian consents for the patient{minor ? ' (patient is under 18)' : ''}
+          </span>
         </label>
         {allowPending && (
           <label className="flex items-center gap-2">
@@ -108,7 +110,7 @@ const PrivacyConsentFields = ({
               checked={choice === 'PENDING'}
               onChange={() => choose('PENDING')}
             />
-            Emergency – take consent later
+            <span>Emergency – take consent later</span>
           </label>
         )}
       </div>
@@ -116,7 +118,7 @@ const PrivacyConsentFields = ({
       {choice === 'GUARDIAN' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <label className="text-gray-700">
-            Guardian&apos;s name
+            <span>Guardian&apos;s name</span>
             <input
               className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
               value={v.guardianName || ''}
@@ -125,7 +127,7 @@ const PrivacyConsentFields = ({
             />
           </label>
           <label className="text-gray-700">
-            Relationship
+            <span>Relationship</span>
             <input
               className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
               value={v.guardianRelation || ''}
@@ -143,7 +145,7 @@ const PrivacyConsentFields = ({
             checked={v.method === 'SIGNED_PAPER'}
             onChange={(e) => set({ method: e.target.checked ? 'SIGNED_PAPER' : 'VERBAL' })}
           />
-          Patient / guardian signed the printed consent slip
+          <span>Patient / guardian signed the printed consent slip</span>
         </label>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}

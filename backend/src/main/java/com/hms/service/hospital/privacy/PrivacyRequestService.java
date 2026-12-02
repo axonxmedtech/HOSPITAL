@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -91,7 +92,7 @@ public class PrivacyRequestService {
             q.setNomineeRelation(required(r.nomineeRelation(), 2, 60, "the nominee's relationship"));
             q.setNomineeContact(optional(r.nomineeContact(), 120));
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
         q.setReceivedAt(now);
         q.setDueAt(now.plusDays(DUE_DAYS));
         q.setCreatedBy(securityHelper.getCurrentUserEmail());
@@ -130,7 +131,7 @@ public class PrivacyRequestService {
             }
             q.setResolution(n);
             q.setClosedBy(securityHelper.getCurrentUserEmail());
-            q.setClosedAt(LocalDateTime.now());
+            q.setClosedAt(LocalDateTime.now(ZoneId.systemDefault()));
         }
         q.setStatus(to);
         PrivacyRequest saved = requests.save(q);
@@ -150,7 +151,7 @@ public class PrivacyRequestService {
             case "ALL" -> ALL;
             default -> ACTIVE;
         };
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
         String t = type == null || type.isBlank() ? null : type.trim().toUpperCase();
         Page<PrivacyRequest> p = requests.search(hospitalId, statuses, t, "OVERDUE".equals(v) ? now : null,
                 PageRequest.of(Math.max(0, page), Pages.cap(size)));
@@ -233,7 +234,7 @@ public class PrivacyRequestService {
         m.put("nomineeContact", q.getNomineeContact());
         m.put("receivedAt", q.getReceivedAt());
         m.put("dueAt", q.getDueAt());
-        m.put("overdue", ACTIVE.contains(q.getStatus()) && q.getDueAt().isBefore(LocalDateTime.now()));
+        m.put("overdue", ACTIVE.contains(q.getStatus()) && q.getDueAt().isBefore(LocalDateTime.now(ZoneId.systemDefault())));
         m.put("resolution", q.getResolution());
         m.put("closedBy", q.getClosedBy());
         m.put("closedAt", q.getClosedAt());
@@ -262,7 +263,7 @@ public class PrivacyRequestService {
         e.setToStatus(to);
         e.setNote(note);
         e.setPerformedBy(securityHelper.getCurrentUserEmail());
-        e.setPerformedAt(LocalDateTime.now());
+        e.setPerformedAt(LocalDateTime.now(ZoneId.systemDefault()));
         events.save(e);
     }
 
