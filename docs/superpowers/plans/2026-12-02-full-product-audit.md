@@ -401,3 +401,37 @@ Screenshots from this run were saved to the session scratchpad, which is tempora
 ## Phases 4–6
 
 Apply the components above to each screen listed in Phase 4, then fix the wording list in Phase 6. Done per screen group, each with screenshots before and after.
+
+---
+
+# Status (2 Dec 2026, branch `fix/audit-phase1`, local commits only)
+
+**Done**
+
+- `a6ee6afa`: 1.1–1.11, 2.1, 2.3, 2.5, 2.6, 2.8, 2.11. Verified against the running app:
+  - OPD-1 prints after admission.
+  - Discharge applied ₹600 of the advance to the OPD bill and refunded ₹3,400.
+  - A new facility starts at PAT1 / DOC1; an existing one carries on after its highest number.
+- `48b53445`: first UI checkpoint covering 3.1, 3.2, the table layout, 3.7, 3.8, the Phase 4 items for Overview / Patients / OPD lists / Settings / Wards / Billing / IPD case, and most of Phase 6.
+
+**Still open, safe to do next**
+
+- Visual: Pharmacy admin page style.
+- Visual: Calendar (grid borders, its place in the menu).
+- Visual: Help drawer (backdrop, FAQ count).
+- Visual: pharmacy counter layout (search width, fold, emoji icons).
+- Visual: Daily Collection header.
+- Visual: Hospital Inventory header.
+- Visual: nurse and OT screens (quick-action colours, page titles, wrapping pills).
+- Visual: one date format on every screen.
+- Phone layout for the custom (non-DataTable) tables.
+- 2.9 empty catches.
+- 2.10 hook-dependency warnings.
+- 2.13 audit text ("null → 1").
+
+**Needs owner approval** (not covered by the 2 Dec approvals)
+
+- 2.2 money columns stored as `Double` → `DECIMAL` (schema and pharmacy money).
+- 2.4 one error body for every endpoint (global error handling).
+- 2.7 WebSocket ticket instead of the JWT in the URL (security).
+- 1.10 pinning the JVM time zone on the VPS (Kartik).
