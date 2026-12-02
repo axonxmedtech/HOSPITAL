@@ -153,4 +153,7 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, Lo
             @org.springframework.data.repository.query.Param("hospitalId") Long hospitalId,
             @org.springframework.data.repository.query.Param("from") java.time.LocalDateTime from,
             @org.springframework.data.repository.query.Param("toExclusive") java.time.LocalDateTime toExclusive);
+
+    /** Several records of one hospital at once; scoped so a stray id never crosses tenants. */
+    List<MedicalRecord> findByHospitalIdAndIdIn(Long hospitalId, java.util.Collection<Long> ids);
 }

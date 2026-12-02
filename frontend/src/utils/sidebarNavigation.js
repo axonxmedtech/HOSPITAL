@@ -4,7 +4,17 @@ export const ADMIN_SIDEBAR_GROUPS = [
   {
     id: 'group-patient-management',
     label: 'Patient Management',
-    tabIds: ['patients', 'appointments', 'opd', 'follow-ups', 'ipd', 'icu', 'ot', 'pathology'],
+    tabIds: [
+      'patients',
+      'appointments',
+      'opd',
+      'follow-ups',
+      'lab-results',
+      'ipd',
+      'icu',
+      'ot',
+      'pathology',
+    ],
   },
   { id: 'group-rooms', label: 'Rooms', tabIds: ['wards', 'icu-wards'] },
   {
@@ -58,6 +68,7 @@ function getAdminTabs(modules, tenantWord) {
     { id: 'appointments', label: 'Appointments', icon: null, requiredModule: 'APPOINTMENTS' },
     { id: 'opd', label: 'OPD', icon: null, requiredModule: 'OPD' },
     { id: 'follow-ups', label: 'Follow-ups', icon: null, requiredModule: 'OPD' },
+    { id: 'lab-results', label: 'Lab Results', icon: null, requiredModule: 'OPD' },
     { id: 'ipd', label: 'IPD', icon: null, requiredModule: 'IPD' },
     { id: 'icu', label: 'ICU', icon: null, requiredModule: 'ICU' },
     { id: 'wards', label: 'Wards & Beds', icon: null, requiredModule: 'IPD' },
@@ -117,6 +128,7 @@ function getDoctorTabs(user, tenantWord) {
   }
   tabs.push({ id: 'opd', label: 'OPD', icon: null });
   tabs.push({ id: 'follow-ups', label: 'Follow-ups', icon: null });
+  tabs.push({ id: 'lab-results', label: 'Lab Results', icon: null });
 
   if (modules.includes('IPD')) {
     tabs.push({ id: 'ipd', label: 'IPD', icon: null });
@@ -153,6 +165,7 @@ function getReceptionistTabs(user, tenantWord) {
   if (modules.includes('OPD')) {
     tabs.push({ id: 'opd', label: 'OPD', icon: null });
     tabs.push({ id: 'follow-ups', label: 'Follow-ups', icon: null });
+    tabs.push({ id: 'lab-results', label: 'Lab Results', icon: null });
   }
   if (modules.includes('IPD')) {
     tabs.push({ id: 'ipd', label: 'IPD', icon: null });
