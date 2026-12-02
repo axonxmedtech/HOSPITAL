@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../services/legalService', () => ({
   default: { pending: vi.fn(), accept: vi.fn() },
   LEGAL_REQUIRED_EVENT: 'hms:legal-acceptance-required',
-  legalSlug: (t) => String(t).toLowerCase().replace(/_/g, '-'),
+  legalSlug: (t) => String(t).toLowerCase().replaceAll('_', '-'),
 }));
 vi.mock('../../services/authService', () => ({
   default: {

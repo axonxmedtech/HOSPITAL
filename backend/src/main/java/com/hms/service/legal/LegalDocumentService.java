@@ -19,12 +19,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -46,8 +48,11 @@ public class LegalDocumentService {
 
     /** Bumped on every publish so per-user "all accepted" results computed earlier stop counting. */
     private final AtomicLong generation = new AtomicLong();
-    private volatile List<LegalDocument> publishedCache;
-    private volatile long publishedLoadedAt;
+    /** The published set and when it was read, swapped atomically as one value. */
+    private record Snapshot(List<LegalDocument> documents, long loadedAt) {
+    }
+
+    private final AtomicReference<Snapshot> publishedCache = new AtomicReference<>();
 
     public LegalDocumentService(LegalDocumentRepository documents, LegalAcceptanceRepository acceptances,
                                 HospitalRepository hospitals, SecurityContextHelper securityHelper,
@@ -67,13 +72,13 @@ public class LegalDocumentService {
 
     /** Every currently published document (at most one per type). */
     public List<LegalDocument> published() {
-        List<LegalDocument> cached = publishedCache;
-        if (cached == null || System.currentTimeMillis() - publishedLoadedAt > CACHE_MILLIS) {
-            cached = List.copyOf(documents.findByStatus(LegalDocument.PUBLISHED));
-            publishedCache = cached;
-            publishedLoadedAt = System.currentTimeMillis();
+        Snapshot cached = publishedCache.get();
+        if (cached == null || System.currentTimeMillis() - cached.loadedAt() > CACHE_MILLIS) {
+            cached = new Snapshot(List.copyOf(documents.findByStatus(LegalDocument.PUBLISHED)),
+                    System.currentTimeMillis());
+            publishedCache.set(cached);
         }
-        return cached;
+        return cached.documents();
     }
 
     public LegalDocument currentPublished(LegalDocumentType type) {
@@ -82,7 +87,7 @@ public class LegalDocumentService {
     }
 
     private void invalidate() {
-        publishedCache = null;
+        publishedCache.set(null);
         generation.incrementAndGet();
     }
 
@@ -102,7 +107,7 @@ public class LegalDocumentService {
         d.setStatus(LegalDocument.DRAFT);
         apply(d, title == null || title.isBlank() ? t.label() : title, content, changeSummary);
         d.setCreatedBy(securityHelper.getCurrentUserEmail());
-        d.setCreatedAt(LocalDateTime.now());
+        d.setCreatedAt(LocalDateTime.now(ZoneId.systemDefault()));
         LegalDocument saved = documents.save(d);
         audit("LEGAL_DOCUMENT_DRAFTED", t.name() + " v" + saved.getVersion(), saved.getId());
         return saved;
@@ -126,7 +131,7 @@ public class LegalDocumentService {
         d.setContentHash(sha256(d.getContent()));
         d.setStatus(LegalDocument.PUBLISHED);
         d.setPublishedBy(securityHelper.getCurrentUserEmail());
-        d.setPublishedAt(LocalDateTime.now());
+        d.setPublishedAt(LocalDateTime.now(ZoneId.systemDefault()));
         LegalDocument saved = documents.save(d);
         invalidate();
         audit("LEGAL_DOCUMENT_PUBLISHED", d.getDocType() + " v" + d.getVersion() + " sha256=" + d.getContentHash(), d.getId());
