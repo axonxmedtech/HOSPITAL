@@ -407,8 +407,10 @@ class PatientDuplicatePhoneTest {
         Patient second = patientService.addPatient(child(), true);
         em.flush();
 
-        assertThat(first.getCustomId()).isEqualTo("PAT" + first.getId());
-        assertThat(second.getCustomId()).isEqualTo("PAT" + second.getId());
+        assertThat(first.getCustomId()).matches("PAT[1-9]\\d*");
+        assertThat(second.getCustomId()).matches("PAT[1-9]\\d*");
+        assertThat(Long.parseLong(second.getCustomId().substring(3)))
+                .as("consecutive within the facility").isEqualTo(Long.parseLong(first.getCustomId().substring(3)) + 1);
     }
 
     @Test

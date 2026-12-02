@@ -13,8 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
  * per hospital, avoiding collisions with pre-existing or manual custom IDs.
  */
 @Component
-@org.springframework.context.annotation.Import(TenantCustomIdAllocator.class)
+@org.springframework.context.annotation.Import({TenantCustomIdAllocator.class, TenantNumberService.class})
 public class PatientRegistrar {
+    // Per-facility record numbers (PAT1, OPD-1, DOC1 …): see TenantNumberService.
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hms.service.hospital.TenantNumberService tenantNumbers;
+
 
     @Autowired
     private PatientRepository patientRepository;
@@ -33,7 +37,9 @@ public class PatientRegistrar {
         customIdAllocator.lockTenant(patient.getHospitalId());
         Patient saved = patientRepository.saveAndFlush(patient);
         if (saved.getCustomId() == null || saved.getCustomId().isBlank()) {
-            saved.setCustomId(customIdAllocator.allocate("Patient", saved.getHospitalId(), saved.getId()));
+            // PAT1, PAT2 … counted within this facility; the allocator still skips any number taken.
+            saved.setCustomId(customIdAllocator.allocate("Patient", saved.getHospitalId(),
+                    tenantNumbers.nextValue(saved.getHospitalId(), TenantNumberService.Kind.PATIENT)));
         }
         // Existing supplied identifiers are preserved; the unique constraint rejects collisions.
         patientRepository.flush();

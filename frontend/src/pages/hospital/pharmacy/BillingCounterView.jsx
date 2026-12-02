@@ -410,6 +410,7 @@ const BillingCounterView = ({ initialData }) => {
           {!isStandalonePharmacy && (
             <div className="flex gap-1 p-1 bg-gray-100 rounded-lg border border-gray-200">
               <button
+                type="button"
                 onClick={() => {
                   setBillingMode('WALK_IN');
                   setPatientSearch('');
@@ -423,6 +424,7 @@ const BillingCounterView = ({ initialData }) => {
                 🚶‍♂️ Walk-In Customer
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setBillingMode('PRESCRIPTION');
                   setPatientSearch('');
@@ -635,6 +637,7 @@ const BillingCounterView = ({ initialData }) => {
                     </td>
                     <td className="px-6 py-4 text-center">
                       <button
+                        type="button"
                         onClick={addToCart}
                         disabled={!selectedBatch}
                         className="w-full py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 disabled:bg-gray-100 disabled:text-gray-400 transition-all flex items-center justify-center gap-1 shadow-sm active:scale-95"
@@ -708,6 +711,7 @@ const BillingCounterView = ({ initialData }) => {
                           </td>
                           <td className="px-6 py-4 text-center">
                             <button
+                              type="button"
                               onClick={() => removeItem(idx)}
                               className="text-gray-300 hover:text-red-500 p-1.5 rounded-full hover:bg-red-50 transition-all active:scale-95"
                             >
@@ -793,6 +797,7 @@ const BillingCounterView = ({ initialData }) => {
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
+                  type="button"
                   onClick={() => setPaymentMethod('CASH')}
                   className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'CASH' ? 'bg-gray-900 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
                 >
@@ -807,6 +812,7 @@ const BillingCounterView = ({ initialData }) => {
                   Cash
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPaymentMethod('UPI')}
                   className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'UPI' ? 'bg-gray-900 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
                 >
@@ -822,6 +828,7 @@ const BillingCounterView = ({ initialData }) => {
                 </button>
                 {!isStandalonePharmacy && (
                   <button
+                    type="button"
                     onClick={() => setPaymentMethod('IPD_BILL')}
                     className={`p-3 text-[11px] font-black rounded-xl border transition-all col-span-2 flex items-center justify-center gap-2 ${paymentMethod === 'IPD_BILL' ? 'bg-gray-900 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
                   >
@@ -951,6 +958,7 @@ const BillingCounterView = ({ initialData }) => {
             <p className="text-2xl font-black text-gray-900">₹{totals.net.toFixed(2)}</p>
           </div>
           <button
+            type="button"
             onClick={handleCompleteSale}
             disabled={isSubmitting || billItems.length === 0}
             className={`px-8 py-3 text-white text-sm font-bold rounded-xl flex items-center gap-3 transition-all active:scale-95 shadow-xl shadow-green-200 ${isSubmitting || billItems.length === 0 ? 'bg-gray-300 text-gray-500 cursor-not-allowed shadow-none' : 'bg-green-600 hover:bg-green-700'}`}

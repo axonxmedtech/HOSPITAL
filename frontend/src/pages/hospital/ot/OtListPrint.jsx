@@ -87,6 +87,7 @@ const OtListPrint = ({ onClose }) => {
           <div className="flex items-center gap-3">
             <DateSelect value={date} onChange={(v) => setDate(v)} />
             <button
+              type="button"
               onClick={print}
               disabled={loading}
               className="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
@@ -94,6 +95,7 @@ const OtListPrint = ({ onClose }) => {
               Print
             </button>
             <button
+              type="button"
               onClick={onClose}
               className="text-gray-400 hover:text-gray-700 text-2xl leading-none"
             >

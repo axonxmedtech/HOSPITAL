@@ -282,6 +282,7 @@ const TimeSlotsView = () => {
       <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 w-fit">
         {SUB_TABS.map((t) => (
           <button
+            type="button"
             key={t.id}
             onClick={() => setSubTab(t.id)}
             className={`px-4 py-2 text-sm font-semibold rounded-md transition-all ${
@@ -297,6 +298,7 @@ const TimeSlotsView = () => {
 
       <div className="flex justify-end">
         <button
+          type="button"
           onClick={openAdd}
           className="px-5 py-2.5 bg-gray-900 text-white text-sm font-bold rounded-xl hover:bg-gray-800 transition-all shadow-sm flex items-center gap-2"
         >
@@ -334,6 +336,7 @@ const TimeSlotsView = () => {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <button
+                          type="button"
                           onClick={() => openEdit(row)}
                           className="text-gray-600 hover:text-gray-900 font-medium"
                         >
@@ -341,6 +344,7 @@ const TimeSlotsView = () => {
                         </button>
                         {row.isActive ? (
                           <button
+                            type="button"
                             onClick={() => handleDeactivate(row)}
                             className="text-amber-600 hover:text-amber-700 font-medium"
                           >
@@ -348,6 +352,7 @@ const TimeSlotsView = () => {
                           </button>
                         ) : (
                           <button
+                            type="button"
                             onClick={() => handleActivate(row)}
                             className="text-green-600 hover:text-green-700 font-medium"
                           >
@@ -384,6 +389,7 @@ const TimeSlotsView = () => {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <button
+                        type="button"
                         onClick={() => openEdit(row)}
                         className="text-gray-600 hover:text-gray-900 font-medium"
                       >
@@ -391,6 +397,7 @@ const TimeSlotsView = () => {
                       </button>
                       {row.isActive && (
                         <button
+                          type="button"
                           onClick={() => handleDeactivate(row)}
                           className="text-amber-600 hover:text-amber-700 font-medium"
                         >

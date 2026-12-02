@@ -159,7 +159,7 @@ public final class TenantTables {
         retain("patients", Ownership.DIRECT);
         retain("appointments", Ownership.DIRECT);
         retain("ipd_admission", Ownership.DIRECT);
-        add("opd", Ownership.INDIRECT, Retention.RETAIN_DECISION_REQUIRED, NOT_PURGED, "");
+        retain("opd", Ownership.DIRECT); // carries hospital_id since V57 (per-facility case numbers)
         add("queue_entry", Ownership.INDIRECT, Retention.RETAIN_DECISION_REQUIRED, NOT_PURGED, "");
         add("discharge_summary", Ownership.INDIRECT, Retention.RETAIN_DECISION_REQUIRED,
                 NOT_PURGED, "");
@@ -222,6 +222,8 @@ public final class TenantTables {
         purge(29, "request_idempotency", BY_HOSPITAL);
         // Which compliance deadline alerts were already sent (once per stage): bookkeeping only.
         purge(30, "deadline_alerts", BY_HOSPITAL);
+        // The next record number per facility and kind (PAT, OPD, DOC …): bookkeeping only.
+        purge(31, "tenant_counters", BY_HOSPITAL);
 
         // An ICU episode and everything charted during it is clinical record. The stay itself carries
         // the admission and discharge times a later review depends on; the rest is what was

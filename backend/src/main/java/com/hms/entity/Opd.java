@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "opd")
+@Table(name = "opd", uniqueConstraints = {
+        // Case numbers run per facility (OPD-1 in every facility), so unique within one.
+        @jakarta.persistence.UniqueConstraint(name = "uk_opd_hospital_case_id", columnNames = {"hospital_id", "case_id"})})
 public class Opd {
 
     public enum VisitType { NEW, FOLLOWUP }
@@ -13,8 +15,15 @@ public class Opd {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "case_id", unique = true)
+    @Column(name = "case_id")
     private String caseId;
+
+    /** The facility the visit belongs to (the patient's): scopes the case number. */
+    @Column(name = "hospital_id")
+    private Long hospitalId;
+
+    public Long getHospitalId() { return hospitalId; }
+    public void setHospitalId(Long hospitalId) { this.hospitalId = hospitalId; }
 
     @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
     @JoinColumn(name = "patient_id")

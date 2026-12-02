@@ -239,7 +239,7 @@ public class HospitalCalendarService {
     private CalendarEvent requireEvent(String publicId, Long hospitalId) {
         CalendarEvent e = calendarEventRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new IllegalArgumentException("Calendar event not found"));
-        if (!hospitalId.equals(e.getHospitalId())) throw new UnauthorizedException("Belongs to another hospital");
+        if (!hospitalId.equals(e.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Not found");
         return e;
     }
 

@@ -69,6 +69,7 @@ const Navbar = ({ title, user, onLogout, onProfile, onSupport, actions, onToggle
           {isSingleDoctor && (
             <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200 shadow-sm transition-all duration-300">
               <button
+                type="button"
                 onClick={() => {
                   sessionStorage.setItem('activeDashboard', 'doctor');
                   navigate('/hospital/doctor');
@@ -95,6 +96,7 @@ const Navbar = ({ title, user, onLogout, onProfile, onSupport, actions, onToggle
                 Doctor
               </button>
               <button
+                type="button"
                 onClick={() => {
                   sessionStorage.setItem('activeDashboard', 'admin');
                   navigate('/hospital/admin');
@@ -127,6 +129,7 @@ const Navbar = ({ title, user, onLogout, onProfile, onSupport, actions, onToggle
           {isStandalonePharmacy && (
             <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200 shadow-sm transition-all duration-300">
               <button
+                type="button"
                 onClick={() => {
                   sessionStorage.setItem('activeDashboard', 'pharmacy');
                   navigate('/pharmacy/pharmacy');
@@ -153,6 +156,7 @@ const Navbar = ({ title, user, onLogout, onProfile, onSupport, actions, onToggle
                 Pharmacy
               </button>
               <button
+                type="button"
                 onClick={() => {
                   sessionStorage.setItem('activeDashboard', 'admin');
                   navigate('/pharmacy/admin');

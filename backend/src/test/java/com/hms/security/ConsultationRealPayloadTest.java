@@ -130,7 +130,7 @@ class ConsultationRealPayloadTest {
         assertThat(opds.findById(opdId).orElseThrow().getStatus()).isEqualTo(Opd.Status.COMPLETED);
         assertThat(latestRecord().getAdministeredItemsJson())
                 .as("what was given is recorded on the case").contains(med.getName());
-        assertThat(billings.findByOpdId(opdId)).as("and it reaches a bill").isPresent();
+        assertThat(billings.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdId)).as("and it reaches a bill").isPresent();
     }
 
     @Test

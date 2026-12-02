@@ -351,12 +351,14 @@ const InClinicPresetsManager = () => {
 
               <div className="flex gap-2 text-sm shrink-0">
                 <button
+                  type="button"
                   onClick={() => openEditForm(preset)}
                   className="text-indigo-600 hover:text-indigo-900 font-medium"
                 >
                   Edit
                 </button>
                 <button
+                  type="button"
                   onClick={() => setDeleteConfirm({ isOpen: true, id: preset.id })}
                   className="text-red-600 hover:text-red-900 font-medium"
                 >

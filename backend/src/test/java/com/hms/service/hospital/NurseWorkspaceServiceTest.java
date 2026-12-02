@@ -211,7 +211,7 @@ class NurseWorkspaceServiceTest {
         when(ipdAdmissionRepository.findById(11L)).thenReturn(Optional.of(foreign));
 
         assertThatThrownBy(() -> service.getWardPatientDetail(11L))
-                .isInstanceOf(com.hms.exception.UnauthorizedException.class);
+                .isInstanceOf(com.hms.exception.ResourceNotFoundException.class);
     }
 
     @org.junit.jupiter.api.Test

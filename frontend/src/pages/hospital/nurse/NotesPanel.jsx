@@ -350,6 +350,7 @@ const NotesPanel = ({ admissionId, category = 'NURSE', readOnly = false, refresh
               {text.length}/{MAX}
             </span>
             <button
+              type="button"
               onClick={add}
               disabled={submitting}
               className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${submitting ? 'bg-gray-400 cursor-not-allowed' : isDoctorNote ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-900 hover:bg-gray-800'}`}
@@ -366,6 +367,7 @@ const NotesPanel = ({ admissionId, category = 'NURSE', readOnly = false, refresh
             {isDoctorNote ? 'Doctors Round Notes Timeline' : 'Nurse Round Notes Timeline'}
           </h3>
           <button
+            type="button"
             onClick={handlePrintReassessment}
             className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
           >
@@ -392,6 +394,7 @@ const NotesPanel = ({ admissionId, category = 'NURSE', readOnly = false, refresh
                     {!readOnly && mine && editingId !== n.publicId && (
                       <div className="flex gap-2">
                         <button
+                          type="button"
                           onClick={() => {
                             setEditingId(n.publicId);
                             setEditText(n.noteText);
@@ -401,6 +404,7 @@ const NotesPanel = ({ admissionId, category = 'NURSE', readOnly = false, refresh
                           Edit
                         </button>
                         <button
+                          type="button"
                           onClick={() => remove(n.publicId)}
                           className="text-xs font-semibold text-red-500 hover:text-red-700"
                         >
@@ -420,12 +424,14 @@ const NotesPanel = ({ admissionId, category = 'NURSE', readOnly = false, refresh
                       />
                       <div className="mt-2 flex gap-2 justify-end">
                         <button
+                          type="button"
                           onClick={() => setEditingId(null)}
                           className="px-3 py-1 text-xs font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
                         >
                           Cancel
                         </button>
                         <button
+                          type="button"
                           onClick={() => saveEdit(n.publicId)}
                           className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800"
                         >

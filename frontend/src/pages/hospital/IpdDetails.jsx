@@ -672,6 +672,7 @@ const IpdDetails = () => {
             <div>
               <div className="mb-3">
                 <button
+                  type="button"
                   onClick={goBack}
                   className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-2"
                 >
@@ -723,6 +724,7 @@ const IpdDetails = () => {
                     )}
                   {hasOT && isDoctor && !otSurgery && (
                     <button
+                      type="button"
                       onClick={() => setOtModalOpen(true)}
                       className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 whitespace-nowrap"
                     >
@@ -801,6 +803,7 @@ const IpdDetails = () => {
                   )}
                   {(isDoctor || isAdmin) && data.status === 'ADMITTED' && (
                     <button
+                      type="button"
                       onClick={onPlanDischarge}
                       className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-yellow-600 hover:bg-yellow-700 whitespace-nowrap"
                     >
@@ -829,6 +832,7 @@ const IpdDetails = () => {
                     )}
                   {(isDoctor || isAdmin) && data.status === 'DISCHARGE_PLANNED' && (
                     <button
+                      type="button"
                       onClick={onCancelDischargePlan}
                       className="px-3 py-1.5 rounded-lg text-sm font-semibold text-yellow-800 bg-yellow-50 border border-yellow-300 hover:bg-yellow-100 whitespace-nowrap"
                     >
@@ -838,6 +842,7 @@ const IpdDetails = () => {
                   {(isReceptionist || isSoloDoctor || isAdmin) &&
                     data.status === 'DISCHARGE_PLANNED' && (
                       <button
+                        type="button"
                         onClick={onConfirmDischarge}
                         className="px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-green-600 hover:bg-green-700 whitespace-nowrap"
                       >
@@ -1070,6 +1075,7 @@ const IpdDetails = () => {
                         {isDoctor &&
                           (data.status === 'ADMITTED' || data.status === 'DISCHARGE_PLANNED') && (
                             <button
+                              type="button"
                               className="px-3 py-1 bg-green-700 text-white rounded hover:bg-green-800"
                               onClick={onAddFollowUp}
                             >
@@ -1115,12 +1121,14 @@ const IpdDetails = () => {
 
                         <div className="flex justify-end gap-3">
                           <button
+                            type="button"
                             onClick={closeFollowupModal}
                             className="px-3 py-1 bg-gray-100 rounded"
                           >
                             Cancel
                           </button>
                           <button
+                            type="button"
                             onClick={saveFollowup}
                             disabled={followupModal.saving}
                             className="px-3 py-1 bg-green-700 text-white rounded hover:bg-green-800"
@@ -1608,6 +1616,7 @@ const IpdDetails = () => {
                                         </span>
                                       ) : isDoctor ? (
                                         <button
+                                          type="button"
                                           className="px-2 py-1 bg-yellow-500 text-white rounded text-xs"
                                           onClick={() => onStopMedicine(p.id)}
                                         >
@@ -1669,6 +1678,7 @@ const IpdDetails = () => {
                       {isDoctor && data.status !== 'DISCHARGED' && (
                         <div className="mt-3">
                           <button
+                            type="button"
                             className="px-3 py-1 bg-blue-600 text-white rounded"
                             onClick={onAddMedicine}
                           >
@@ -1799,12 +1809,14 @@ const IpdDetails = () => {
                       )}
                       <div className="mt-3 flex gap-2">
                         <button
+                          type="button"
                           className="px-3 py-1 bg-green-700 text-white rounded hover:bg-green-800"
                           onClick={openBillModal}
                         >
                           Take Payment
                         </button>
                         <button
+                          type="button"
                           className="px-3 py-1 border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
                           onClick={async () => {
                             try {
@@ -1817,6 +1829,7 @@ const IpdDetails = () => {
                           Discount
                         </button>
                         <button
+                          type="button"
                           className="px-3 py-1 bg-gray-600 text-white rounded disabled:opacity-50"
                           onClick={handlePrintIpdBill}
                           disabled={printingBill}
@@ -1991,6 +2004,7 @@ const IpdDetails = () => {
                         Cancel
                       </button>
                       <button
+                        type="button"
                         onClick={handleBedChange}
                         disabled={!bedModal.selectedBed || bedModal.saving}
                         className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium disabled:opacity-50"
@@ -2085,6 +2099,7 @@ const IpdDetails = () => {
                           )}
                           <div className="flex justify-end gap-3 mt-4">
                             <button
+                              type="button"
                               onClick={() =>
                                 setBillModal({ isOpen: false, loading: false, bill: null })
                               }
@@ -2146,6 +2161,7 @@ const IpdDetails = () => {
                         <div className="text-sm text-gray-500 mb-4">No bill available.</div>
                         <div className="flex justify-end">
                           <button
+                            type="button"
                             onClick={() =>
                               setBillModal({ isOpen: false, loading: false, bill: null })
                             }

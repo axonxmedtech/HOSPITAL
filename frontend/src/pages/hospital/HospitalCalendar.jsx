@@ -107,18 +107,21 @@ const HospitalCalendar = () => {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={prevMonth}
             className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-50"
           >
             ‹ Prev
           </button>
           <button
+            type="button"
             onClick={goToday}
             className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-50"
           >
             Today
           </button>
           <button
+            type="button"
             onClick={nextMonth}
             className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-50"
           >
@@ -129,6 +132,7 @@ const HospitalCalendar = () => {
           </span>
         </div>
         <button
+          type="button"
           onClick={() => setEventFormOpen(true)}
           className="px-4 py-2 bg-gray-900 text-white text-sm font-semibold rounded-lg hover:bg-gray-800"
         >
@@ -160,6 +164,7 @@ const HospitalCalendar = () => {
               const isToday = dateStr === todayStr;
               return (
                 <button
+                  type="button"
                   key={dateStr}
                   onClick={() => openDay(dateStr)}
                   className={`min-h-[92px] border-b border-r border-gray-100 p-1.5 text-left align-top hover:bg-gray-50 transition-colors ${day.hasHoliday ? 'bg-red-50/40' : ''}`}
@@ -258,7 +263,11 @@ const DayPanel = ({ date, detail, loading, onClose, onChanged }) => {
       <div className="bg-white w-full max-w-md h-full overflow-y-auto p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-900">{date}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-700 text-xl">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-700 text-xl"
+          >
             ✕
           </button>
         </div>
@@ -313,6 +322,7 @@ const DayPanel = ({ date, detail, loading, onClose, onChanged }) => {
                       {e.title} <span className="text-xs text-gray-400">({e.type})</span>
                     </span>
                     <button
+                      type="button"
                       onClick={() => del(e.publicId)}
                       className="text-red-600 text-xs hover:text-red-700"
                     >
@@ -408,6 +418,7 @@ const EventForm = ({ initialDate, onClose, onSaved, onError }) => {
         </div>
         <div className="mt-5 flex justify-end gap-3">
           <button
+            type="button"
             onClick={onClose}
             disabled={saving}
             className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
@@ -415,6 +426,7 @@ const EventForm = ({ initialDate, onClose, onSaved, onError }) => {
             Cancel
           </button>
           <button
+            type="button"
             onClick={submit}
             disabled={saving}
             className="px-4 py-2 text-sm bg-gray-900 text-white rounded-lg hover:bg-gray-800 disabled:opacity-50"

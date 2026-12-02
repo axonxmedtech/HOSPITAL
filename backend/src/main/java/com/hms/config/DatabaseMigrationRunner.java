@@ -286,7 +286,7 @@ public class DatabaseMigrationRunner {
         addColumnIfMissing("ot_recovery_episodes", "recovery_bay_id", BIGINT_NULL);
         ensureMedicineStockTables(); // INV-2/3 — batch-aware medicine stock + append-only ledger
         addColumnIfMissing(PRESCRIPTIONS_TABLE, "medicine_id", BIGINT_NULL);
-        addColumnIfMissing("medicine_purchases", "batch_number", "VARCHAR(100) NULL");
+        addColumnIfMissing("medicine_purchase", "batch_number", "VARCHAR(100) NULL");
         addColumnIfMissing(PRESCRIPTIONS_TABLE, "food_timing", VARCHAR_20_NULL); // V15
         ensureOpdIdempotencyTable(); // V16 — one OPD registration per logical submission
 
@@ -327,6 +327,10 @@ public class DatabaseMigrationRunner {
         ensurePatientPrivacyTables(); // V53 — patient privacy notice + consent
         ensurePrivacyRequestTables(); // V54 — patient rights requests + grievances
         ensureSecurityIncidentTables(); // V55 — breach register + facility notices
+        addColumnIfMissing("ot_rooms", "charge_per_hour", DECIMAL_10_2_NULL); // V56 — OT charges
+        addColumnIfMissing("surgeries", "surgeon_fee", DECIMAL_10_2_NULL); // V56
+        addColumnIfMissing("surgeries", "anaesthetist_fee", DECIMAL_10_2_NULL); // V56
+        ensurePerFacilityNumbers(); // V57 — tenant_counters, opd.hospital_id, per-facility case numbers
         
         // Bilingual consultation instructions & statements
         addColumnIfMissing(HOSPITAL_SETTINGS_TABLE, "default_consultation_language", "VARCHAR(10) NOT NULL DEFAULT 'EN'");
@@ -3186,6 +3190,37 @@ public class DatabaseMigrationRunner {
             }
         } catch (Exception e) {
             log.warn("DB migration skipped (opd_idempotency): {}", e.getMessage());
+        }
+    }
+
+    /** V57: per-facility record numbers. Same steps as the Flyway script, each idempotent. */
+    private void ensurePerFacilityNumbers() {
+        try {
+            jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS tenant_counters ("
+                    + "id BIGINT NOT NULL AUTO_INCREMENT, hospital_id BIGINT NOT NULL, "
+                    + "counter_name VARCHAR(20) NOT NULL, next_value BIGINT NOT NULL, PRIMARY KEY (id), "
+                    + "UNIQUE KEY uk_tenant_counter (hospital_id, counter_name))");
+            addColumnIfMissing("opd", "hospital_id", BIGINT_NULL);
+            int filled = jdbcTemplate.update("UPDATE opd o JOIN patients p ON p.id = o.patient_id "
+                    + "SET o.hospital_id = p.hospital_id WHERE o.hospital_id IS NULL");
+            if (filled > 0) log.info("DB migration applied: opd.hospital_id backfilled for {} visits", filled);
+            for (String idx : jdbcTemplate.queryForList(
+                    "SELECT s.INDEX_NAME FROM information_schema.STATISTICS s WHERE s.TABLE_SCHEMA = DATABASE() "
+                            + "AND s.TABLE_NAME = 'opd' AND s.COLUMN_NAME = 'case_id' AND s.NON_UNIQUE = 0 "
+                            + "AND s.INDEX_NAME <> 'uk_opd_hospital_case_id' AND (SELECT COUNT(*) FROM "
+                            + "information_schema.STATISTICS c WHERE c.TABLE_SCHEMA = s.TABLE_SCHEMA AND "
+                            + "c.TABLE_NAME = s.TABLE_NAME AND c.INDEX_NAME = s.INDEX_NAME) = 1", String.class)) {
+                jdbcTemplate.execute("ALTER TABLE opd DROP INDEX `" + idx.replace("`", "") + "`");
+                log.info("DB migration applied: dropped platform-wide unique index {} on opd.case_id", idx);
+            }
+            Integer perFacility = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM information_schema.STATISTICS "
+                    + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'opd' AND INDEX_NAME = 'uk_opd_hospital_case_id'",
+                    Integer.class);
+            if (perFacility != null && perFacility == 0) {
+                jdbcTemplate.execute("ALTER TABLE opd ADD UNIQUE KEY uk_opd_hospital_case_id (hospital_id, case_id)");
+            }
+        } catch (Exception e) {
+            log.warn("DB migration skipped (per-facility numbers): {}", e.getMessage());
         }
     }
 

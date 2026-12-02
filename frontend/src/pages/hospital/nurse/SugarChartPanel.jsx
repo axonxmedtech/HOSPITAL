@@ -333,6 +333,7 @@ const SugarChartPanel = ({ admissionId, readOnly = false }) => {
             )}
             <div className="mt-3 flex justify-end">
               <button
+                type="button"
                 onClick={add}
                 disabled={submitting}
                 className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${submitting ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
@@ -347,6 +348,7 @@ const SugarChartPanel = ({ admissionId, readOnly = false }) => {
           <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
             <h3 className="font-bold text-gray-800 text-sm">Sugar Chart</h3>
             <button
+              type="button"
               onClick={handlePrint}
               className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
             >
@@ -390,12 +392,14 @@ const SugarChartPanel = ({ admissionId, readOnly = false }) => {
                         </td>
                         <td className="px-5 py-3 text-right whitespace-nowrap">
                           <button
+                            type="button"
                             onClick={() => saveEdit(e.publicId)}
                             className="text-xs font-semibold text-gray-900 mr-2"
                           >
                             Save
                           </button>
                           <button
+                            type="button"
                             onClick={() => setEditingId(null)}
                             className="text-xs font-semibold text-gray-500"
                           >
@@ -414,6 +418,7 @@ const SugarChartPanel = ({ admissionId, readOnly = false }) => {
                         {mine && (
                           <>
                             <button
+                              type="button"
                               onClick={() => {
                                 setEditingId(e.publicId);
                                 setEditSugar(e.bloodSugar || '');
@@ -424,6 +429,7 @@ const SugarChartPanel = ({ admissionId, readOnly = false }) => {
                               Edit
                             </button>
                             <button
+                              type="button"
                               onClick={() => remove(e.publicId)}
                               className="text-xs font-semibold text-red-500 hover:text-red-700"
                             >

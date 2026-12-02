@@ -102,6 +102,25 @@ public class OtRoomService {
         return saved;
     }
 
+    /**
+     * The theatre's charge per hour of surgery (null or 0 = no theatre charge). Only future
+     * completions use it: a surgery already billed keeps the line it was given.
+     */
+    @Transactional
+    public OtRoom setChargePerHour(String publicId, java.math.BigDecimal chargePerHour) {
+        Long hospitalId = requireHospitalId();
+        OtRoom room = requireRoom(publicId, hospitalId);
+        if (chargePerHour != null && chargePerHour.signum() < 0) {
+            throw new IllegalArgumentException("The theatre charge cannot be negative");
+        }
+        room.setChargePerHour(chargePerHour == null || chargePerHour.signum() == 0 ? null
+                : chargePerHour.setScale(2, java.math.RoundingMode.HALF_UP));
+        OtRoom saved = roomRepository.save(room);
+        audit("OT_ROOM_UPDATED", "Theatre charge for " + saved.getName() + " set to "
+                + (saved.getChargePerHour() == null ? "none" : saved.getChargePerHour() + " per hour"), hospitalId);
+        return saved;
+    }
+
     /** Soft delete: historic surgeries still reference the theatre they ran in. */
     @Transactional
     public void deactivate(String publicId) {
@@ -139,7 +158,7 @@ public class OtRoomService {
         OtRoom room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("Theatre not found"));
         if (!hospitalId.equals(room.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: theatre belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Theatre not found");
         }
         return room;
     }
@@ -148,7 +167,7 @@ public class OtRoomService {
         OtRoom room = roomRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new IllegalArgumentException("Theatre not found"));
         if (!hospitalId.equals(room.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: theatre belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Theatre not found");
         }
         return room;
     }

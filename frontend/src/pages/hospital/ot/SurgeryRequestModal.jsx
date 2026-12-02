@@ -108,15 +108,21 @@ const SurgeryRequestModal = ({ admissionId, onClose, onCreated }) => {
         </div>
         <div className="flex justify-end gap-3 mt-6">
           <button
+            type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-lg font-semibold text-gray-600 hover:bg-gray-100"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={submit}
             disabled={saving || !canRequest}
-            title={canRequest ? undefined : 'Surgery requests are raised by the surgeon or theatre incharge'}
+            title={
+              canRequest
+                ? undefined
+                : 'Surgery requests are raised by the surgeon or theatre incharge'
+            }
             className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
           >
             {saving ? 'Saving…' : 'Create Request'}

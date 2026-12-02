@@ -155,6 +155,7 @@ const SuppliersView = () => {
         ) : (
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 toggleRow(row.original.id);
@@ -164,6 +165,7 @@ const SuppliersView = () => {
               {expandedRowIds.includes(row.original.id) ? 'Collapse' : 'Details'}
             </button>
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setSelectedSupplier(row.original);
@@ -201,6 +203,7 @@ const SuppliersView = () => {
           }
           right={
             <button
+              type="button"
               onClick={() => {
                 setSelectedSupplier(null);
                 setModalMode('create');

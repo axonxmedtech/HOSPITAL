@@ -4,10 +4,10 @@ import authService from '../../../services/authService';
 import nurseService from '../../../services/nurseService';
 import otService from '../../../services/otService';
 import { extractApiError } from '../../../utils/apiError';
+import { formatWhen } from '../../../utils/date';
 import { backdropProps } from '../../../utils/modalA11y';
 import { printHtml } from '../../../utils/printHtml';
 
-import { formatWhen } from '../../../utils/date';
 /**
  * SurgeryFormFrame - shared shell for every OT/NABH surgery form.
  *
@@ -199,6 +199,7 @@ const SurgeryFormFrame = ({
             {code && <p className="text-xs text-gray-400 mt-0.5">{code}</p>}
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="text-gray-400 hover:text-gray-700 text-2xl leading-none"
           >
@@ -272,6 +273,7 @@ const SurgeryFormFrame = ({
             </span>
           )}
           <button
+            type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-lg font-semibold text-gray-600 hover:bg-gray-100"
           >
@@ -279,6 +281,7 @@ const SurgeryFormFrame = ({
           </button>
           {!locked && (
             <button
+              type="button"
               onClick={handleSave}
               disabled={saving || loading}
               className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
@@ -288,6 +291,7 @@ const SurgeryFormFrame = ({
           )}
           {surgeryId && !readOnly && !signedAt && (
             <button
+              type="button"
               onClick={handleSign}
               disabled={saving || loading || !saved}
               className={`px-4 py-2 rounded-lg font-semibold ${saved ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
@@ -296,6 +300,7 @@ const SurgeryFormFrame = ({
             </button>
           )}
           <button
+            type="button"
             onClick={handlePrint}
             disabled={!saved || loading}
             className={`px-4 py-2 rounded-lg font-semibold ${saved ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}

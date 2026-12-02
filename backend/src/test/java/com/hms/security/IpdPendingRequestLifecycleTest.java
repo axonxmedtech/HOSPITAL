@@ -62,11 +62,13 @@ class IpdPendingRequestLifecycleTest {
     @Autowired BedRepository bedRepository;
     @Autowired OpdRepository opdRepository;
     @Autowired IpdAdmissionRepository ipdAdmissionRepository;
+    @Autowired com.hms.repository.BillingRepository billingRepository;
+    @Autowired com.hms.repository.MedicalRecordRepository medicalRecordRepository;
 
     private static final List<String> MODULES = List.of("OPD", "IPD", "PHARMACY", "BILLING");
 
     private String token;
-    private Long opdId, wardId, bedId;
+    private Long opdId, wardId, bedId, hospitalId, patientId, doctorId;
 
     private String uniq() { return Long.toString(System.nanoTime()); }
 
@@ -86,13 +88,14 @@ class IpdPendingRequestLifecycleTest {
         d.setName("Dr " + slug); d.setHospitalId(hid); d.setIsActive(true);
         d.setEmail("doc-" + uniq() + "@example.test"); d.setPublicId("dpub-" + uniq());
         d.setPhone("9800000001"); d.setSpecialization("Gen");
-        doctorRepository.save(d);
+        doctorId = doctorRepository.save(d).getId();
 
         Patient p = new Patient();
         p.setName("Pat " + slug); p.setHospitalId(hid); p.setPublicId("ppub-" + uniq());
         p.setGender("MALE"); p.setPhone("9900000001"); p.setIsActive(true);
         p.setDateOfBirth(LocalDate.of(1980, 1, 1));
-        patientRepository.save(p);
+        patientId = patientRepository.save(p).getId();
+        hospitalId = hid;
 
         Ward w = new Ward();
         w.setWardName("W " + slug); w.setHospitalId(hid);
@@ -192,5 +195,47 @@ class IpdPendingRequestLifecycleTest {
 
         assertThat(pendingCount()).isEqualTo(0);
         assertThat(pendingList()).isEmpty();
+    }
+
+    /**
+     * Audit 1.1: the admission raised from an OPD visit carries the visit's opd_id, so the visit
+     * then has two bills. Printing the visit (case paper + bill, and the medicines sheet) looked up
+     * "the" bill for the opd_id and failed with a NonUniqueResultException (HTTP 500).
+     */
+    @Test
+    void anOpdVisitStillPrintsAfterThePatientIsAdmittedFromIt() {
+        com.hms.entity.Billing opdBill = new com.hms.entity.Billing();
+        opdBill.setHospitalId(hospitalId);
+        opdBill.setPatientId(patientId);
+        opdBill.setDoctorId(doctorId);
+        opdBill.setOpdId(opdId);
+        opdBill.setBillingType("OPD");
+        opdBill.setAmount(new BigDecimal("600"));
+        opdBill.setDescription("OPD - Case Paper + Consultation");
+        opdBill.setPaymentStatus("PENDING");
+        opdBill.setCustomId("BIL-" + uniq());
+        billingRepository.save(opdBill);
+        // The consultation: no prescribed medicines, so the sheet falls back to the visit's bill items.
+        com.hms.entity.MedicalRecord record = new com.hms.entity.MedicalRecord();
+        record.setPublicId("mr-" + uniq());
+        record.setHospitalId(hospitalId);
+        record.setPatientId(patientId);
+        record.setDoctorId(doctorId);
+        record.setOpdId(opdId);
+        record.setCreatedAt(java.time.LocalDateTime.now(java.time.ZoneId.systemDefault()));
+        medicalRecordRepository.save(record);
+
+        assertThat(admit().getStatusCode().value()).isEqualTo(200);
+        assertThat(billingRepository.findByOpdIdAndHospitalId(opdId, opdBill.getHospitalId()))
+                .as("the visit now has its own bill and the admission's").hasSize(2);
+
+        HttpEntity<Void> auth = new HttpEntity<>(authHeaders());
+        assertThat(rest.exchange("/hospital/opd/" + opdId + "/documents/pdf", HttpMethod.GET, auth, byte[].class)
+                .getStatusCode().value()).as("case paper + bill").isEqualTo(200);
+        assertThat(rest.exchange("/hospital/patients/opd/" + opdId + "/medicines/pdf", HttpMethod.GET, auth,
+                byte[].class).getStatusCode().value()).as("medicines sheet").isEqualTo(200);
+        assertThat(billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdId))
+                .as("the visit's own bill, never the admission's").get()
+                .extracting(com.hms.entity.Billing::getBillingType).isEqualTo("OPD");
     }
 }

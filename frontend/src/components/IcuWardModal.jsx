@@ -102,7 +102,7 @@ const IcuWardModal = ({ open, initial, onClose, onSaved }) => {
           <h3 className="text-lg font-bold text-slate-800">
             {initial ? 'Edit ICU Ward' : 'Create ICU Ward'}
           </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600">
             ✕
           </button>
         </div>

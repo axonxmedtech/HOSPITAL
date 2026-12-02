@@ -56,6 +56,7 @@ const PresetModalShell = ({
             {title}
           </h2>
           <button
+            type="button"
             ref={closeBtnRef}
             onClick={onClose}
             className="text-gray-400 hover:text-gray-700 text-xl leading-none"

@@ -123,7 +123,7 @@ public class NurseCoverageService {
         Long hospitalId = requireHospitalId();
         NurseWardAssignment w = wardAssignmentRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new IllegalArgumentException("Temporary assignment not found"));
-        if (!hospitalId.equals(w.getHospitalId())) throw new UnauthorizedException("Belongs to another hospital");
+        if (!hospitalId.equals(w.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Not found");
         nurseInchargeGuard.assertWardAccess(w.getTempWardId());
         wardAssignmentRepository.delete(w);
         audit("TEMP_WARD_REMOVED", publicId, hospitalId, w.getId());
@@ -157,7 +157,7 @@ public class NurseCoverageService {
         Long hospitalId = requireHospitalId();
         NurseSubstitution s = substitutionRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new IllegalArgumentException("Substitution not found"));
-        if (!hospitalId.equals(s.getHospitalId())) throw new UnauthorizedException("Belongs to another hospital");
+        if (!hospitalId.equals(s.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Not found");
         nurseProfileRepository.findById(s.getPrimaryNurseProfileId())
                 .ifPresent(p -> nurseInchargeGuard.assertWardAccess(p.getWardId()));
         substitutionRepository.delete(s);
@@ -184,7 +184,7 @@ public class NurseCoverageService {
 
     private NurseProfile requireNurse(Long id, Long hospitalId) {
         NurseProfile p = nurseProfileRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Nurse not found"));
-        if (!hospitalId.equals(p.getHospitalId())) throw new UnauthorizedException("Nurse belongs to another hospital");
+        if (!hospitalId.equals(p.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Nurse not found");
         return p;
     }
 

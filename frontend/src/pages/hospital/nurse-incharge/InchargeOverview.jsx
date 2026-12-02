@@ -76,6 +76,7 @@ const InchargeOverview = ({ onNavigate, refreshKey }) => {
         <div className="flex flex-wrap gap-3">
           {actions.map((a) => (
             <button
+              type="button"
               key={a.tab}
               onClick={() => onNavigate && onNavigate(a.tab)}
               className={`px-4 py-2 rounded-lg text-sm font-semibold text-white ${a.cls}`}
@@ -84,6 +85,7 @@ const InchargeOverview = ({ onNavigate, refreshKey }) => {
             </button>
           ))}
           <button
+            type="button"
             onClick={() => onNavigate && onNavigate('calendar')}
             className="px-4 py-2 rounded-lg text-sm font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50"
           >

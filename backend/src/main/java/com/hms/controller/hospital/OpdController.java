@@ -258,7 +258,7 @@ public class OpdController {
 
             // 2. Bill (when one exists for this OPD).
             if (incBill) {
-                com.hms.entity.Billing bill = billingRepository.findByOpdId(opdId).orElse(null);
+                com.hms.entity.Billing bill = billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdId).orElse(null);
                 if (bill != null) {
                     parts.add(pdfService.generateBillingReceiptPdf(hospital, patient, bill).readAllBytes());
                 }

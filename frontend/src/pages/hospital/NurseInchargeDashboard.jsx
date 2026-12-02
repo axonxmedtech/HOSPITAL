@@ -308,6 +308,7 @@ const WardPatientsView = ({ refreshKey, onOpenPatient }) => {
                       ))}
                     </select>
                     <button
+                      type="button"
                       onClick={() => setAssigningFor(null)}
                       className="px-2 py-1 text-xs font-semibold rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200"
                     >
@@ -317,12 +318,14 @@ const WardPatientsView = ({ refreshKey, onOpenPatient }) => {
                 ) : (
                   <div className="inline-flex items-center gap-2">
                     <button
+                      type="button"
                       onClick={() => onOpenPatient(p.ipdAdmissionId)}
                       className="px-3 py-1 text-xs font-semibold rounded-lg bg-primary-600 text-white hover:bg-primary-700"
                     >
                       Open Chart
                     </button>
                     <button
+                      type="button"
                       onClick={() => openAssign(p)}
                       className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800"
                     >
@@ -435,6 +438,7 @@ export const UnassignedPatientsView = ({ refreshKey }) => {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <button
+                    type="button"
                     onClick={() => openAssign(patient)}
                     className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white"
                   >
@@ -466,6 +470,7 @@ export const UnassignedPatientsView = ({ refreshKey }) => {
             </select>
             <div className="flex justify-end gap-2">
               <button
+                type="button"
                 onClick={() => setSelected(null)}
                 disabled={saving}
                 className="px-3 py-2 text-sm"
@@ -473,6 +478,7 @@ export const UnassignedPatientsView = ({ refreshKey }) => {
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={assign}
                 disabled={!nurseProfileId || saving}
                 className="px-3 py-2 text-sm rounded-lg bg-gray-900 text-white"

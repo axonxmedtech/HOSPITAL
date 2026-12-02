@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 /**
  * Every patient leaves registration with a number.
  *
- * <p>The number is "PAT" + the auto-increment id, so it cannot be known until the row exists.
+ * <p>The number is "PAT" + the facility's own counter (audit 1.8), taken under the facility lock.
  * That forced a two-step write, and the second step lived inline in addPatient — which meant the
  * appointment booking path, which inserted its own patients, produced patients with no number at
  * all. Those patients show a raw UUID wherever the UI prints a patient id, and nothing repairs
@@ -79,11 +79,11 @@ class PatientRegistrationNumberTest {
         em.clear();
 
         assertThat(saved.getId()).isNotNull();
-        assertThat(saved.getCustomId()).isEqualTo("PAT" + saved.getId());
+        assertThat(saved.getCustomId()).as("numbered within its facility (audit 1.8)").matches("PAT[1-9]\\d*");
 
         // And it is on the row, not merely on the returned instance.
         Patient reloaded = patientRepository.findById(saved.getId()).orElseThrow();
-        assertThat(reloaded.getCustomId()).isEqualTo("PAT" + saved.getId());
+        assertThat(reloaded.getCustomId()).isEqualTo(saved.getCustomId());
     }
 
     // ── the shared insert, which the appointment path uses ───────────────────
@@ -100,9 +100,9 @@ class PatientRegistrationNumberTest {
 
         assertThat(saved.getCustomId())
                 .as("an appointment-booked patient is numbered like any other")
-                .isEqualTo("PAT" + saved.getId());
+                .matches("PAT[1-9]\\d*");
         assertThat(patientRepository.findById(saved.getId()).orElseThrow().getCustomId())
-                .isEqualTo("PAT" + saved.getId());
+                .isEqualTo(saved.getCustomId());
     }
 
     @Test

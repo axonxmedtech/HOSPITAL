@@ -929,6 +929,7 @@ const PlatformDashboard = () => {
                       </p>
                     </div>
                     <button
+                      type="button"
                       onClick={() => setActiveTab('hospitals')}
                       className="px-4 py-2 bg-gray-900 text-white font-medium hover:bg-gray-700 transition-colors duration-200"
                     >
@@ -1004,6 +1005,7 @@ const PlatformDashboard = () => {
                             </td>
                             <td className="px-6 py-4 text-right">
                               <button
+                                type="button"
                                 onClick={() =>
                                   handleToggleStatus(
                                     hospital.publicId || hospital.id,
@@ -1031,6 +1033,7 @@ const PlatformDashboard = () => {
                       Get started by creating your first hospital
                     </p>
                     <button
+                      type="button"
                       onClick={openCreateModal}
                       className="px-6 py-2 bg-gray-900 text-white font-medium hover:bg-gray-700 transition-colors duration-200"
                     >
@@ -1055,7 +1058,11 @@ const PlatformDashboard = () => {
                   </p>
                 </div>
                 <div className="ml-auto pl-3">
-                  <button onClick={() => setError('')} className="text-red-600 hover:text-red-900">
+                  <button
+                    type="button"
+                    onClick={() => setError('')}
+                    className="text-red-600 hover:text-red-900"
+                  >
                     ×
                   </button>
                 </div>
@@ -1196,6 +1203,7 @@ const PlatformDashboard = () => {
                 <h3 className="text-lg font-semibold text-gray-900 mt-1">{viewTicket.subject}</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setViewTicket(null)}
                 className="text-gray-400 hover:text-gray-600 text-2xl leading-none"
               >
@@ -1260,6 +1268,7 @@ const PlatformDashboard = () => {
             <div className="flex justify-end gap-2 p-6 border-t border-gray-100">
               {viewTicket.status !== 'RESOLVED' && (
                 <button
+                  type="button"
                   onClick={() => {
                     handleResolveTicket(viewTicket.id);
                     setViewTicket(null);
@@ -1270,6 +1279,7 @@ const PlatformDashboard = () => {
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => setViewTicket(null)}
                 className="px-4 h-10 text-sm font-semibold bg-gray-900 text-white rounded-xl hover:bg-gray-700 transition-colors"
               >
@@ -1591,6 +1601,7 @@ const PlatformDashboard = () => {
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowFaqModal(false)}
                   className="p-1 hover:bg-neutral-100 rounded-lg text-neutral-400 hover:text-neutral-600 transition-colors"
                 >
@@ -1913,6 +1924,7 @@ const PlatformDashboard = () => {
                     Cancel
                   </button>
                   <button
+                    type="button"
                     onClick={handleHospitalUpdate}
                     className="flex-1 bg-gray-900 text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-800 transition-colors duration-200"
                   >
@@ -1972,6 +1984,7 @@ const PlatformDashboard = () => {
                       {passwordModal.password}
                     </code>
                     <button
+                      type="button"
                       onClick={() => {
                         navigator.clipboard.writeText(passwordModal.password);
                         success('Password copied to clipboard');
@@ -2044,6 +2057,7 @@ const SetPasswordModal = ({ hospitalId, onClose, onSuccess }) => {
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400"
           >
@@ -2187,12 +2201,14 @@ const SetPasswordModal = ({ hospitalId, onClose, onSuccess }) => {
           {/* Actions */}
           <div className="flex gap-3 pt-1">
             <button
+              type="button"
               onClick={onClose}
               className="flex-1 h-10 text-sm border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-50 transition-colors"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSubmit}
               disabled={loading}
               className="flex-1 h-10 text-sm bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors disabled:opacity-60"
@@ -2282,6 +2298,7 @@ const PasswordResetModal = ({ email, password, onClose }) => {
                 className="flex-1 h-10 px-3 text-sm bg-gray-50 border border-gray-200 rounded-lg text-gray-800 select-all"
               />
               <button
+                type="button"
                 onClick={() => copyToClipboard(email, setCopiedEmail)}
                 className={`h-10 px-4 text-xs font-semibold rounded-lg border transition-all duration-200 ${
                   copiedEmail
@@ -2312,6 +2329,7 @@ const PasswordResetModal = ({ email, password, onClose }) => {
                   className="w-full h-10 px-3 pr-10 text-sm bg-gray-50 border border-gray-200 rounded-lg text-gray-800 select-all"
                 />
                 <button
+                  type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
                 >
@@ -2343,6 +2361,7 @@ const PasswordResetModal = ({ email, password, onClose }) => {
                 </button>
               </div>
               <button
+                type="button"
                 onClick={() => copyToClipboard(password, setCopiedPassword)}
                 className={`h-10 px-4 text-xs font-semibold rounded-lg border transition-all duration-200 ${
                   copiedPassword
@@ -2357,6 +2376,7 @@ const PasswordResetModal = ({ email, password, onClose }) => {
 
           {/* Close Button */}
           <button
+            type="button"
             onClick={onClose}
             className="w-full h-11 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors duration-200"
           >
@@ -2461,6 +2481,7 @@ const SuperAdminProfileModal = ({ user, onClose }) => {
         <div className="flex items-center justify-between px-8 pt-8 pb-6 border-b border-gray-100">
           <h3 className="text-lg font-bold text-gray-900">Profile Settings</h3>
           <button
+            type="button"
             onClick={onClose}
             className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors"
           >
@@ -2550,6 +2571,7 @@ const SuperAdminProfileModal = ({ user, onClose }) => {
           {/* Change Password Toggle */}
           <div className="border border-gray-200 rounded-xl overflow-hidden">
             <button
+              type="button"
               onClick={() => setShowPwSection(!showPwSection)}
               className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors text-sm font-semibold text-gray-700"
             >
@@ -2637,12 +2659,14 @@ const SuperAdminProfileModal = ({ user, onClose }) => {
           {/* Actions */}
           <div className="flex gap-3 pt-2">
             <button
+              type="button"
               onClick={onClose}
               className="flex-1 h-10 text-sm border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-50 transition-colors"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={saving}
               className="flex-1 h-10 text-sm bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors disabled:opacity-60"
@@ -2773,6 +2797,7 @@ const TicketsTable = ({ tickets, loading, onResolve, resolvingId, onView }) => {
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => onView && onView(ticket)}
                     className="px-3 py-1.5 text-xs font-semibold border rounded-lg bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 transition-colors"
                   >
@@ -2780,6 +2805,7 @@ const TicketsTable = ({ tickets, loading, onResolve, resolvingId, onView }) => {
                   </button>
                   {ticket.status !== 'RESOLVED' ? (
                     <button
+                      type="button"
                       onClick={() => onResolve(ticket.id)}
                       disabled={!!resolvingId}
                       className={`px-3 py-1.5 text-xs font-semibold border rounded-lg transition-colors ${resolvingId === ticket.id ? 'bg-gray-200 text-gray-400 border-gray-200 cursor-not-allowed' : resolvingId ? 'opacity-50 cursor-not-allowed bg-green-50 text-green-700 border-green-200' : 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'}`}
@@ -2856,6 +2882,7 @@ const FaqsTable = ({ faqs, loading, onDelete }) => {
               </td>
               <td className="px-6 py-4">
                 <button
+                  type="button"
                   onClick={() => onDelete(faq.id)}
                   className="p-1.5 text-gray-500 hover:text-red-600 rounded hover:bg-red-50 transition-colors"
                   title="Delete FAQ"
@@ -2945,6 +2972,7 @@ const HospitalsTable = ({
               {plan}
             </span>
             <button
+              type="button"
               onClick={() => openEditHospitalModal(info.row.original)}
               className="text-gray-400 hover:text-blue-600 transition-colors"
               aria-label="Edit plan"
@@ -3388,6 +3416,7 @@ const AuditLogsTable = () => {
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-medium text-transparent">x</span>
                 <button
+                  type="button"
                   onClick={clearFilters}
                   className="h-9 px-4 text-sm text-gray-500 border border-gray-200 rounded-lg bg-white hover:bg-gray-100 transition-colors flex items-center gap-1.5"
                 >
@@ -3470,13 +3499,8 @@ const _UsersTable = ({ users, userPage, onResetPassword, loadUsers }) => {
                 if (uid) {
                   onResetPassword(uid);
                 } else {
-                  // Fallback or alert
+                  // A row without a public id cannot be reset (the API is keyed by it).
                   console.error('User Public ID is missing', info.row.original);
-                  // Using toast context would require hooking it up here or passing it down
-                  // For now just safe guard to prevent 404/CORS error
-                  alert(
-                    'Error: User data is incomplete (Missing Public ID). Please refresh the page. If issue persists, contact support.'
-                  );
                 }
               },
               className: 'text-amber-600 hover:bg-amber-50',

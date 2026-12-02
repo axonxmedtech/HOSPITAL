@@ -66,7 +66,7 @@ class FrontDeskGuardWiringTest {
         PatientService service = mock(PatientService.class);
         doThrow(new AccessDeniedException("denied")).when(guard).require();
 
-        assertThatThrownBy(() -> patientController(service).updatePatient(1L, new com.hms.dto.PatientRequest(), false))
+        assertThatThrownBy(() -> patientController(service).updatePatient("1", new com.hms.dto.PatientRequest(), false))
                 .isInstanceOf(AccessDeniedException.class);
         verify(service, never()).updatePatient(anyLong(), any(), anyBoolean());
     }

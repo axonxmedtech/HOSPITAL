@@ -308,7 +308,11 @@ const PurchaseForm = ({ isOpen, onClose, onSave, initial = null }) => {
               Enter supplier invoice details and update inventory.
             </p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
@@ -557,6 +561,7 @@ const PurchaseForm = ({ isOpen, onClose, onSave, initial = null }) => {
                     </td>
                     <td className="px-3 py-3 text-center">
                       <button
+                        type="button"
                         onClick={() => removeItem(index)}
                         className="text-gray-300 hover:text-red-500 transition-colors"
                       >
@@ -580,6 +585,7 @@ const PurchaseForm = ({ isOpen, onClose, onSave, initial = null }) => {
               </tbody>
             </table>
             <button
+              type="button"
               onClick={addItem}
               className="w-full py-3 bg-gray-50 text-gray-600 text-xs font-bold uppercase tracking-widest hover:bg-gray-100 transition-colors border-t border-gray-100 flex items-center justify-center gap-2"
             >
@@ -649,12 +655,14 @@ const PurchaseForm = ({ isOpen, onClose, onSave, initial = null }) => {
 
         <div className="p-6 border-t border-gray-100 bg-gray-50/50 flex justify-end gap-3">
           <button
+            type="button"
             onClick={onClose}
             className="px-6 py-2.5 border border-gray-300 rounded-lg text-sm font-bold text-gray-600 hover:bg-white transition-all shadow-sm"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={() => handleSubmit('DRAFT')}
             disabled={isSubmitting}
             className="px-6 py-2.5 bg-white border border-gray-900 text-gray-900 rounded-lg text-sm font-bold hover:bg-gray-50 transition-all shadow-sm disabled:opacity-50"
@@ -662,6 +670,7 @@ const PurchaseForm = ({ isOpen, onClose, onSave, initial = null }) => {
             Save as Draft
           </button>
           <button
+            type="button"
             onClick={() => handleSubmit('POSTED')}
             disabled={isSubmitting}
             className="px-8 py-2.5 bg-gray-900 text-white rounded-lg text-sm font-bold hover:bg-gray-800 transition-all shadow-lg hover:shadow-gray-200 disabled:opacity-50"

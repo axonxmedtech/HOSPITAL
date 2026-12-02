@@ -34,6 +34,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
  */
 @Service
 public class NurseService {
+    // Per-facility record numbers (PAT1, OPD-1, DOC1 …): see TenantNumberService.
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hms.service.hospital.TenantNumberService tenantNumbers;
+
 
     // Setter-injected so every existing construction of this service keeps working; absent in
     // plain unit tests, where no plan limit applies.
@@ -101,13 +105,9 @@ public class NurseService {
         nurse.setHospitalId(hospitalId);
         nurse.setIsActive(true);
 
+        // NRS1, NRS2 … counted within this facility.
+        nurse.setCustomId(tenantNumbers.next(hospitalId, com.hms.service.hospital.TenantNumberService.Kind.NURSE));
         User saved = userRepository.save(nurse);
-
-        // Set sequential customId: NRS1, NRS2, NRS3...
-        Integer maxSeq = userRepository.findMaxNurseSequence();
-        int nextSeq = (maxSeq != null ? maxSeq : 0) + 1;
-        saved.setCustomId("NRS" + nextSeq);
-        saved = userRepository.save(saved);
 
         // Create nurse profile record
         NurseProfile profile = new NurseProfile();
@@ -327,7 +327,7 @@ public class NurseService {
         com.hms.entity.Ward ward = wardRepository.findById(wardId)
                 .orElseThrow(() -> new IllegalArgumentException("Selected ward not found"));
         if (!hospitalId.equals(ward.getHospitalId())) {
-            throw new UnauthorizedException("Ward belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Ward not found");
         }
     }
 
@@ -419,7 +419,7 @@ public class NurseService {
         NurseProfile p = nurseProfileRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new IllegalArgumentException("Nurse not found"));
         if (!hospitalId.equals(p.getHospitalId())) {
-            throw new UnauthorizedException("Nurse belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Nurse not found");
         }
         return p.getId();
     }
@@ -428,7 +428,7 @@ public class NurseService {
         NurseProfile p = nurseProfileRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Nurse not found"));
         if (!hospitalId.equals(p.getHospitalId())) {
-            throw new UnauthorizedException("Nurse belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Nurse not found");
         }
         return p;
     }
@@ -455,14 +455,14 @@ public class NurseService {
         User user = userRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Nurse not found"));
         if (!user.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: User belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("User not found");
         }
         // A Nurse Incharge IS a nurse - a NurseProfile with is_incharge=true whose login carries
         // the NURSE_INCHARGE role. Accepting only "NURSE" here meant an admin could not edit,
         // rename, password-reset or remove an incharge at all: every one of those admin actions
         // funnels through this method and answered "Target user is not a nurse".
         if (!"NURSE".equals(user.getRole()) && !"NURSE_INCHARGE".equals(user.getRole())) {
-            throw new UnauthorizedException("Target user is not a nurse");
+            throw new com.hms.exception.ResourceNotFoundException("Nurse not found");
         }
         return user;
     }

@@ -299,6 +299,46 @@ class IpdBillingRulesApiTest {
         assertThat(net).as("kept exactly what the stay cost").isEqualByComparingTo(gross(ipd.getId()));
     }
 
+    /**
+     * Audit 1.3/1.4: the patient's unpaid OPD bill no longer blocks discharge while their advance
+     * sits unused. The advance pays it (a TRANSFER pair, no cash) and only the rest is refunded.
+     */
+    @Test
+    void anUnusedAdvancePaysThePatientsOtherOpenBills_andOnlyTheRestIsReturned() throws Exception {
+        com.hms.entity.Patient patient = newPatient();
+        IpdAdmission ipd = admit(patient.getId(), null, newBed());
+        com.hms.entity.Billing opdBill = new com.hms.entity.Billing();
+        opdBill.setHospitalId(hospitalId);
+        opdBill.setPatientId(patient.getId());
+        opdBill.setDoctorId(doctorId);
+        opdBill.setBillingType("OPD");
+        opdBill.setAmount(new BigDecimal("600"));
+        opdBill.setDescription("OPD - Case Paper + Consultation");
+        opdBill.setPaymentStatus("PENDING");
+        opdBill.setCustomId("BIL-T-" + System.nanoTime());
+        opdBill = billingRepository.save(opdBill);
+
+        assertThat(post(receptionToken, "/hospital/ipd/" + ipd.getId() + "/advance",
+                "{\"amount\":10000,\"mode\":\"CASH\"}").getStatusCode().value()).isEqualTo(200);
+        assertThat(post(doctorToken, plan(ipd.getId()), SUMMARY).getStatusCode().value()).isEqualTo(200);
+
+        ResponseEntity<String> done = post(receptionToken, "/hospital/ipd/" + ipd.getId() + "/confirm-discharge",
+                "{\"refundMode\":\"CASH\"}");
+        assertThat(done.getStatusCode().value()).as(done.getBody()).isEqualTo(200);
+
+        java.util.List<BillingPayment> opdRows = billingPaymentRepository.findByBillingId(opdBill.getId());
+        assertThat(opdRows).singleElement().satisfies(p -> {
+            assertThat(p.getKind()).isEqualTo("TRANSFER");
+            assertThat(p.getAmount()).isEqualByComparingTo("600");
+        });
+        assertThat(billingRepository.findById(opdBill.getId()).orElseThrow().getPaymentStatus()).isEqualTo("PAID");
+
+        BigDecimal ipdNet = billingPaymentRepository.findByBillingId(ipdBill(ipd.getId()).getId()).stream()
+                .map(BillingPayment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertThat(ipdNet).as("the stay kept its own cost; 600 went to the OPD bill, the rest was returned")
+                .isEqualByComparingTo(gross(ipd.getId()));
+    }
+
     // ── doctor visits ───────────────────────────────────────────────────────
 
     @Test

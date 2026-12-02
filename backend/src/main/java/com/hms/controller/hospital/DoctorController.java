@@ -134,7 +134,7 @@ public class DoctorController {
                 response.put("opd", opdMap);
 
                 // Fetch generated bill ID (by opdId or by appointmentId fallback)
-                java.util.Optional<com.hms.entity.Billing> billOpt = billingRepository.findFirstByOpdIdOrderByIdDesc(opd.getId());
+                java.util.Optional<com.hms.entity.Billing> billOpt = billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opd.getId());
                 if (billOpt.isEmpty() && request.getAppointmentId() != null) {
                     billOpt = billingRepository.findFirstByAppointmentIdOrderByIdDesc(request.getAppointmentId());
                 }

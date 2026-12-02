@@ -174,7 +174,11 @@ const NursePatientDetail = ({ admissionId, onBack, refreshKey }) => {
   if (loading) return <LoadingSpinner />;
   if (!d)
     return (
-      <button onClick={onBack} className="text-sm font-semibold text-gray-600 hover:text-gray-900">
+      <button
+        type="button"
+        onClick={onBack}
+        className="text-sm font-semibold text-gray-600 hover:text-gray-900"
+      >
         ← Back
       </button>
     );
@@ -183,6 +187,7 @@ const NursePatientDetail = ({ admissionId, onBack, refreshKey }) => {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <button
+          type="button"
           onClick={onBack}
           className="text-sm font-semibold text-gray-600 hover:text-gray-900"
         >

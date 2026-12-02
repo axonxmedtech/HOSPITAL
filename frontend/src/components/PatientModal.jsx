@@ -146,6 +146,7 @@ const PatientModal = ({ isOpen, onClose, onSuccess, initialData, prefill }) => {
               </p>
             </div>
             <button
+              type="button"
               onClick={onClose}
               className="w-10 h-10 rounded-xl bg-white/80 hover:bg-white flex items-center justify-center text-neutral-400 hover:text-neutral-600 transition-all duration-200 hover:scale-105"
             >

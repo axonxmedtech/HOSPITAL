@@ -76,7 +76,7 @@ import StaffDetailsModal from '../../components/StaffDetailsModal';
 import StatusBadge from '../../components/StatusBadge';
 import MedicationAccessCard from '../../components/stock/MedicationAccessCard';
 import WardModal from '../../components/WardModal';
-import { useConfirm } from '../../context/ConfirmContext';
+import { useConfirm, usePrompt } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import useDebounce from '../../hooks/useDebounce'; // BUG-017: standardised debounce hook
 import useEnabledVitals from '../../hooks/useEnabledVitals';
@@ -2769,6 +2769,7 @@ const HospitalAdminDashboard = () => {
                   <div className="px-6 py-4 border-b border-neutral-100 bg-neutral-50/50 flex flex-row justify-between items-center">
                     <div className="flex bg-gray-100 rounded-lg p-0.5 border border-gray-200 items-center">
                       <button
+                        type="button"
                         onClick={() => setPharmacyRightTab('low-stock')}
                         className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
                           pharmacyRightTab === 'low-stock'
@@ -2779,6 +2780,7 @@ const HospitalAdminDashboard = () => {
                         Low Stock Alerts
                       </button>
                       <button
+                        type="button"
                         onClick={() => setPharmacyRightTab('fast-movers')}
                         className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
                           pharmacyRightTab === 'fast-movers'
@@ -2950,6 +2952,7 @@ const HospitalAdminDashboard = () => {
                           </div>
                           {user?.role === 'HOSPITAL_ADMIN' && (
                             <button
+                              type="button"
                               onClick={() => handleAdd('patients')}
                               className="bg-sky-700 hover:bg-sky-800 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transform hover:-translate-y-0.5 transition-all flex items-center gap-1.5"
                             >
@@ -3043,6 +3046,7 @@ const HospitalAdminDashboard = () => {
                         </div>
                         {user?.role === 'HOSPITAL_ADMIN' && (
                           <button
+                            type="button"
                             onClick={() => handleAdd('appointments')}
                             className="bg-sky-700 hover:bg-sky-800 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transform hover:-translate-y-0.5 transition-all flex items-center gap-1.5"
                           >
@@ -3313,6 +3317,7 @@ const HospitalAdminDashboard = () => {
                       <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
                         {['PENDING', 'PARTIAL', 'PAID', 'CANCELLED'].map((status) => (
                           <button
+                            type="button"
                             key={status}
                             onClick={() => setBillingStatus(status)}
                             className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
@@ -3375,6 +3380,7 @@ const HospitalAdminDashboard = () => {
                           ]
                       ).map((item) => (
                         <button
+                          type="button"
                           key={item.id}
                           onClick={() => {
                             setAuditLogRoleFilter(item.id);
@@ -3732,9 +3738,15 @@ const HospitalAdminDashboard = () => {
                                     }))
                                   }
                                   className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${!feesEditing ? 'bg-gray-50 text-gray-600' : ''}`}
-                                  placeholder="0.00"
+                                  placeholder="500.00"
                                   disabled={!feesEditing}
+                                  aria-describedby="fees-consult-hint"
                                 />
+                                {(fees.consultationFee === '' || fees.consultationFee == null) && (
+                                  <p id="fees-consult-hint" className="mt-1 text-xs text-amber-700">
+                                    Not set yet — bills use the default ₹500.
+                                  </p>
+                                )}
                               </div>
                               <div>
                                 <label
@@ -3752,14 +3764,24 @@ const HospitalAdminDashboard = () => {
                                     setFees((prev) => ({ ...prev, casePaperFee: e.target.value }))
                                   }
                                   className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${!feesEditing ? 'bg-gray-50 text-gray-600' : ''}`}
-                                  placeholder="0.00"
+                                  placeholder="100.00"
                                   disabled={!feesEditing}
+                                  aria-describedby="fees-casepaper-hint"
                                 />
+                                {(fees.casePaperFee === '' || fees.casePaperFee == null) && (
+                                  <p
+                                    id="fees-casepaper-hint"
+                                    className="mt-1 text-xs text-amber-700"
+                                  >
+                                    Not set yet — bills use the default ₹100.
+                                  </p>
+                                )}
                               </div>
                               <div className="flex gap-3 pt-4">
                                 {!feesEditing ? (
                                   user?.role === 'HOSPITAL_ADMIN' ? (
                                     <button
+                                      type="button"
                                       onClick={() => setFeesEditing(true)}
                                       className="flex-1 bg-gray-950 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-800 transition"
                                     >
@@ -3773,6 +3795,7 @@ const HospitalAdminDashboard = () => {
                                 ) : (
                                   <>
                                     <button
+                                      type="button"
                                       onClick={() => {
                                         setFees(
                                           origFees || { consultationFee: '', casePaperFee: '' }
@@ -3784,6 +3807,7 @@ const HospitalAdminDashboard = () => {
                                       Cancel
                                     </button>
                                     <button
+                                      type="button"
                                       onClick={handleSaveFees}
                                       disabled={feesLoading}
                                       className="flex-1 bg-gray-950 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-800 transition"
@@ -3809,6 +3833,7 @@ const HospitalAdminDashboard = () => {
                               </div>
                               {user?.role === 'HOSPITAL_ADMIN' && (
                                 <button
+                                  type="button"
                                   onClick={() =>
                                     setCustomFeeModal({
                                       isOpen: true,
@@ -3862,6 +3887,7 @@ const HospitalAdminDashboard = () => {
                                         {user?.role === 'HOSPITAL_ADMIN' && (
                                           <td className="px-4 py-3 text-right text-sm space-x-2">
                                             <button
+                                              type="button"
                                               onClick={() =>
                                                 setCustomFeeModal({
                                                   isOpen: true,
@@ -3876,6 +3902,7 @@ const HospitalAdminDashboard = () => {
                                               Edit
                                             </button>
                                             <button
+                                              type="button"
                                               onClick={() => handleDeleteCustomFee(fee.id)}
                                               className="text-red-600 hover:text-red-900 font-medium"
                                             >
@@ -4142,6 +4169,7 @@ const HospitalAdminDashboard = () => {
                           : []),
                       ].map((b) => (
                         <button
+                          type="button"
                           key={b.view}
                           onClick={() => setSettingsView(b.view)}
                           className="text-left bg-slate-50/50 rounded-2xl border border-gray-200 p-6 hover:shadow-md transition-all duration-300"
@@ -4177,6 +4205,7 @@ const HospitalAdminDashboard = () => {
                   {!isPharmacyTenant && settingsView && (
                     <div className="max-w-4xl mx-auto mt-4">
                       <button
+                        type="button"
                         onClick={() => setSettingsView(null)}
                         className="inline-flex items-center gap-1 text-sm font-semibold text-gray-600 hover:text-gray-900"
                       >
@@ -4244,6 +4273,7 @@ const HospitalAdminDashboard = () => {
                                     : 'Barcode Off'}
                                 </span>
                                 <button
+                                  type="button"
                                   onClick={toggleBarcode}
                                   className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
                                     operationsSettings.barcodeEnabled !== false
@@ -4448,6 +4478,7 @@ const HospitalAdminDashboard = () => {
                                         : 'In-Clinic Flow Halted'}
                                     </span>
                                     <button
+                                      type="button"
                                       onClick={toggleInClinic}
                                       className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
                                         operationsSettings.inClinic !== false
@@ -4513,6 +4544,7 @@ const HospitalAdminDashboard = () => {
                                         : 'Using Shared Login'}
                                     </span>
                                     <button
+                                      type="button"
                                       onClick={toggleSeparateNurseLogin}
                                       className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
                                         operationsSettings.separateNurseLogin === true
@@ -4577,6 +4609,7 @@ const HospitalAdminDashboard = () => {
                                         : 'OT Incharge Tab Hidden'}
                                     </span>
                                     <button
+                                      type="button"
                                       onClick={toggleOtIncharge}
                                       className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
                                         operationsSettings.otInchargeEnabled === true
@@ -4748,6 +4781,7 @@ const HospitalAdminDashboard = () => {
                     </div>
                     <div className="flex flex-wrap gap-3 relative z-10">
                       <button
+                        type="button"
                         onClick={handleExportLedger}
                         className="px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 active:scale-95 shadow-inner"
                       >
@@ -5235,6 +5269,7 @@ const HospitalAdminDashboard = () => {
                     </div>
                     <div className="flex items-center gap-3">
                       <button
+                        type="button"
                         onClick={handleExportCSV}
                         className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer shadow-sm gap-2"
                       >
@@ -5255,6 +5290,7 @@ const HospitalAdminDashboard = () => {
                       </button>
 
                       <button
+                        type="button"
                         onClick={handleExportPDF}
                         className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer shadow-sm gap-2"
                       >
@@ -5917,6 +5953,7 @@ const HospitalAdminDashboard = () => {
                                       }`}
                                     >
                                       <button
+                                        type="button"
                                         onClick={() => setExpandedFaqId(isExpanded ? null : faq.id)}
                                         className="w-full text-left px-5 py-4 flex items-center justify-between gap-4 focus:outline-none"
                                       >
@@ -6259,6 +6296,7 @@ const HospitalAdminDashboard = () => {
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => {
                     setIsAdminOpdModalOpen(false);
                     setAdminOpdPatientSearch('');
@@ -6765,6 +6803,7 @@ const HospitalAdminDashboard = () => {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setResetPasswordModal({ isOpen: false, staff: null, role: '' })}
                 className="text-gray-400 hover:text-gray-600 transition"
               >
@@ -6910,6 +6949,7 @@ const HospitalAdminDashboard = () => {
             </div>
             <div className="p-4 bg-neutral-50/50 border-t border-neutral-100 flex justify-end gap-3">
               <button
+                type="button"
                 onClick={() => setResetPasswordModal({ isOpen: false, staff: null, role: '' })}
                 disabled={resetPasswordForm.submitting}
                 className="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition"
@@ -6917,6 +6957,7 @@ const HospitalAdminDashboard = () => {
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleResetPasswordSubmit}
                 disabled={resetPasswordForm.submitting}
                 className="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-semibold shadow-md active:scale-95 transition-all disabled:opacity-60"
@@ -6981,6 +7022,7 @@ const HospitalAdminDashboard = () => {
                       />
                       <div className="grid grid-cols-2 gap-4">
                         <button
+                          type="button"
                           onClick={() => handleProcessPayment('Cash')}
                           disabled={!!paymentProcessing}
                           className={`flex flex-col items-center justify-center gap-2 p-4 border rounded-xl transition-all duration-200 group ${paymentProcessing ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'bg-white hover:bg-neutral-50 hover:border-neutral-300 active:scale-95'}`}
@@ -6988,6 +7030,7 @@ const HospitalAdminDashboard = () => {
                           <span className="font-semibold text-neutral-800 text-sm">Cash</span>
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleProcessPayment('Online')}
                           disabled={!!paymentProcessing}
                           className={`flex flex-col items-center justify-center gap-2 p-4 border rounded-xl transition-all duration-200 group ${paymentProcessing ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'bg-white hover:bg-neutral-50 hover:border-neutral-300 active:scale-95'}`}
@@ -7050,6 +7093,7 @@ const HospitalAdminDashboard = () => {
                         </span>
                       </div>
                       <button
+                        type="button"
                         onClick={() => handlePrintReceipt(paymentSuccessModal.billId)}
                         className="w-full flex items-center justify-center gap-2 p-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors mb-2 text-sm font-semibold"
                       >
@@ -9760,6 +9804,7 @@ const NurseAssignmentsTable = ({ rows, isAdmin, onAssign, onUnassign }) => {
               {isAdmin && (
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   <button
+                    type="button"
                     onClick={() => onAssign(r)}
                     className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800"
                   >
@@ -9767,6 +9812,7 @@ const NurseAssignmentsTable = ({ rows, isAdmin, onAssign, onUnassign }) => {
                   </button>
                   {r.assignmentPublicId && (
                     <button
+                      type="button"
                       onClick={() => onUnassign(r.assignmentPublicId)}
                       className="ml-2 px-3 py-1 text-xs font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
                     >
@@ -9850,12 +9896,14 @@ const AssignNurseModal = ({ row, nurseOptions, onSubmit, onClose }) => {
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <button
+              type="button"
               onClick={onClose}
               className="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={!nurseUserId || submitting}
               className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${!nurseUserId || submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
@@ -9967,6 +10015,7 @@ const NurseTasksTable = ({ rows, nurseOptions, onCancel, isAdmin }) => {
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   {(r.status === 'PENDING' || r.status === 'IN_PROGRESS') && (
                     <button
+                      type="button"
                       onClick={() => onCancel(r.publicId)}
                       className="px-3 py-1 text-xs font-semibold rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
                     >
@@ -10111,12 +10160,14 @@ const CreateNurseTaskModal = ({ nurseOptions, activeAdmissions, onSubmit, onClos
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <button
+              type="button"
               onClick={onClose}
               className="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={!title.trim() || !assignedToNurseUserId || submitting}
               className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${!title.trim() || !assignedToNurseUserId || submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
@@ -10240,6 +10291,7 @@ const PharmaciesTab = () => {
   const navigate = useNavigate();
   const { success, error: toastError } = useToast();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [branchesError, setBranchesError] = useState(null);
@@ -10322,7 +10374,13 @@ const PharmaciesTab = () => {
   };
 
   const handleResetPassword = async (branch) => {
-    const pw = window.prompt(`Enter a new login password for "${branch.name}":`);
+    const pw = await prompt({
+      title: `New password for ${branch.name}`,
+      message: 'The branch logs in with this password from now on.',
+      label: 'New password',
+      type: 'password',
+      confirmLabel: 'Reset password',
+    });
     if (!pw) return;
     try {
       await branchesApi.resetPassword(branch.id, pw);
@@ -10360,6 +10418,7 @@ const PharmaciesTab = () => {
           </p>
         </div>
         <button
+          type="button"
           onClick={openCreate}
           className="px-4 py-2 bg-gray-900 text-white text-sm font-bold rounded-lg hover:bg-gray-800 transition-all shadow-md"
         >
@@ -10416,6 +10475,7 @@ const PharmaciesTab = () => {
                   </td>
                   <td className="px-6 py-3 text-center">
                     <button
+                      type="button"
                       onClick={() => {
                         sessionStorage.setItem('selectedBranchId', b.id);
                         sessionStorage.setItem('selectedBranchName', b.name);
@@ -10469,6 +10529,7 @@ const PharmaciesTab = () => {
                 {editing ? 'Edit Branch' : 'Create Branch'}
               </h3>
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600"
               >
@@ -10567,6 +10628,7 @@ const PharmaciesTab = () => {
             </div>
             <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-gray-100">
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
                 disabled={submitting}
                 className="px-4 py-2 border border-gray-300 text-gray-700 text-xs font-bold rounded-lg hover:bg-gray-50 disabled:opacity-50"
@@ -10574,6 +10636,7 @@ const PharmaciesTab = () => {
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleSubmit}
                 disabled={submitting}
                 className={`px-4 py-2 text-white text-xs font-bold rounded-lg ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
@@ -10802,6 +10865,7 @@ const AdminOpdTable = ({
       cell: (info) => (
         <div className="text-right flex items-center justify-end gap-2">
           <button
+            type="button"
             onClick={() => onPrintOpd(info.row.original)}
             className="bg-sky-50 text-sky-700 hover:bg-sky-100 px-3 py-1 rounded-md text-xs font-semibold shadow-sm transition-all inline-flex items-center gap-1"
           >
@@ -10822,6 +10886,7 @@ const AdminOpdTable = ({
           <OpdVisitActions opd={info.row.original} isAdmin onChanged={onBillChanged} />
           {info.row.original.status !== 'IN_IPD' && info.row.original.ipdAdmitRecommended && (
             <button
+              type="button"
               onClick={() => onAdmitToIpd && onAdmitToIpd(info.row.original)}
               className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-1 rounded-md text-xs font-semibold shadow-sm transition-all inline-flex items-center gap-1"
             >

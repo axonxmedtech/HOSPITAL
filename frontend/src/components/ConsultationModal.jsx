@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useConfirm } from '../context/ConfirmContext';
+import { useConfirm, usePrompt } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import authService from '../services/authService';
 import hospitalService from '../services/hospitalService';
@@ -529,6 +529,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
 
   const { success, error: toastError } = useToast();
   const confirm = useConfirm();
+  const prompt = usePrompt();
 
   useEffect(() => {
     const fetchPatientDetails = async () => {
@@ -657,7 +658,12 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
       toastError('Add at least one medicine before saving a preset');
       return;
     }
-    const name = window.prompt('Name this preset (e.g. "Fever Protocol"):');
+    const name = await prompt({
+      title: 'Save as prescription preset',
+      label: 'Preset name',
+      placeholder: 'e.g. Fever Protocol',
+      confirmLabel: 'Save preset',
+    });
     if (!name || !name.trim()) return;
     try {
       await hospitalService.createPrescriptionPreset({
@@ -678,7 +684,12 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
       toastError('Add at least one in-clinic medicine before saving a preset');
       return;
     }
-    const name = window.prompt('Name this in-clinic preset (e.g. "Dressing Kit"):');
+    const name = await prompt({
+      title: 'Save as in-clinic preset',
+      label: 'Preset name',
+      placeholder: 'e.g. Dressing Kit',
+      confirmLabel: 'Save preset',
+    });
     if (!name || !name.trim()) return;
     try {
       await hospitalService.createInClinicPreset({

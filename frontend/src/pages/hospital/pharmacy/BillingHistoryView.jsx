@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PdfViewerModal from '../../../components/PdfViewerModal';
 import salesApi from '../../../services/pharmacy/salesApi';
-
 import { formatDay } from '../../../utils/date';
 /**
  * BillingHistoryView — the pharmacy sales bill history (all completed sales), with a per-row
@@ -95,6 +94,7 @@ const BillingHistoryView = ({ refreshKey }) => {
                   </td>
                   <td className="px-6 py-3 text-right">
                     <button
+                      type="button"
                       onClick={() => setViewerBill(b)}
                       className="px-3 py-1 text-xs font-bold text-indigo-600 border border-indigo-200 bg-indigo-50 rounded hover:bg-indigo-100"
                     >
@@ -119,6 +119,7 @@ const BillingHistoryView = ({ refreshKey }) => {
         </span>
         <div className="flex gap-2">
           <button
+            type="button"
             disabled={page === 0}
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             className={`px-3 py-1.5 rounded border text-xs font-bold ${page === 0 ? 'text-gray-300 border-gray-200 cursor-not-allowed' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}`}
@@ -126,6 +127,7 @@ const BillingHistoryView = ({ refreshKey }) => {
             ← Prev
           </button>
           <button
+            type="button"
             disabled={page + 1 >= totalPages}
             onClick={() => setPage((p) => p + 1)}
             className={`px-3 py-1.5 rounded border text-xs font-bold ${page + 1 >= totalPages ? 'text-gray-300 border-gray-200 cursor-not-allowed' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}`}

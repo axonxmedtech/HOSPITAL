@@ -18,6 +18,10 @@ import java.util.Optional;
 
 @Service
 public class OpdService {
+    // Per-facility record numbers (PAT1, OPD-1, DOC1 …): see TenantNumberService.
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hms.service.hospital.TenantNumberService tenantNumbers;
+
 
     private static final String DIGITS_ONLY = "^\\d+$";
 
@@ -216,7 +220,7 @@ public class OpdService {
         if (opd.getDoctor() == null) {
             throw new IllegalArgumentException(req.getDoctorId() == null || req.getDoctorId().isBlank()
                     ? "Select the doctor the patient will see."
-                    : "That doctor is not available in this hospital. Select another doctor.");
+                    : "That doctor is not available here. Select another doctor.");
         }
 
         assertNoOpenEncounter(patient, opd.getDoctor());
@@ -241,10 +245,11 @@ public class OpdService {
             }
         }
 
+        // OPD-1, OPD-2 … counted within this facility.
+        Long opdHospitalId = patient.getHospitalId();
+        opd.setHospitalId(opdHospitalId);
+        opd.setCaseId(tenantNumbers.next(opdHospitalId, com.hms.service.hospital.TenantNumberService.Kind.OPD));
         Opd saved = opdRepository.save(opd);
-        // Set sequential caseId using auto-increment id: OPD-1, OPD-2, OPD-3...
-        saved.setCaseId("OPD-" + saved.getId());
-        saved = opdRepository.save(saved);
 
         // Create queue entry
         if (saved.getDoctor() != null) {
@@ -393,7 +398,7 @@ public class OpdService {
                 ? doctorRepository.findByIdAndHospitalIdAndIsActiveTrue(Long.parseLong(key), hospitalId)
                 : doctorRepository.findByPublicIdAndHospitalIdAndIsActiveTrue(key, hospitalId);
         Doctor doctor = found.orElseThrow(() -> new IllegalArgumentException(
-                "That doctor is not available in this hospital. Select another doctor."));
+                "That doctor is not available here. Select another doctor."));
         if (opd.getDoctor() != null && opd.getDoctor().getId().equals(doctor.getId())) {
             throw new IllegalArgumentException("The patient is already in " + com.hms.util.DoctorNames.withTitle(doctor.getName()) + "'s queue.");
         }

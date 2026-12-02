@@ -39,6 +39,9 @@ public class HospitalStatsService {
     private static final String ACTIVITY_TYPE = "activityType";
 
 
+    @Autowired(required = false)
+    private TheatreWards theatreWards;
+
     @Autowired
     private BusinessClock businessClock;
 
@@ -249,7 +252,10 @@ public class HospitalStatsService {
         long totalDoctors = doctorRepository.findByHospitalIdAndIsActiveTrueOrderByCreatedAtDesc(hospitalId).size();
         analytics.put("totalDoctors", totalDoctors);
 
-        List<Bed> beds = bedRepository.findByHospitalId(hospitalId);
+        // Inpatient beds only: a ward converted into an operation theatre is not one.
+        java.util.Set<Long> theatres = theatreWards == null ? java.util.Set.of() : theatreWards.ids(hospitalId);
+        List<Bed> beds = bedRepository.findByHospitalId(hospitalId).stream()
+                .filter(b -> !theatres.contains(b.getWardId())).toList();
         long totalBeds = beds.size();
         long occupiedBeds = beds.stream().filter(b -> "occupied".equalsIgnoreCase(b.getStatus())).count();
         double bedOccupancyRate = totalBeds > 0 ? ((double) occupiedBeds / totalBeds) * 100.0 : 0.0;

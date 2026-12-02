@@ -72,11 +72,15 @@ public class PatientController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'DOCTOR')")
-    public ResponseEntity<?> updatePatient(@PathVariable Long id,
+    public ResponseEntity<?> updatePatient(@PathVariable("id") String idOrPublicId,
             @Valid @RequestBody com.hms.dto.PatientRequest patient,
             @RequestParam(name = "acknowledgeDuplicatePhone", defaultValue = "false")
             boolean acknowledgeDuplicatePhone) {
         frontDeskAccessGuard.require();
+        // The numeric id or the public id, like GET /{id}: both are scoped to the caller's hospital.
+        Long id = idOrPublicId.chars().allMatch(Character::isDigit)
+                ? Long.valueOf(idOrPublicId)
+                : patientService.getPatientByPublicId(idOrPublicId).getId();
         Patient updatedPatient = patientService.updatePatient(id, patient.toEntity(),
                 acknowledgeDuplicatePhone);
         return ResponseEntity.ok(updatedPatient);

@@ -28,13 +28,28 @@ export function ConfirmProvider({ children }) {
     []
   );
 
+  /**
+   * Asks for one value in the app's own dialog (never the browser's window.prompt, which can't
+   * mask a password and looks like a phishing pop-up). Resolves the trimmed text, or null when
+   * cancelled.  prompt({ title, message, label, placeholder, type: 'text' | 'password', confirmLabel })
+   */
+  const prompt = useCallback(
+    (options) =>
+      new Promise((resolve) => {
+        resolveRef.current?.(null);
+        resolveRef.current = (answer) => resolve(answer === false ? null : answer);
+        setRequest({ ...(options || {}), isPrompt: true });
+      }),
+    []
+  );
+
   const settle = (answer) => {
     resolveRef.current?.(answer);
     resolveRef.current = null;
     setRequest(null);
   };
 
-  const value = useMemo(() => confirm, [confirm]);
+  const value = useMemo(() => Object.assign((o) => confirm(o), { prompt }), [confirm, prompt]);
   return (
     <ConfirmContext.Provider value={value}>
       {children}
@@ -44,7 +59,11 @@ export function ConfirmProvider({ children }) {
         message={request?.message}
         confirmLabel={request?.confirmLabel}
         cancelLabel={request?.cancelLabel}
-        onConfirm={() => settle(true)}
+        showReasonInput={!!request?.isPrompt}
+        inputLabel={request?.label}
+        inputPlaceholder={request?.placeholder || ''}
+        inputType={request?.type || 'text'}
+        onConfirm={(value) => settle(request?.isPrompt ? String(value || '').trim() || null : true)}
         onCancel={() => settle(false)}
       />
     </ConfirmContext.Provider>
@@ -59,4 +78,13 @@ const answerYes = () => Promise.resolve(true);
 
 export function useConfirm() {
   return useContext(ConfirmContext) || answerYes;
+}
+
+/**
+ * The app's one-line input dialog. Outside a ConfirmProvider (a component rendered alone in a
+ * unit test) nothing is entered: it resolves null, as if cancelled.
+ */
+export function usePrompt() {
+  const ctx = useContext(ConfirmContext);
+  return ctx?.prompt || (() => Promise.resolve(null));
 }

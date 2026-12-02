@@ -66,7 +66,7 @@ public class ManualTaskService {
             IpdAdmission admission = ipdAdmissionRepository.findById(req.getIpdAdmissionId())
                     .orElseThrow(() -> new IllegalArgumentException("Admission not found"));
             if (!hospitalId.equals(admission.getHospitalId())) {
-                throw new UnauthorizedException("Access denied: admission belongs to another hospital");
+                throw new com.hms.exception.ResourceNotFoundException("Admission not found");
             }
         }
 
@@ -116,7 +116,7 @@ public class ManualTaskService {
         ManualTask task = manualTaskRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new IllegalArgumentException("Task not found"));
         if (!hospitalId.equals(task.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: task belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Task not found");
         }
 
         String newStatus = req.getStatus() == null ? null : req.getStatus().toUpperCase();

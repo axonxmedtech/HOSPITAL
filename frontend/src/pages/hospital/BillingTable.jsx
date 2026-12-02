@@ -10,7 +10,6 @@ import {
 import DataTable from '../../components/DataTable';
 import StatusBadge from '../../components/StatusBadge';
 import authService from '../../services/authService';
-
 import { formatDay } from '../../utils/date';
 const BillingTable = ({
   billing,
@@ -47,6 +46,7 @@ const BillingTable = ({
       header: '',
       cell: (info) => (
         <button
+          type="button"
           onClick={() => toggleExpand(info.row.original.id)}
           className="p-1 rounded-md hover:bg-neutral-100"
           aria-label="Toggle items"
@@ -171,6 +171,7 @@ const BillingTable = ({
           <div className="flex justify-end items-center gap-2">
             {open && (
               <button
+                type="button"
                 onClick={() => setAction({ type: 'pay', bill })}
                 className="px-3 py-1 rounded-md text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
               >
@@ -179,6 +180,7 @@ const BillingTable = ({
             )}
             {(paid > 0 || st === 'PAID' || st === 'CLOSED' || st === 'CANCELLED') && (
               <button
+                type="button"
                 onClick={() => onPrint(bill.id)}
                 disabled={!!printingBillId}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors flex items-center gap-1 ${printingBillId === bill.id ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : printingBillId ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}

@@ -377,6 +377,7 @@ const InitialAssessmentPanel = ({ admissionId, readOnly = false }) => {
           <div className="flex items-end gap-2">
             <PerformedByNurseSelect id="ia-performed-by" performing={performing} />
             <button
+              type="button"
               onClick={handleSave}
               disabled={saving}
               className={`px-4 py-2 rounded-lg text-sm font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
@@ -384,6 +385,7 @@ const InitialAssessmentPanel = ({ admissionId, readOnly = false }) => {
               {saving ? 'Saving…' : 'Save'}
             </button>
             <button
+              type="button"
               onClick={handlePrint}
               className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
             >

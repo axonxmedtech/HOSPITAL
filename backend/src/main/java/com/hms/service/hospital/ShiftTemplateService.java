@@ -91,7 +91,7 @@ public class ShiftTemplateService {
     }
     private ShiftTemplate require(String publicId, Long hospitalId) {
         ShiftTemplate t = repository.findByPublicId(publicId).orElseThrow(() -> new IllegalArgumentException("Shift template not found"));
-        if (!hospitalId.equals(t.getHospitalId())) throw new UnauthorizedException("Belongs to another hospital");
+        if (!hospitalId.equals(t.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Not found");
         return t;
     }
     private Long requireHospitalId() {

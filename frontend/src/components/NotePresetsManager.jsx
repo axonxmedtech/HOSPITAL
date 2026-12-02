@@ -377,12 +377,14 @@ const NotePresetsManager = ({
                 {editingId === preset.id ? (
                   <>
                     <button
+                      type="button"
                       onClick={() => handleSaveEdit(preset.id)}
                       className="text-emerald-600 hover:text-emerald-800 font-medium"
                     >
                       Save
                     </button>
                     <button
+                      type="button"
                       onClick={() => setEditingId(null)}
                       className="text-gray-500 hover:text-gray-700 font-medium"
                     >
@@ -392,12 +394,14 @@ const NotePresetsManager = ({
                 ) : (
                   <>
                     <button
+                      type="button"
                       onClick={() => handleStartEdit(preset)}
                       className="text-indigo-600 hover:text-indigo-900 font-medium"
                     >
                       Edit
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleDelete(preset.id)}
                       className="text-red-600 hover:text-red-900 font-medium"
                     >

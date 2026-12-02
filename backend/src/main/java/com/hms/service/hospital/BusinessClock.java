@@ -40,6 +40,24 @@ public class BusinessClock {
         this.clock = clock;
     }
 
+    /**
+     * Most of the code still asks the JVM for "now" ({@code LocalDate.now()}). If the server's zone
+     * is not the business zone, those calls and this clock disagree about the date between midnight
+     * and the zone offset (05:30 for IST on a UTC server). Say so loudly at startup; the deployment
+     * fix is {@code -Duser.timezone=<business zone>} or the host time zone.
+     */
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void warnIfServerZoneDiffers() {
+        ZoneId business = clock.getZone();
+        ZoneId server = ZoneId.systemDefault();
+        if (!business.normalized().equals(server.normalized())
+                && !business.getRules().equals(server.getRules())) {
+            org.slf4j.LoggerFactory.getLogger(BusinessClock.class).warn(
+                    "Server time zone {} differs from the business time zone {}: dates near midnight will be wrong. "
+                            + "Start the JVM with -Duser.timezone={}", server, business, business);
+        }
+    }
+
     public LocalDate today() {
         return LocalDate.now(clock);
     }

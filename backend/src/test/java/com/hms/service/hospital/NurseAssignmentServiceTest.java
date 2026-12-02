@@ -3,7 +3,6 @@ package com.hms.service.hospital;
 import com.hms.entity.IpdAdmission;
 import com.hms.entity.PatientNurseAssignment;
 import com.hms.entity.User;
-import com.hms.exception.UnauthorizedException;
 import com.hms.repository.DoctorRepository;
 import com.hms.repository.IpdAdmissionRepository;
 import com.hms.repository.PatientNurseAssignmentRepository;
@@ -100,7 +99,7 @@ class NurseAssignmentServiceTest {
         when(ipdAdmissionRepository.findById(1L)).thenReturn(Optional.of(admission(1L, 99L, "ADMITTED")));
 
         assertThatThrownBy(() -> service.assignNurse(1L, 50L, null))
-                .isInstanceOf(UnauthorizedException.class);
+                .isInstanceOf(com.hms.exception.ResourceNotFoundException.class);
     }
 
     @Test
@@ -143,6 +142,6 @@ class NurseAssignmentServiceTest {
         when(assignmentRepository.findByPublicId("pub-1")).thenReturn(Optional.of(a));
 
         assertThatThrownBy(() -> service.unassign("pub-1"))
-                .isInstanceOf(UnauthorizedException.class);
+                .isInstanceOf(com.hms.exception.ResourceNotFoundException.class);
     }
 }

@@ -71,7 +71,7 @@ const BedListDrawer = ({ open, ward, onClose, onStatusChange }) => {
       <div className="w-96 bg-white p-4 shadow-xl h-full flex flex-col">
         <div className="flex items-center justify-between mb-4 shrink-0">
           <h3 className="text-lg font-semibold">Beds — {ward?.wardName}</h3>
-          <button onClick={onClose} className="text-slate-500">
+          <button type="button" onClick={onClose} className="text-slate-500">
             Close
           </button>
         </div>

@@ -94,6 +94,7 @@ export const ActionButtonsRenderer = (params) => {
     <div className="flex gap-2 justify-end">
       {actions.map((action, index) => (
         <button
+          type="button"
           key={index}
           onClick={(e) => {
             e.stopPropagation();
@@ -172,6 +173,7 @@ export const IDRenderer = (params) => {
     <div className="flex items-center gap-2">
       <span className="font-mono text-sm">{value}</span>
       <button
+        type="button"
         onClick={handleCopy}
         className="text-gray-400 hover:text-gray-600 transition"
         title="Copy ID"

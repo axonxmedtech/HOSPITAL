@@ -185,6 +185,7 @@ const MyTasksView = ({ refreshKey }) => {
               <div className="mt-4 pt-3 border-t border-gray-100 flex justify-end">
                 {task.status === 'PENDING' && (
                   <button
+                    type="button"
                     onClick={() => handleStart(task.publicId)}
                     disabled={submittingId === task.publicId}
                     className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-400"
@@ -194,6 +195,7 @@ const MyTasksView = ({ refreshKey }) => {
                 )}
                 {task.status === 'IN_PROGRESS' && (
                   <button
+                    type="button"
                     onClick={() => handleOpenComplete(task.publicId)}
                     disabled={submittingId === task.publicId}
                     className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:bg-gray-400"
@@ -241,12 +243,14 @@ const MyTasksView = ({ refreshKey }) => {
               </div>
               <div className="mt-5 flex justify-end gap-3">
                 <button
+                  type="button"
                   onClick={() => setCompletionModal({ isOpen: false, taskPublicId: null })}
                   className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
                 >
                   Cancel
                 </button>
                 <button
+                  type="button"
                   onClick={handleComplete}
                   className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-green-600 text-white hover:bg-green-700"
                 >

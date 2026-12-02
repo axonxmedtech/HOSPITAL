@@ -1,5 +1,4 @@
 import React from 'react';
-
 import { formatDay } from '../utils/date';
 const PrescriptionModal = ({ isOpen, onClose, data, onPrint }) => {
   if (!isOpen || !data) return null;
@@ -31,7 +30,7 @@ const PrescriptionModal = ({ isOpen, onClose, data, onPrint }) => {
               <h3 className="text-xl leading-6 font-semibold text-gray-900" id="modal-title">
                 Prescription Details
               </h3>
-              <button onClick={onClose} className="text-gray-400 hover:text-gray-500">
+              <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-500">
                 <span className="sr-only">Close</span>
                 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path

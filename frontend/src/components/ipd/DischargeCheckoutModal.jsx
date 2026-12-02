@@ -11,14 +11,17 @@ const rupees = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN')}`;
 
 /**
  * What the patient owes at the desk, bill by bill. The insurer's approved share comes off the IPD
- * bill first (it is not the patient's to pay), and an unused advance is what is left over when
- * the IPD bill is in credit.
+ * bill first (it is not the patient's to pay). An unused advance on the stay then pays the
+ * patient's other open bills (the OPD visit, say) — the server records that as a transfer at
+ * discharge — and only what is still left is returned to the patient.
  */
 export const checkoutMoney = (billing) => {
-  if (!billing) return { bills: [], due: 0, unusedAdvance: 0, insurer: 0 };
+  if (!billing)
+    return { bills: [], lines: [], due: 0, unusedAdvance: 0, fromAdvance: 0, insurer: 0 };
   const insurer = Number(billing.insuranceExpected) || 0;
   let insurerLeft = insurer;
-  const bills = (billing.outstandingBills || [])
+  let credit = Math.max(0, -((Number(billing.balance) || 0) - insurer));
+  const lines = (billing.outstandingBills || [])
     .map((o) => {
       let due = Number(o.balance) || 0;
       if (o.billingType === 'IPD' && insurerLeft > 0) {
@@ -26,12 +29,22 @@ export const checkoutMoney = (billing) => {
         insurerLeft -= covered;
         due -= covered;
       }
-      return { billingId: o.billingId, customId: o.customId, billingType: o.billingType, due };
+      const fromAdvance = Math.min(credit, Math.max(0, due));
+      credit -= fromAdvance;
+      return {
+        billingId: o.billingId,
+        customId: o.customId,
+        billingType: o.billingType,
+        owing: due,
+        fromAdvance,
+        due: due - fromAdvance,
+      };
     })
-    .filter((b) => b.due > 0);
+    .filter((b) => b.owing > 0);
+  const bills = lines.filter((b) => b.due > 0);
   const due = bills.reduce((sum, b) => sum + b.due, 0);
-  const unusedAdvance = Math.max(0, -((Number(billing.balance) || 0) - insurer));
-  return { bills, due, unusedAdvance, insurer };
+  const fromAdvance = lines.reduce((sum, b) => sum + b.fromAdvance, 0);
+  return { bills, lines, due, unusedAdvance: credit, fromAdvance, insurer };
 };
 
 const PAY_MODES = [
@@ -71,7 +84,7 @@ function MoneySummary({ billing, money }) {
   return (
     <div className="text-sm border border-slate-200 rounded-xl p-3 mb-3 space-y-1">
       <div className="flex justify-between">
-        <span>Total bill</span>
+        <span>This stay&apos;s bill</span>
         <span>{rupees(billing.totalAmount)}</span>
       </div>
       <div className="flex justify-between text-slate-600">
@@ -84,15 +97,29 @@ function MoneySummary({ billing, money }) {
           <span>{rupees(money.insurer)}</span>
         </div>
       )}
+      {money.lines.length > 0 && (
+        <div className="border-t border-slate-200 pt-1 mt-1 space-y-1">
+          <p className="text-xs font-medium text-slate-500">Open bills</p>
+          {money.lines.map((b) => (
+            <div key={b.billingId} className="flex justify-between text-slate-600">
+              <span>
+                {b.customId} ({b.billingType})
+                {b.fromAdvance > 0 && (
+                  <span className="text-emerald-700">
+                    {' '}
+                    · {rupees(b.fromAdvance)} from the advance
+                  </span>
+                )}
+              </span>
+              <span>{rupees(b.owing)}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="flex justify-between font-semibold border-t border-slate-200 pt-1">
         <span>Patient pays now</span>
         <span>{rupees(money.due)}</span>
       </div>
-      {money.bills.length > 1 && (
-        <p className="text-xs text-slate-500">
-          {money.bills.map((b) => `${b.customId} (${b.billingType})`).join(', ')}
-        </p>
-      )}
     </div>
   );
 }
@@ -139,7 +166,7 @@ function RefundBox({ amount, refundMode, onRefundMode }) {
   return (
     <div className="text-sm rounded-xl p-3 mb-3 bg-emerald-50 text-emerald-900">
       <p className="mb-2">
-        {rupees(amount)} of the advance is unused and goes back to the patient.
+        Return {rupees(amount)} to the patient — the advance left after every bill is paid.
       </p>
       <select
         aria-label="Return the advance by"

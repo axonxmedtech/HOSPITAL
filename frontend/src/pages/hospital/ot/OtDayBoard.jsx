@@ -161,6 +161,7 @@ const OtDayBoard = ({ date, onSelect }) => {
               ))}
               {casesForRoom(room).map((c) => (
                 <button
+                  type="button"
                   key={c.publicId}
                   onClick={() => onSelect && onSelect(c)}
                   className={`absolute left-1 right-1 rounded-lg border px-2 py-1 text-left overflow-hidden ${statusColor(c.status)}`}
@@ -184,6 +185,7 @@ const OtDayBoard = ({ date, onSelect }) => {
           <div className="flex flex-wrap gap-2">
             {unroomed.map((c) => (
               <button
+                type="button"
                 key={c.publicId}
                 onClick={() => onSelect && onSelect(c)}
                 className="px-2 py-1 rounded-lg border border-amber-300 bg-amber-50 text-xs text-amber-800"

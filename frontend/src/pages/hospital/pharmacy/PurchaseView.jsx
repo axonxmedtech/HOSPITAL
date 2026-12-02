@@ -311,6 +311,7 @@ const PurchaseView = ({ refreshKey = 0 }) => {
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setIsFormOpen(true)}
           className="px-6 py-3 bg-gray-900 text-white rounded-xl text-sm font-bold shadow-xl hover:shadow-gray-200 hover:-translate-y-0.5 transition-all flex items-center gap-2 active:scale-95"
         >
@@ -397,6 +398,7 @@ const PurchaseView = ({ refreshKey = 0 }) => {
                     <td className="px-6 py-4 text-center">
                       {inv.postingStatus === 'DRAFT' ? (
                         <button
+                          type="button"
                           onClick={() => handlePostDraft(inv.id)}
                           disabled={!!postingId}
                           className={`px-3 py-1 text-white text-[10px] font-bold rounded-md transition-colors flex items-center gap-1.5 ${postingId === inv.id ? 'bg-gray-400 cursor-not-allowed' : postingId ? 'bg-gray-300 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}

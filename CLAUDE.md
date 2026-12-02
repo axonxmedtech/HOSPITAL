@@ -100,6 +100,7 @@ Special flag: `isSingleDoctor` on a `HOSPITAL_ADMIN` user lets that admin also a
 - **Module gating:** a hospital's plan enables modules (`OPD`, `IPD`, `PHARMACY`, `BILLING`, `NURSING`, `OT`, …). Backend gates controllers/methods with `@RequireModule("NURSING")` (enforced by `ModuleAccessAspect`); the frontend reads `user.modules` and conditionally renders tabs. The module list lives in `frontend/src/components/PlansTab.jsx`. Some modules bring others with them (`EntitlementRegistry.IMPLIED_BY`, mirrored by `IMPLIES` in `PlansTab.jsx`): APPOINTMENTS → OPD, and **IPD → BILLING** (every admission is billed and settled at discharge; OPD-only plans may leave Billing out). Sellable implied modules are stored on the plan and the hospital, so every gate sees them. Module gates go on **mutations only**; reads stay open so records remain viewable after a module is withdrawn.
 - **Migrations:** `config/DatabaseMigrationRunner` runs idempotent `ensureXxx()` methods on `ApplicationReadyEvent` (each checks `information_schema` then `CREATE TABLE` / `ALTER TABLE`, wrapped in try/catch). Add a new `ensureXxxTable()`/`addColumnIfMissing(...)`, call it from `runMigrations()`, **and** mirror the DDL in `setup/schema-full.sql`. Hibernate `ddl-auto=update` also applies entity changes, so migrations are a safety net + the canonical schema record.
 - **Errors:** `GlobalExceptionHandler` maps `IllegalArgumentException`→400, `UnauthorizedException`→401, `AccessDeniedException`→403. `ApiResponse.error(msg)` puts the message in the **`error`** field — the frontend reads `err.response.data.error`.
+  - **401 is only "not logged in"** (the frontend ends the session on any 401). Another facility's record → `ResourceNotFoundException` (404, never confirm it exists); bad input → `IllegalArgumentException`; a role refusal → `AccessDeniedException`. `NoLogoutOnForbiddenTest` fails the build on `UnauthorizedException("…another hospital…")`.
 - **Audit:** `AuditLogService.logAction(action, details, performedByEmail, hospitalId, entityType, entityId, reason)` — best-effort, wrap calls in try/catch. It also records the caller's role and client IP (`util/ClientIp`).
 - **Concurrency & retries:**
   - **One backend instance by design.** WebSocket sessions, rate-limit buckets and two 30 s caches live in process memory; read `docs/deployment/SINGLE_SERVER.md` before adding a second instance.
@@ -109,6 +110,9 @@ Special flag: `isSingleDoctor` on a `HOSPITAL_ADMIN` user lets that admin also a
 - **Tenant checks on ids from a request:** every `…Id` a request names (patient, admission, doctor, surgery, category, …) is looked up **scoped to the caller's hospital** before it is stored or used. An id that is only stored, never looked up, is still an id from the request. When an endpoint takes an entity as its `@RequestBody`, a create calls `setId(null)` first: otherwise `save()` merges into an existing row, possibly another tenant's.
 
 ### OT (Operation Theatre) module — `OT`-gated
+
+- **OT charges:** a theatre may carry `ot_rooms.charge_per_hour`; a surgery may carry `surgeon_fee` / `anaesthetist_fee` (typed at scheduling). On COMPLETE, `ot/OtChargeService` adds one IPD-bill line per charge, tagged "· surgery #<id>" so it is never billed twice (V56).
+- **Theatre wards:** a ward converted into a theatre (`ot_rooms.source_ward_id`, `TheatreWards`) is not an inpatient ward: it is left out of bed counts, free-bed lists, admission pickers and "no in-charge" warnings; `WardResponse.theatre` flags it.
 
 `Surgery` (own lifecycle REQUESTED→SCHEDULED→IN_PROGRESS→COMPLETED, linked to an IPD admission) + a generic `surgery_forms` JSON store backing 15 NABH forms. Doctor requests a surgery from the IPD case; reception schedules (any doctor or free-text operator + optional anaesthetist + a single-bed OT ward) and runs Start/Complete. OT wards are identified by name containing "OT". Frontend: `pages/hospital/ot/` (`SurgeryFormFrame` is the shared fill→save→print shell; `surgeryFormsRegistry.jsx` lists the forms). Nurse fills the forms from the surgery-patient "Consent Forms" tab.
 
@@ -145,6 +149,8 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
 
 ### Patient records & history (nothing is lost)
 
+- **Record numbers run per facility** (`TenantNumberService`, `tenant_counters`, V57): PAT, OPD-, DOC, REC, NRS, PHA, OTI start at 1 in each facility and continue after a facility's highest existing number. `opd.hospital_id` scopes `opd.case_id` (unique per facility).
+
 - **Never hard-delete patient, clinical or billing rows** — cancel, archive, stop, undo or mark inactive. `security/NoHardDeleteOfPatientDataTest` fails the build on a new delete call/method/raw `DELETE FROM` on those repositories/tables (a short reviewed allowlist covers editing an open bill's draft lines). The platform's permanent facility delete (`PlatformHospitalService.deleteHospitalPermanently`) requires the facility blocked first + its exact name typed + a reason, and writes a mandatory audit row before purging. The facility's `audit_logs` and `patient_access_logs` are **kept** by the purge (retention).
 - **Patient File** — `GET /hospital/patients/{publicId}/file` (`PatientFileService`): every OPD visit, IPD stay, ICU stay, surgery, bill and document. Admin/doctor everything; receptionist no clinical detail; nurse / nurse in-charge only a patient currently in their care (`NurseAccessGuard`); bills follow `security/BillingAccessPolicy` (shared with `BillingController`). Admin can open a deleted patient's file. Frontend `pages/hospital/PatientFile.jsx` at `/patients/:publicId/file`; patient names link there via `components/records/PatientNameLink`.
 - **History lists** (server-filtered, paged, `view` + `from`/`to` ISO dates + `search`): `GET /hospital/ipd?view=CURRENT|DISCHARGED|CANCELLED|ALL` (doctor = own admissions), `GET /hospital/icu/history?view=CURRENT|CLOSED|ALL` (not for staff nurses), `GET /hospital/surgeries/history?view=ACTIVE|DONE|CANCELLED|ALL`. Frontend: `components/RecordsFilterBar` (view tabs, date quick-picks, search) + `components/records/{Ipd,Icu,Ot}HistoryView`.
@@ -170,6 +176,8 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
 - **Packages:** `ipd_packages` cover bed, nursing and visits for N days. Applying one later credits the covered lines with a negative adjustment line, and removal is reversed by opposite lines; nothing is deleted.
 - **Money:**
   - **Advances** are `billing_payments` of kind `ADVANCE` and may exceed the balance. The unused part is refunded at `confirm-discharge` (`refundMode`).
+  - At `confirm-discharge` the unused advance first pays the patient's other open bills (e.g. the OPD bill), as a `TRANSFER` pair (minus on the IPD bill, plus on the paid bill; `BillingService.applyCreditToBill`); only the rest is refunded. Transfers move no cash, so the daily collection skips them.
+  - The OPD visit's own bill is `findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc`: an admission raised from the visit carries the same `opd_id`.
   - **Insurance:** `ipd_insurance_claims` follow a state machine in `IpdInsuranceService`. The approved amount is the insurer's share at discharge, and the bill stays open for it. The settlement is posted as kind/mode `INSURANCE`.
 - **Discharge summary:**
   - Structured (`DischargeSummaryRules`: diagnosis, course and condition required) and editable while `DISCHARGE_PLANNED`.
@@ -281,6 +289,8 @@ Specs and phase plans live under `docs/superpowers/specs/` and `docs/superpowers
 **Routing:** React Router 7. `ProtectedRoute` guards all non-login pages. After login the user is redirected to their role's dashboard.
 
 **Auth flow:** JWT stored in `sessionStorage` (tab-isolated). Axios request interceptor injects `Authorization: Bearer <token>`. The 401 response interceptor clears the token and redirects to `/login`.
+
+**Dialogs and formatting:** never `window.prompt/confirm/alert` — use `useConfirm()` / `usePrompt()` (`context/ConfirmContext`, a masked field with `type: 'password'`). Money via `utils/money` (`formatMoney`, `describeBalance`: a negative balance reads as a credit), status codes via `utils/labels` (`labelFor`, `shortBedCode`), dates via `utils/date`.
 
 **Table components pattern:** Large dashboard files contain co-located table components at the bottom (`PatientsTable`, `DoctorsTable`, `AppointmentsTable`, etc.) using `@tanstack/react-table` with a `createColumnHelper`. Actions use the shared `ActionMenu` component (three-dot dropdown). The `isAdmin` prop controls whether the Actions column is rendered.
 

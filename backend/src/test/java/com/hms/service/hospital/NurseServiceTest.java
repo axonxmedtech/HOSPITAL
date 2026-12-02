@@ -5,7 +5,6 @@ import com.hms.entity.User;
 import com.hms.repository.AuditLogRepository;
 import com.hms.repository.NurseProfileRepository;
 import com.hms.repository.UserRepository;
-import com.hms.exception.UnauthorizedException;
 import com.hms.security.HospitalWebSocketHandler;
 import com.hms.security.SecurityContextHelper;
 import org.junit.jupiter.api.Test;
@@ -36,6 +35,7 @@ class NurseServiceTest {
     @Mock com.hms.service.AuditLogService auditLogService;
     @Mock NurseShiftScheduleService nurseShiftScheduleService;
 
+    @Mock TenantNumberService tenantNumbers;
     @InjectMocks NurseService nurseService;
 
     @Test
@@ -43,7 +43,7 @@ class NurseServiceTest {
         when(securityHelper.getCurrentHospitalId()).thenReturn(7L);
         when(userRepository.existsByEmail("nina@h.com")).thenReturn(false);
         when(passwordEncoder.encode("secret1")).thenReturn("ENC");
-        when(userRepository.findMaxNurseSequence()).thenReturn(4);
+        when(tenantNumbers.next(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.eq(TenantNumberService.Kind.NURSE))).thenReturn("NRS5");
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             if (u.getId() == null) u.setId(101L);
@@ -54,7 +54,7 @@ class NurseServiceTest {
 
         assertThat(result.getRole()).isEqualTo("NURSE");
         assertThat(result.getHospitalId()).isEqualTo(7L);
-        assertThat(result.getCustomId()).isEqualTo("NRS5"); // max 4 + 1
+        assertThat(result.getCustomId()).isEqualTo("NRS5"); // the facility's next nurse number
         assertThat(result.getPassword()).isEqualTo("ENC");
 
         ArgumentCaptor<NurseProfile> profile = ArgumentCaptor.forClass(NurseProfile.class);
@@ -70,7 +70,7 @@ class NurseServiceTest {
         when(securityHelper.getCurrentHospitalId()).thenReturn(7L);
         when(userRepository.existsByEmail("s@h.com")).thenReturn(false);
         when(passwordEncoder.encode(any())).thenReturn("ENC");
-        when(userRepository.findMaxNurseSequence()).thenReturn(0);
+        when(tenantNumbers.next(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.eq(TenantNumberService.Kind.NURSE))).thenReturn("NRS1");
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             if (u.getId() == null) u.setId(55L);
@@ -100,7 +100,7 @@ class NurseServiceTest {
         when(securityHelper.getCurrentHospitalId()).thenReturn(7L);
         when(userRepository.existsByEmail(any())).thenReturn(false);
         when(passwordEncoder.encode(any())).thenReturn("ENC");
-        when(userRepository.findMaxNurseSequence()).thenReturn(0);
+        when(tenantNumbers.next(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.eq(TenantNumberService.Kind.NURSE))).thenReturn("NRS1");
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             if (u.getId() == null) u.setId(56L);
@@ -139,7 +139,7 @@ class NurseServiceTest {
         when(securityHelper.getCurrentHospitalId()).thenReturn(7L);
         when(userRepository.existsByEmail(any())).thenReturn(false);
         when(passwordEncoder.encode(any())).thenReturn("ENC");
-        when(userRepository.findMaxNurseSequence()).thenReturn(null); // no nurses yet
+        when(tenantNumbers.next(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.eq(TenantNumberService.Kind.NURSE))).thenReturn("NRS1");
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             if (u.getId() == null) u.setId(1L);
@@ -167,7 +167,7 @@ class NurseServiceTest {
         when(securityHelper.getCurrentHospitalId()).thenReturn(null);
 
         assertThatThrownBy(() -> nurseService.createNurse("D", "d@h.com", "secret1", null, null, null))
-                .isInstanceOf(UnauthorizedException.class);
+                .isInstanceOf(com.hms.exception.UnauthorizedException.class);
     }
 
     @Test
@@ -179,8 +179,8 @@ class NurseServiceTest {
         when(userRepository.findByPublicId("pub-1")).thenReturn(Optional.of(other));
 
         assertThatThrownBy(() -> nurseService.getNurseByPublicId("pub-1"))
-                .isInstanceOf(UnauthorizedException.class)
-                .hasMessageContaining("another hospital");
+                .isInstanceOf(com.hms.exception.ResourceNotFoundException.class)
+                .hasMessageContaining("not found");
     }
 
     @Test
@@ -192,8 +192,8 @@ class NurseServiceTest {
         when(userRepository.findByPublicId("pub-2")).thenReturn(Optional.of(doctor));
 
         assertThatThrownBy(() -> nurseService.getNurseByPublicId("pub-2"))
-                .isInstanceOf(UnauthorizedException.class)
-                .hasMessageContaining("not a nurse");
+                .isInstanceOf(com.hms.exception.ResourceNotFoundException.class)
+                .hasMessageContaining("Nurse not found");
     }
 
     @Test
@@ -286,7 +286,7 @@ class NurseServiceTest {
         when(userRepository.findByPublicId("pub-doctor")).thenReturn(Optional.of(doctor));
 
         assertThatThrownBy(() -> nurseService.updateNurse("pub-doctor", "Nope", null, null))
-                .isInstanceOf(com.hms.exception.UnauthorizedException.class)
-                .hasMessageContaining("not a nurse");
+                .isInstanceOf(com.hms.exception.ResourceNotFoundException.class)
+                .hasMessageContaining("Nurse not found");
     }
 }

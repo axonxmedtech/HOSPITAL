@@ -265,6 +265,7 @@ function PatientImportWorkflow() {
         )}
         {recoverId && (
           <button
+            type="button"
             className={button}
             disabled={!!busy}
             onClick={() => setParams({ batch: recoverId })}
@@ -322,11 +323,17 @@ function PatientImportWorkflow() {
             )}
             <div className="flex flex-wrap gap-3">
               {batchId && (
-                <button className={button} disabled={!!busy} onClick={() => loadStatus(batchId)}>
+                <button
+                  type="button"
+                  className={button}
+                  disabled={!!busy}
+                  onClick={() => loadStatus(batchId)}
+                >
                   Refresh status
                 </button>
               )}
               <button
+                type="button"
                 className={button}
                 disabled={!!busy || result?.status === 'RUNNING'}
                 onClick={reset}
@@ -379,7 +386,12 @@ function PatientImportWorkflow() {
                     {file.name.split('.').pop().toUpperCase()} ·{' '}
                     {(file.size / 1024 / 1024).toFixed(2)} MiB
                   </span>
-                  <button className={button} disabled={!!busy && busy !== 'read'} onClick={reset}>
+                  <button
+                    type="button"
+                    className={button}
+                    disabled={!!busy && busy !== 'read'}
+                    onClick={reset}
+                  >
                     Remove file
                   </button>
                 </div>
@@ -468,6 +480,7 @@ function PatientImportWorkflow() {
                   </div>
                 )}
                 <button
+                  type="button"
                   className={primary}
                   disabled={!!busy || !headers.length}
                   onClick={runPreview}
@@ -490,6 +503,7 @@ function PatientImportWorkflow() {
                     Changing column choices does not allow importing it again.
                     {previousId && (
                       <button
+                        type="button"
                         className={`${button} ml-3`}
                         onClick={() => setParams({ batch: previousId })}
                       >
@@ -536,6 +550,7 @@ function PatientImportWorkflow() {
                   </div>
                 )}
                 <button
+                  type="button"
                   className={primary}
                   disabled={
                     !!busy ||

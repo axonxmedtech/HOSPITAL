@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import platformService from '../services/platformService';
 import { extractApiError } from '../utils/apiError';
@@ -7,6 +8,7 @@ const PAGE_SIZE = 10;
 
 export default function PlatformInventoryItemsTab({ hospitalType = null }) {
   const { success, error: toastError } = useToast();
+  const confirm = useConfirm();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -105,9 +107,11 @@ export default function PlatformInventoryItemsTab({ hospitalType = null }) {
 
   const handleDelete = async (item) => {
     if (
-      !window.confirm(
-        `Are you sure you want to delete ${item.name}? This will prevent new hospital service mappings, but won't delete existing records.`
-      )
+      !(await confirm({
+        title: `Delete ${item.name}?`,
+        message: 'Facilities can no longer map new services to it. Existing records are kept.',
+        confirmLabel: 'Delete item',
+      }))
     ) {
       return;
     }

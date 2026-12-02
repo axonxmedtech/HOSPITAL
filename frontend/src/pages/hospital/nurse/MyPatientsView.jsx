@@ -129,6 +129,7 @@ const MyPatientsView = ({ onOpenPatient, refreshKey }) => {
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   {!p.admissionConfirmed && (
                     <button
+                      type="button"
                       onClick={() => setAdmitFormFor(p.ipdAdmissionId)}
                       className="mr-2 px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
                     >
@@ -136,6 +137,7 @@ const MyPatientsView = ({ onOpenPatient, refreshKey }) => {
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={() => onOpenPatient(p.ipdAdmissionId)}
                     className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800"
                   >

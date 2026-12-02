@@ -167,6 +167,7 @@ const DataTable = ({
             {/* Mobile */}
             <div className="flex justify-between sm:hidden">
               <button
+                type="button"
                 onClick={() => pagination.onPageChange(pagination.pageIndex - 1)}
                 disabled={pagination.pageIndex === 0}
                 className="relative inline-flex items-center px-4 py-2 border border-neutral-300 text-sm font-medium rounded-xl text-slate-700 bg-white hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -174,6 +175,7 @@ const DataTable = ({
                 Previous
               </button>
               <button
+                type="button"
                 onClick={() => pagination.onPageChange(pagination.pageIndex + 1)}
                 disabled={pagination.pageIndex >= pagination.pageCount - 1}
                 className="ml-3 relative inline-flex items-center px-4 py-2 border border-neutral-300 text-sm font-medium rounded-xl text-slate-700 bg-white hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -208,6 +210,7 @@ const DataTable = ({
                   aria-label="Pagination"
                 >
                   <button
+                    type="button"
                     onClick={() => pagination.onPageChange(pagination.pageIndex - 1)}
                     disabled={pagination.pageIndex === 0}
                     className="relative inline-flex items-center px-2 py-2 rounded-l-xl border border-neutral-300 bg-white text-sm font-medium text-slate-500 hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -231,6 +234,7 @@ const DataTable = ({
                     const i = windowStart + offset;
                     return (
                       <button
+                        type="button"
                         key={i}
                         onClick={() => pagination.onPageChange(i)}
                         className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium transition-colors ${
@@ -244,6 +248,7 @@ const DataTable = ({
                     );
                   })}
                   <button
+                    type="button"
                     onClick={() => pagination.onPageChange(pagination.pageIndex + 1)}
                     disabled={pagination.pageIndex >= pagination.pageCount - 1}
                     className="relative inline-flex items-center px-2 py-2 rounded-r-xl border border-neutral-300 bg-white text-sm font-medium text-slate-500 hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"

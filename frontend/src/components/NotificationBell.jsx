@@ -83,6 +83,7 @@ const NotificationBell = ({ refreshKey }) => {
   return (
     <div className="relative" ref={containerRef}>
       <button
+        type="button"
         onClick={toggleDropdown}
         className="relative p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center"
         title="Notifications"
@@ -101,6 +102,7 @@ const NotificationBell = ({ refreshKey }) => {
             <span className="font-bold text-sm text-gray-800">Notifications</span>
             {unreadCount > 0 && (
               <button
+                type="button"
                 onClick={handleMarkAllRead}
                 className="text-xs font-semibold text-primary-600 hover:text-primary-800"
               >

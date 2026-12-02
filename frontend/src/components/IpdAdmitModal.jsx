@@ -278,7 +278,11 @@ const IpdAdmitModal = ({
           <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
             <span>🏥</span> Admit Patient
           </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 font-bold text-xl">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 font-bold text-xl"
+          >
             ✕
           </button>
         </div>

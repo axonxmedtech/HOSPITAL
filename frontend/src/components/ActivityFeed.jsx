@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import useLiveRefresh from '../hooks/useLiveRefresh';
 import hospitalService from '../services/hospitalService';
+import { formatWhen } from '../utils/date';
 import { SkeletonFeed } from './Skeleton';
 
-import { formatWhen } from '../utils/date';
 const ActivityFeed = () => {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +58,11 @@ const ActivityFeed = () => {
     <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
       <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
         <h3 className="font-medium text-gray-900">Recent Activity</h3>
-        <button onClick={fetchLogs} className="text-sm text-gray-600 hover:text-gray-900">
+        <button
+          type="button"
+          onClick={fetchLogs}
+          className="text-sm text-gray-600 hover:text-gray-900"
+        >
           Refresh
         </button>
       </div>

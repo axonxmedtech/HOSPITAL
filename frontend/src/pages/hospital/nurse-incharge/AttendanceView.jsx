@@ -259,6 +259,7 @@ const AttendanceView = () => {
                 </td>
                 <td className="px-3 py-2 text-right">
                   <button
+                    type="button"
                     onClick={() => saveRow(r)}
                     disabled={savingId === r.nurseProfileId}
                     className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-400"

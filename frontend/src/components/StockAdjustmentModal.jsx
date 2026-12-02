@@ -51,7 +51,11 @@ const StockAdjustmentModal = ({ isOpen, onClose, item, onAdjustmentComplete }) =
               {item.medicine?.medicineName} • Batch: {item.batchNumber}
             </p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"

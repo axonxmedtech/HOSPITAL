@@ -71,6 +71,7 @@ const ActionMenu = ({ actions }) => {
       <div className="py-1" role="menu" aria-orientation="vertical">
         {visibleActions.map((action, index) => (
           <button
+            type="button"
             key={index}
             onClick={(e) => {
               e.stopPropagation();
@@ -101,6 +102,7 @@ const ActionMenu = ({ actions }) => {
   return (
     <div className="relative inline-block text-left">
       <button
+        type="button"
         ref={buttonRef}
         onClick={toggleMenu}
         className="p-2 rounded-full hover:bg-gray-100 transition-colors duration-200 focus:outline-none"

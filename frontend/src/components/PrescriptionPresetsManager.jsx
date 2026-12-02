@@ -424,12 +424,14 @@ const PrescriptionPresetsManager = ({ isAdmin = false }) => {
 
               <div className="flex gap-2 text-sm">
                 <button
+                  type="button"
                   onClick={() => openEditForm(preset)}
                   className="text-indigo-600 hover:text-indigo-900 font-medium"
                 >
                   Edit
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleDelete(preset.id)}
                   className="text-red-600 hover:text-red-900 font-medium"
                 >

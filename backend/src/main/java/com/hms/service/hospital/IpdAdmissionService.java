@@ -1364,6 +1364,11 @@ public class IpdAdmissionService {
         boolean leavesWithDues = IpdClinicalState.dischargeAllowedWithDues(type);
         // An insurer's approved share is not the patient's to pay at the desk.
         java.math.BigDecimal insurerShare = hasBillingModule ? ipdInsuranceService.expectedFromInsurer(ipd) : java.math.BigDecimal.ZERO;
+        // The patient's unused advance pays their other open bills (e.g. the OPD visit that led to
+        // this admission) before anything is called owing; only what is left is refunded below.
+        if (hasBillingModule && bills != null) {
+            applyAdvanceToOtherBills(ipd, bills, insurerShare);
+        }
         if (hasBillingModule && !leavesWithDues) {
             assertNothingOwing(ipd, insurerShare);
         }
@@ -1407,6 +1412,31 @@ public class IpdAdmissionService {
         }
         // Open surgery / ventilator checks come before any write.
         ipdClinicalState.assertDischargeAllowed(ipd, type);
+    }
+
+    /**
+     * Moves credit from this stay's bills (an advance beyond the patient's share) to the patient's
+     * other open bills, oldest first. Each move is a recorded TRANSFER pair; nothing is rewritten.
+     */
+    private void applyAdvanceToOtherBills(IpdAdmission ipd, java.util.List<Billing> stayBills,
+                                          java.math.BigDecimal insurerShare) {
+        java.util.Set<Long> stay = new java.util.HashSet<>();
+        stayBills.forEach(b -> stay.add(b.getId()));
+        java.util.List<Long> others = billingService.outstandingBillsForPatient(ipd.getPatientId(), ipd.getHospitalId())
+                .stream().map(o -> (Long) o.get("billingId"))
+                .filter(id -> id != null && !stay.contains(id))
+                .sorted().toList();
+        if (others.isEmpty()) return;
+        for (Billing src : stayBills) {
+            if (STATUS_CANCELLED.equalsIgnoreCase(src.getPaymentStatus())
+                    || !java.util.Objects.equals(src.getHospitalId(), ipd.getHospitalId())) {
+                continue;
+            }
+            java.math.BigDecimal share = "IPD".equalsIgnoreCase(src.getBillingType()) ? insurerShare : java.math.BigDecimal.ZERO;
+            for (Long target : others) {
+                billingService.applyCreditToBill(src.getId(), share, target);
+            }
+        }
     }
 
     /** Returns any advance beyond the patient's share (the insurer's approved share excluded). */
@@ -1960,7 +1990,7 @@ public class IpdAdmissionService {
         }
         IpdClinicalState.requireActive(ipd);
         com.hms.entity.Doctor doctor = doctorRepository.findByIdAndHospitalIdAndIsActiveTrue(newDoctorId, hospitalId)
-                .orElseThrow(() -> new IllegalArgumentException("That doctor is not available in this hospital. Select another doctor."));
+                .orElseThrow(() -> new IllegalArgumentException("That doctor is not available here. Select another doctor."));
         if (doctor.getId().equals(ipd.getDoctorId())) {
             throw new IllegalArgumentException(com.hms.util.DoctorNames.withTitle(doctor.getName()) + " is already this patient's doctor.");
         }

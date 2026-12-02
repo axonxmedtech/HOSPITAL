@@ -62,6 +62,7 @@ const ConsentFormsPanel = ({ admissionId, formVerdicts = {} }) => {
                 {form.code && <div className="text-xs text-gray-400">{form.code}</div>}
               </div>
               <button
+                type="button"
                 onClick={() => built && setOpenForm(form)}
                 disabled={!built}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${built ? 'bg-gray-900 text-white hover:bg-gray-800' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}

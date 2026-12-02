@@ -258,6 +258,7 @@ const AppointmentModal = ({ isOpen, onClose, onSuccess, doctors, patients }) => 
         <div className="flex justify-between items-center mb-6">
           <h3 className="text-xl font-bold text-gray-800">Add Appointment</h3>
           <button
+            type="button"
             onClick={handleClose}
             aria-label="Close modal"
             className="text-gray-400 hover:text-gray-600 transition text-2xl leading-none"
@@ -459,6 +460,7 @@ const AppointmentModal = ({ isOpen, onClose, onSuccess, doctors, patients }) => 
                           ? 'Type at least 2 letters of the name or phone.'
                           : 'No patients found.'}
                         <button
+                          type="button"
                           onClick={() => setIsNewPatient(true)}
                           className="text-primary-600 hover:text-primary-800 font-medium ml-1"
                           onMouseDown={(e) => e.preventDefault()}

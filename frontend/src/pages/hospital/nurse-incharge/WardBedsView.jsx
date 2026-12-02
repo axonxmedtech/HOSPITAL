@@ -137,6 +137,7 @@ const WardBedsView = () => {
                       <div className="inline-flex items-center gap-2">
                         {b.status === 'cleaning' && (
                           <button
+                            type="button"
                             onClick={() => setActionFor({ bed: b, action: 'cleaned' })}
                             className="px-3 py-1 text-xs font-semibold rounded-lg bg-green-600 text-white hover:bg-green-700"
                           >
@@ -145,6 +146,7 @@ const WardBedsView = () => {
                         )}
                         {b.status !== 'occupied' && (
                           <button
+                            type="button"
                             onClick={() => setActionFor({ bed: b, action: 'maintenance' })}
                             className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-700 text-white hover:bg-gray-800"
                           >
@@ -153,6 +155,7 @@ const WardBedsView = () => {
                         )}
                         {b.status === 'maintenance' && (
                           <button
+                            type="button"
                             onClick={() => setActionFor({ bed: b, action: 'available' })}
                             className="px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
                           >
@@ -160,6 +163,7 @@ const WardBedsView = () => {
                           </button>
                         )}
                         <button
+                          type="button"
                           onClick={() => setHistoryFor(b)}
                           className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
                         >
@@ -256,6 +260,7 @@ const BedActionModal = ({ bed, action, onClose, onDone, onError }) => {
 
         <div className="mt-6 flex justify-end gap-3">
           <button
+            type="button"
             onClick={onClose}
             disabled={submitting}
             className="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
@@ -263,6 +268,7 @@ const BedActionModal = ({ bed, action, onClose, onDone, onError }) => {
             Cancel
           </button>
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={submitting}
             className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
@@ -332,6 +338,7 @@ const BedHistoryModal = ({ bed, onClose, onError }) => {
 
         <div className="mt-6 flex justify-end">
           <button
+            type="button"
             onClick={onClose}
             className="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
           >

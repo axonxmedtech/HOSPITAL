@@ -104,6 +104,7 @@ const OtBoard = ({
                     <>
                       {onApprove && r.status === 'REQUESTED' && (
                         <button
+                          type="button"
                           onClick={() => onApprove(r)}
                           className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 mr-2"
                         >
@@ -111,25 +112,28 @@ const OtBoard = ({
                         </button>
                       )}
                       {onSchedule && (
-                      <button
-                        onClick={() => onSchedule(r)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 mr-2"
-                      >
-                        Schedule
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => onSchedule(r)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 mr-2"
+                        >
+                          Schedule
+                        </button>
                       )}
                       {onCancel && (
-                      <button
-                        onClick={() => onCancel(r)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50"
-                      >
-                        Cancel
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => onCancel(r)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50"
+                        >
+                          Cancel
+                        </button>
                       )}
                     </>
                   )}
                   {mode === 'board' && onTeam && (
                     <button
+                      type="button"
                       onClick={() => onTeam(r)}
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 border border-gray-300 hover:bg-gray-50 mr-2"
                     >
@@ -138,8 +142,11 @@ const OtBoard = ({
                   )}
                   {mode === 'board' &&
                     onExecute &&
-                    (r.status === 'SCHEDULED' || r.status === 'PRE_OP' || r.status === 'IN_PROGRESS') && (
+                    (r.status === 'SCHEDULED' ||
+                      r.status === 'PRE_OP' ||
+                      r.status === 'IN_PROGRESS') && (
                       <button
+                        type="button"
                         onClick={() => onExecute(r)}
                         className="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-600 border border-indigo-200 hover:bg-indigo-50 mr-2"
                       >
@@ -148,6 +155,7 @@ const OtBoard = ({
                     )}
                   {mode === 'board' && onPreOp && r.status === 'SCHEDULED' && (
                     <button
+                      type="button"
                       onClick={() => onPreOp(r)}
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 border border-gray-300 hover:bg-gray-50 mr-2"
                     >
@@ -158,6 +166,7 @@ const OtBoard = ({
                     onAnaesthesia &&
                     (r.status === 'SCHEDULED' || r.status === 'PRE_OP') && (
                       <button
+                        type="button"
                         onClick={() => onAnaesthesia(r)}
                         className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 border border-gray-300 hover:bg-gray-50 mr-2"
                       >
@@ -168,22 +177,27 @@ const OtBoard = ({
                     onPostpone &&
                     (r.status === 'SCHEDULED' || r.status === 'PRE_OP') && (
                       <button
+                        type="button"
                         onClick={() => onPostpone(r)}
                         className="px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-700 border border-amber-200 hover:bg-amber-50 mr-2"
                       >
                         Postpone
                       </button>
                     )}
-                  {mode === 'board' && onStart && (r.status === 'SCHEDULED' || r.status === 'PRE_OP') && (
-                    <button
-                      onClick={() => onStart(r)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-green-600 hover:bg-green-700"
-                    >
-                      Start
-                    </button>
-                  )}
+                  {mode === 'board' &&
+                    onStart &&
+                    (r.status === 'SCHEDULED' || r.status === 'PRE_OP') && (
+                      <button
+                        type="button"
+                        onClick={() => onStart(r)}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-green-600 hover:bg-green-700"
+                      >
+                        Start
+                      </button>
+                    )}
                   {mode === 'board' && onComplete && r.status === 'IN_PROGRESS' && (
                     <button
+                      type="button"
                       onClick={() => onComplete(r)}
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800"
                     >
@@ -192,6 +206,7 @@ const OtBoard = ({
                   )}
                   {mode === 'board' && r.status === 'COMPLETED' && onRecovery && (
                     <button
+                      type="button"
                       onClick={() => onRecovery(r)}
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold text-teal-600 border border-teal-200 hover:bg-teal-50 mr-2"
                     >
@@ -200,6 +215,7 @@ const OtBoard = ({
                   )}
                   {mode === 'board' && r.status === 'COMPLETED' && onClose && (
                     <button
+                      type="button"
                       onClick={() => onClose(r)}
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 border border-gray-300 hover:bg-gray-50"
                     >

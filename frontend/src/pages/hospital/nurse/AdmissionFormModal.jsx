@@ -350,7 +350,7 @@ const AdmissionFormModal = ({ admissionId, onClose, onConfirmed }) => {
       <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto">
         <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between sticky top-0 bg-white">
           <h2 className="text-lg font-bold text-gray-900">Admission Form</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-700">
+          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-700">
             ✕
           </button>
         </div>
@@ -483,12 +483,14 @@ const AdmissionFormModal = ({ admissionId, onClose, onConfirmed }) => {
 
         <div className="px-6 py-4 border-t border-gray-200 flex flex-wrap gap-3 justify-end sticky bottom-0 bg-white">
           <button
+            type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 font-semibold hover:bg-gray-100"
           >
             Close
           </button>
           <button
+            type="button"
             onClick={handleSave}
             disabled={saving}
             className={`px-4 py-2 rounded-lg text-white font-semibold ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
@@ -496,6 +498,7 @@ const AdmissionFormModal = ({ admissionId, onClose, onConfirmed }) => {
             {saving ? 'Saving…' : 'Save'}
           </button>
           <button
+            type="button"
             onClick={handleSaveAndPrint}
             disabled={saving}
             title="Saves the form, then prints the admission form and the consent form together"
@@ -504,6 +507,7 @@ const AdmissionFormModal = ({ admissionId, onClose, onConfirmed }) => {
             Save &amp; Print Form + Consent
           </button>
           <button
+            type="button"
             onClick={handleConfirm}
             disabled={saving || confirming}
             title="Saves the form and confirms the admission"

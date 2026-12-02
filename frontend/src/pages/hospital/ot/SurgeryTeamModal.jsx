@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useConfirm } from '../../../context/ConfirmContext';
+import { usePrompt, useConfirm } from '../../../context/ConfirmContext';
 import { useToast } from '../../../context/ToastContext';
 import useOtPermissions from '../../../hooks/useOtPermissions';
 import otService from '../../../services/otService';
@@ -15,6 +15,7 @@ import { backdropProps } from '../../../utils/modalA11y';
  */
 const SurgeryTeamModal = ({ surgery, onClose }) => {
   const { success, error: toastError } = useToast();
+  const prompt = usePrompt();
   const confirm = useConfirm();
   const [roles, setRoles] = useState([]);
   const [surgeons, setSurgeons] = useState([]);
@@ -115,7 +116,12 @@ const SurgeryTeamModal = ({ surgery, onClose }) => {
   };
 
   const addCustomRole = async () => {
-    const label = window.prompt('New role name (e.g. Perfusionist, Harvest Surgeon):');
+    const label = await prompt({
+      title: 'Add a team role',
+      label: 'Role name',
+      placeholder: 'e.g. Perfusionist, Harvest Surgeon',
+      confirmLabel: 'Add role',
+    });
     if (!label || !label.trim()) return;
     try {
       const r = await otService.addCaseRole(label.trim());
@@ -143,6 +149,7 @@ const SurgeryTeamModal = ({ surgery, onClose }) => {
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="text-gray-400 hover:text-gray-700 text-2xl leading-none"
           >
@@ -171,6 +178,7 @@ const SurgeryTeamModal = ({ surgery, onClose }) => {
                         )}
                       </div>
                       <button
+                        type="button"
                         disabled={busy || !canAssign}
                         title={
                           canAssign ? undefined : 'Assigned by the surgeon or theatre incharge'

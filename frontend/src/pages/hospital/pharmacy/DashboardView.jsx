@@ -190,6 +190,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
         </div>
         <div className="flex flex-wrap gap-3">
           <button
+            type="button"
             onClick={() => onNavigate('billing')}
             className="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded hover:bg-gray-800 transition-colors inline-flex items-center gap-2"
           >
@@ -204,6 +205,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
             Open Billing Counter
           </button>
           <button
+            type="button"
             onClick={() => onNavigate('inventory')}
             className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded hover:bg-gray-50 transition-colors bg-white inline-flex items-center gap-2"
           >
@@ -338,6 +340,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
             </div>
             <div className="bg-gray-50 px-4 py-2 text-center border-t border-gray-150">
               <button
+                type="button"
                 onClick={() => onNavigate('inventory')}
                 className="text-xs font-semibold text-gray-600 hover:text-gray-900"
               >
@@ -356,6 +359,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
             </h4>
             <div className="flex flex-col gap-2">
               <button
+                type="button"
                 onClick={() => onNavigate('billing')}
                 className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
               >
@@ -364,6 +368,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
               </button>
               {!isStandalonePharmacy && (
                 <button
+                  type="button"
                   onClick={() => onNavigate('prescriptions')}
                   className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
                 >
@@ -372,6 +377,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => onNavigate('purchase')}
                 className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
               >
@@ -379,6 +385,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
                 <span>&rarr;</span>
               </button>
               <button
+                type="button"
                 onClick={() => onNavigate('reports')}
                 className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
               >

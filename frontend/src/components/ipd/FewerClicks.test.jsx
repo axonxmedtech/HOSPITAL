@@ -55,9 +55,9 @@ beforeEach(() => {
 describe('checkoutMoney', () => {
   it('takes the insurer share off the IPD bill and keeps other bills whole', () => {
     const m = checkoutMoney(planned.billing);
-    expect(m.bills).toEqual([
-      { billingId: 1, customId: 'BILL-1', billingType: 'IPD', due: 5000 },
-      { billingId: 2, customId: 'BILL-2', billingType: 'OPD', due: 500 },
+    expect(m.bills).toMatchObject([
+      { billingId: 1, customId: 'BILL-1', billingType: 'IPD', due: 5000, fromAdvance: 0 },
+      { billingId: 2, customId: 'BILL-2', billingType: 'OPD', due: 500, fromAdvance: 0 },
     ]);
     expect(m.due).toBe(5500);
     expect(m.unusedAdvance).toBe(0);
@@ -66,6 +66,20 @@ describe('checkoutMoney', () => {
   it('reports an unused advance when the IPD bill is in credit', () => {
     const m = checkoutMoney({ balance: -2500, insuranceExpected: 0, outstandingBills: [] });
     expect(m).toMatchObject({ due: 0, unusedAdvance: 2500, bills: [] });
+  });
+
+  it('pays the other open bills from an unused advance and returns only the rest (audit 1.3)', () => {
+    // IPD bill ₹1,000 with a ₹5,000 advance (balance −4,000) and an unpaid ₹600 OPD bill.
+    const m = checkoutMoney({
+      balance: -4000,
+      insuranceExpected: 0,
+      outstandingBills: [{ billingId: 9, customId: 'BIL1001', billingType: 'OPD', balance: 600 }],
+    });
+    expect(m.due).toBe(0);
+    expect(m.fromAdvance).toBe(600);
+    expect(m.unusedAdvance).toBe(3400);
+    expect(m.bills).toEqual([]);
+    expect(m.lines).toMatchObject([{ customId: 'BIL1001', owing: 600, fromAdvance: 600, due: 0 }]);
   });
 });
 
@@ -143,7 +157,7 @@ describe('DischargeCheckoutModal', () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.getByText(/₹1,000 of the advance is unused/)).toBeInTheDocument();
+    expect(screen.getByText(/Return ₹1,000 to the patient/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Return the advance by'), { target: { value: 'UPI' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm discharge' }));
     await screen.findByText('Discharged');

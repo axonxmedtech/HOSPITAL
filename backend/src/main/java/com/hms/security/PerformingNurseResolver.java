@@ -1,7 +1,6 @@
 package com.hms.security;
 
 import com.hms.entity.NurseProfile;
-import com.hms.exception.UnauthorizedException;
 import com.hms.repository.HospitalSettingRepository;
 import com.hms.repository.NurseProfileRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +43,7 @@ public class PerformingNurseResolver {
         NurseProfile p = nurseProfileRepository.findById(requestedNurseProfileId)
                 .orElseThrow(() -> new IllegalArgumentException("Performed By nurse not found"));
         if (!hospitalId.equals(p.getHospitalId()) || !Boolean.TRUE.equals(p.getIsActive())) {
-            throw new UnauthorizedException("Performed By nurse is invalid for this hospital");
+            throw new IllegalArgumentException("The Performed By nurse is not an active nurse of this hospital");
         }
         return p.getId();
     }

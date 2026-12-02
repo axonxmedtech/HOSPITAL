@@ -60,6 +60,10 @@ public class OtRoom {
     @Column(name = "source_ward_id")
     private Long sourceWardId;
 
+    /** Theatre charge per hour of surgery, billed on completion; null = no theatre charge. */
+    @Column(name = "charge_per_hour", precision = 10, scale = 2)
+    private java.math.BigDecimal chargePerHour;
+
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 

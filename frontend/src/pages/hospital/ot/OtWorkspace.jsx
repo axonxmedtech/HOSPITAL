@@ -57,6 +57,7 @@ export default function OtWorkspace() {
           <div className="flex items-center gap-2">
             {canOt('OT_CREATE') && (
               <button
+                type="button"
                 onClick={() => setIsDayCareModalOpen(true)}
                 className="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800"
               >
@@ -64,6 +65,7 @@ export default function OtWorkspace() {
               </button>
             )}
             <button
+              type="button"
               onClick={() => setIsOtListOpen(true)}
               className="px-4 py-2 rounded-lg text-sm font-semibold border border-gray-300 text-gray-700 hover:bg-gray-50"
             >
@@ -72,24 +74,28 @@ export default function OtWorkspace() {
           </div>
           <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden">
             <button
+              type="button"
               onClick={() => setOtFilter('board')}
               className={`px-4 py-1.5 text-sm font-semibold ${otFilter === 'board' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600'}`}
             >
               Scheduled / Live
             </button>
             <button
+              type="button"
               onClick={() => setOtFilter('day')}
               className={`px-4 py-1.5 text-sm font-semibold ${otFilter === 'day' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600'}`}
             >
               Day Board
             </button>
             <button
+              type="button"
               onClick={() => setOtFilter('requests')}
               className={`px-4 py-1.5 text-sm font-semibold ${otFilter === 'requests' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600'}`}
             >
               Requests
             </button>
             <button
+              type="button"
               onClick={() => setOtFilter('history')}
               className={`px-4 py-1.5 text-sm font-semibold ${otFilter === 'history' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600'}`}
             >

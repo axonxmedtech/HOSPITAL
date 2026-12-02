@@ -370,7 +370,7 @@ public class MedicineService {
                 .orElseThrow(() -> new ResourceNotFoundException("Stock inventory record not found"));
 
         if (!medicine.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Unauthorized access to stock inventory");
+            throw new com.hms.exception.ResourceNotFoundException("Stock item not found");
         }
         
         if (request.getStockQuantity() == null || request.getStockQuantity() < 0) {
@@ -441,7 +441,7 @@ public class MedicineService {
                 .orElseThrow(() -> new ResourceNotFoundException("Stock inventory record not found"));
 
         if (!medicine.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Unauthorized access to stock inventory");
+            throw new com.hms.exception.ResourceNotFoundException("Stock item not found");
         }
 
         medicine.setIsActive(false);

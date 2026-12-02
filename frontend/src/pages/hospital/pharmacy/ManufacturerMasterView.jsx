@@ -181,6 +181,7 @@ const ManufacturerMasterView = () => {
         return (
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => handleEdit(m)}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 transition-all"
               title="Edit Manufacturer"
@@ -196,6 +197,7 @@ const ManufacturerMasterView = () => {
               Edit
             </button>
             <button
+              type="button"
               onClick={() => handleToggleStatus(m)}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border transition-all ${
                 m.isActive
@@ -287,6 +289,7 @@ const ManufacturerMasterView = () => {
           </form>
 
           <button
+            type="button"
             onClick={handleAdd}
             className="px-5 py-2.5 bg-gray-900 text-white text-sm font-bold rounded-xl hover:bg-gray-800 transition-all shadow-sm flex items-center gap-2"
           >

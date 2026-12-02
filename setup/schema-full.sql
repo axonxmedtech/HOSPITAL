@@ -563,8 +563,18 @@ CREATE TABLE `medicines` (
 DROP TABLE IF EXISTS `opd`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `tenant_counters` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `hospital_id` bigint NOT NULL,
+  `counter_name` varchar(20) NOT NULL,
+  `next_value` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_counter` (`hospital_id`,`counter_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `opd` (
   `id` bigint NOT NULL AUTO_INCREMENT,
+  `hospital_id` bigint DEFAULT NULL,
   `bp` varchar(255) DEFAULT NULL,
   `case_id` varchar(255) DEFAULT NULL,
   `created_at` datetime(6) DEFAULT NULL,
@@ -586,7 +596,7 @@ CREATE TABLE `opd` (
   `patient_id` bigint DEFAULT NULL,
   `receptionist_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `UK_1hooemtjkcvad3j015rxyddlm` (`case_id`),
+  UNIQUE KEY `uk_opd_hospital_case_id` (`hospital_id`,`case_id`),
   KEY `FKkrh8ux3vbkckqx3tslhqa4wok` (`doctor_id`),
   KEY `FKjmn16oyjgbruv844ufcyolbjd` (`patient_id`),
   KEY `FKjlnk1jk30lio8g8wckvbnjrf9` (`receptionist_id`),
@@ -1771,6 +1781,8 @@ CREATE TABLE `surgeries` (
   `surgeon_doctor_id` bigint DEFAULT NULL,
   `surgeon_name` varchar(255) DEFAULT NULL,
   `anaesthetist_name` varchar(255) DEFAULT NULL,
+  `surgeon_fee` decimal(10,2) DEFAULT NULL,
+  `anaesthetist_fee` decimal(10,2) DEFAULT NULL,
   `scheduled_at` datetime(6) DEFAULT NULL,
   `ot_ward_id` bigint DEFAULT NULL,
   `ot_bed_id` bigint DEFAULT NULL,
@@ -1855,6 +1867,7 @@ CREATE TABLE `ot_rooms` (
   `current_surgery_id` bigint DEFAULT NULL,
   `turnover_minutes` int NOT NULL DEFAULT '15',
   `source_ward_id` bigint DEFAULT NULL,
+  `charge_per_hour` decimal(10,2) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` datetime(6) NOT NULL,
   PRIMARY KEY (`id`),

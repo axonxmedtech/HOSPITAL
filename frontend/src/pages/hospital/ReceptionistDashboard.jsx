@@ -1277,6 +1277,7 @@ const ReceptionistDashboard = () => {
               <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-bold text-gray-900">Overview</h2>
                 <button
+                  type="button"
                   onClick={() => setIsAddPatientModalOpen(true)}
                   className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
                 >
@@ -1382,6 +1383,7 @@ const ReceptionistDashboard = () => {
                         </p>
                       </div>
                       <button
+                        type="button"
                         onClick={() => setIsAddModalOpen(true)}
                         className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 whitespace-nowrap bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
                       >
@@ -1434,6 +1436,7 @@ const ReceptionistDashboard = () => {
                       <div className="flex bg-gray-100 rounded-xl p-1 border border-gray-200">
                         {['today', 'upcoming'].map((view) => (
                           <button
+                            type="button"
                             key={view}
                             onClick={() => {
                               setViewFilter(view);
@@ -1573,6 +1576,7 @@ const ReceptionistDashboard = () => {
                         </div>
                       )}
                       <button
+                        type="button"
                         onClick={() => setIsOpdModalOpen(true)}
                         className="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-900 text-white text-xs font-bold rounded-xl hover:bg-gray-800 transition-colors shadow-sm whitespace-nowrap"
                       >
@@ -1691,6 +1695,7 @@ const ReceptionistDashboard = () => {
                   <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
                     {['today', 'upcoming'].map((view) => (
                       <button
+                        type="button"
                         key={view}
                         onClick={() => setViewFilter(view)}
                         className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
@@ -1708,6 +1713,7 @@ const ReceptionistDashboard = () => {
                     <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
                       {['PENDING', 'PARTIAL', 'PAID', 'CANCELLED'].map((status) => (
                         <button
+                          type="button"
                           key={status}
                           onClick={() => {
                             setBillingStatus(status);
@@ -1977,12 +1983,14 @@ const ReceptionistDashboard = () => {
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
                                 <button
+                                  type="button"
                                   onClick={() => handlePrintOpd(o)}
                                   className="px-3 py-1 bg-gray-900 text-white rounded"
                                 >
                                   Print
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => handleViewOpdPrescription(o)}
                                   className="px-3 py-1 border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
                                 >
@@ -2063,6 +2071,7 @@ const ReceptionistDashboard = () => {
                             <td className="px-4 py-3">{formatDateTime(o.createdAt)}</td>
                             <td className="px-4 py-3">
                               <button
+                                type="button"
                                 onClick={() => {
                                   setIpdOpdForAdmit(o);
                                   setIsIpdAdmitOpen(true);
@@ -2273,6 +2282,7 @@ const ReceptionistDashboard = () => {
                   <p className="text-sm text-neutral-600 mt-1">Capture vitals and assign doctor</p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsOpdModalOpen(false)}
                   className="w-10 h-10 rounded-xl bg-white/80 hover:bg-white flex items-center justify-center text-neutral-400 hover:text-neutral-600"
                 >
@@ -2740,6 +2750,7 @@ const ReceptionistDashboard = () => {
                       />
                       <div className="grid grid-cols-2 gap-3">
                         <button
+                          type="button"
                           onClick={() => handleProcessPayment('Cash')}
                           disabled={paymentProcessing}
                           className={`flex items-center justify-center gap-2 p-3 border rounded-lg transition-colors group ${paymentProcessing ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-50 hover:border-gray-300'}`}
@@ -2749,6 +2760,7 @@ const ReceptionistDashboard = () => {
                           </span>
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleProcessPayment('Online')}
                           disabled={paymentProcessing}
                           className={`flex items-center justify-center gap-2 p-3 border rounded-lg transition-colors group ${paymentProcessing ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-50 hover:border-gray-300'}`}
@@ -2827,6 +2839,7 @@ const ReceptionistDashboard = () => {
                         </span>
                       </div>
                       <button
+                        type="button"
                         onClick={() => handlePrintReceipt(paymentSuccessModal.billId)}
                         className="w-full flex items-center justify-center gap-2 p-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors mb-2"
                       >

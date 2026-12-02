@@ -72,12 +72,14 @@ const IoChartForm = ({ admissionId, onClose }) => {
         </p>
         <div className="flex items-center justify-end gap-3">
           <button
+            type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-lg font-semibold text-gray-600 hover:bg-gray-100"
           >
             Close
           </button>
           <button
+            type="button"
             onClick={print}
             disabled={loading}
             className={`px-4 py-2 rounded-lg font-semibold text-white ${loading ? 'bg-gray-400' : 'bg-indigo-600 hover:bg-indigo-700'}`}

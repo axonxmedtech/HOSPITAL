@@ -99,7 +99,7 @@ class AppointmentPatientPersistenceTest {
                 .stream().findFirst().orElseThrow();
         assertThat(stored.getCustomId())
                 .as("read back from the database, not from the instance the service returned")
-                .isEqualTo("PAT" + stored.getId());
+                .matches("PAT[1-9]\\d*");
         assertThat(stored.getHospitalId()).isEqualTo(MINE);
         // Booked without the patient present: privacy consent starts as pending (DPDP Phase 2).
         org.mockito.Mockito.verify(patientConsentService)

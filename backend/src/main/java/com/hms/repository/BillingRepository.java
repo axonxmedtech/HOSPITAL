@@ -125,7 +125,6 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
 
     java.util.Optional<Billing> findByAppointmentId(Long appointmentId);
 
-    java.util.Optional<Billing> findByOpdId(Long opdId);
 
     /** Every bill raised against one OPD visit, tenant-scoped (e.g. the visit that led to an admission). */
     java.util.List<Billing> findByOpdIdAndHospitalId(Long opdId, Long hospitalId);
@@ -135,7 +134,11 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
 
     java.util.Optional<Billing> findFirstByAppointmentIdOrderByIdDesc(Long appointmentId);
 
-    java.util.Optional<Billing> findFirstByOpdIdOrderByIdDesc(Long opdId);
+    /**
+     * The OPD visit's own bill. An admission raised from the visit also carries its {@code opd_id},
+     * so "the bill with this opd_id" is ambiguous; the visit's bill is the one with no admission.
+     */
+    java.util.Optional<Billing> findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(Long opdId);
 
     java.util.List<Billing> findByHospitalIdAndCreatedAtAfter(Long hospitalId, java.time.LocalDateTime createdAt);
 }

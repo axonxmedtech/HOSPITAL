@@ -36,6 +36,10 @@ import java.util.Optional;
  */
 @Service
 public class DoctorService {
+    // Per-facility record numbers (PAT1, OPD-1, DOC1 …): see TenantNumberService.
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hms.service.hospital.TenantNumberService tenantNumbers;
+
 
     // Setter-injected so every existing construction of this service keeps working; absent in
     // plain unit tests, where no plan limit applies.
@@ -112,11 +116,8 @@ public class DoctorService {
         requireRoom(hospitalId, com.hms.entitlement.PlanLimit.DOCTORS, 1);
         requireRoom(hospitalId, com.hms.entitlement.PlanLimit.STAFF_LOGINS, 1);
 
-        // Save doctor record
-        doctor = doctorRepository.save(doctor);
-
-        // Set sequential customId using the auto-increment id: DOC1, DOC2, DOC3...
-        doctor.setCustomId("DOC" + doctor.getId());
+        // DOC1, DOC2 … counted within this facility.
+        doctor.setCustomId(tenantNumbers.next(hospitalId, com.hms.service.hospital.TenantNumberService.Kind.DOCTOR));
         doctor = doctorRepository.save(doctor);
 
         // Create user account for doctor login
@@ -639,7 +640,7 @@ public class DoctorService {
                     .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
 
             if (!appointment.getHospitalId().equals(hospitalId)) {
-                throw new UnauthorizedException("Appointment does not belong to this hospital");
+                throw new com.hms.exception.ResourceNotFoundException("Appointment not found");
             }
         }
 
@@ -709,6 +710,8 @@ public class DoctorService {
         } else if (appointment != null) {
             opd = new com.hms.entity.Opd();
             opd.setPatient(patient);
+            opd.setHospitalId(patient.getHospitalId());
+            opd.setCaseId(tenantNumbers.next(patient.getHospitalId(), com.hms.service.hospital.TenantNumberService.Kind.OPD));
             opd.setDoctor(doctorRepository.findById(resolvedDoctorId).orElse(null));
             opd.setProblem(request.getSymptoms() != null && !request.getSymptoms().isEmpty() ? request.getSymptoms() : appointment.getNotes());
             opd.setStatus(com.hms.entity.Opd.Status.COMPLETED);
@@ -716,19 +719,17 @@ public class DoctorService {
                 opd.setIpdAdmitRecommended(request.getIpdAdmitRecommended());
             }
             opd = opdRepository.save(opd);
-            opd.setCaseId("OPD-" + opd.getId());
-            opd = opdRepository.save(opd);
         } else {
             opd = new com.hms.entity.Opd();
             opd.setPatient(patient);
+            opd.setHospitalId(patient.getHospitalId());
+            opd.setCaseId(tenantNumbers.next(patient.getHospitalId(), com.hms.service.hospital.TenantNumberService.Kind.OPD));
             opd.setDoctor(doctorRepository.findById(resolvedDoctorId).orElse(null));
             opd.setProblem(request.getSymptoms() != null && !request.getSymptoms().isEmpty() ? request.getSymptoms() : "Direct Patient Consultation");
             opd.setStatus(com.hms.entity.Opd.Status.COMPLETED);
             if (request.getIpdAdmitRecommended() != null) {
                 opd.setIpdAdmitRecommended(request.getIpdAdmitRecommended());
             }
-            opd = opdRepository.save(opd);
-            opd.setCaseId("OPD-" + opd.getId());
             opd = opdRepository.save(opd);
         }
 
@@ -904,7 +905,7 @@ public class DoctorService {
                 bill = billingRepository.findFirstByAppointmentIdOrderByIdDesc(appointment.getId()).orElse(null);
             }
             if (bill == null && opdIdToUse != null) {
-                bill = billingRepository.findFirstByOpdIdOrderByIdDesc(opdIdToUse).orElse(null);
+                bill = billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdIdToUse).orElse(null);
             }
             if (bill == null) {
                 // Always use OPD bill flow: create itemized bill (case paper + consultation)

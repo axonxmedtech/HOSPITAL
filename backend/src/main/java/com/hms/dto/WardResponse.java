@@ -13,4 +13,6 @@ public class WardResponse {
     private Integer floorNumber;
     private Long inchargeNurseId;
     private Boolean staffed;
+    /** A ward converted into an operation theatre: not an inpatient ward, needs no nurse in-charge. */
+    private Boolean theatre;
 }

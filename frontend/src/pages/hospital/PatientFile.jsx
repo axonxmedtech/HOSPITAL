@@ -10,6 +10,8 @@ import authService from '../../services/authService';
 import patientDocumentService from '../../services/patientDocumentService';
 import { extractApiError } from '../../utils/apiError';
 import { formatDay, formatDays, formatWhen } from '../../utils/date';
+import { labelFor, shortBedCode } from '../../utils/labels';
+import { describeBalance, formatMoney } from '../../utils/money';
 import { documentTypeLabel } from '../../utils/patientDocuments';
 import { printBlob, printPdf } from '../../utils/printPdf';
 
@@ -20,10 +22,8 @@ import { printBlob, printPdf } from '../../utils/printPdf';
  * nurses only patients in their care, bills follow the Billing Handler setting).
  */
 
-const money = (v) =>
-  v == null
-    ? '—'
-    : `₹${Number(v).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+const money = (v) => formatMoney(v);
+const balanceText = (v) => (v == null ? '—' : describeBalance(v).text);
 
 const ageOf = (dob) => {
   if (!dob) return null;
@@ -39,11 +39,7 @@ const ageOf = (dob) => {
   return a;
 };
 
-const titleCase = (s) =>
-  String(s || '')
-    .toLowerCase()
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+const titleCase = (s) => labelFor(s);
 
 function Badge({ children, tone = 'gray' }) {
   const tones = {
@@ -265,7 +261,9 @@ export default function PatientFile() {
               ['IPD stays', c.ipdStays],
               ['ICU stays', c.icuStays],
               ['Surgeries', c.surgeries],
-              ...(access.billing ? [['Balance due', money(totals.balance)]] : []),
+              ...(access.billing
+                ? [[describeBalance(totals.balance).label, balanceText(totals.balance)]]
+                : []),
             ].map(([k, v]) => (
               <div key={k} className="rounded-xl bg-gray-50 border border-gray-100 px-3 py-2">
                 <dt className="text-xs text-gray-500">{k}</dt>
@@ -331,9 +329,7 @@ export default function PatientFile() {
                   <td className="px-4 py-2">{o.visitType === 'FOLLOWUP' ? 'Follow-up' : 'New'}</td>
                   {access.clinical && <td className="px-4 py-2 max-w-xs">{o.problem || '—'}</td>}
                   <td className="px-4 py-2">
-                    <Badge tone={statusTone(o.status)}>
-                      {titleCase(o.status === 'IN_IPD' ? 'Moved to IPD' : o.status)}
-                    </Badge>
+                    <Badge tone={statusTone(o.status)}>{labelFor(o.status)}</Badge>
                   </td>
                   <td className="px-4 py-2 text-right">
                     {o.status !== 'CANCELLED' && (
@@ -376,7 +372,11 @@ export default function PatientFile() {
                   <td className="px-4 py-2 whitespace-nowrap">{formatDays(a.days)}</td>
                   <td className="px-4 py-2">
                     {a.wardName || '—'}
-                    {a.bedCode && <div className="text-xs text-gray-500">Bed {a.bedCode}</div>}
+                    {a.bedCode && (
+                      <div className="text-xs text-gray-500">
+                        Bed {shortBedCode(a.bedCode, a.wardName)}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-2">{a.doctorName || '—'}</td>
                   <td className="px-4 py-2">
@@ -465,7 +465,7 @@ export default function PatientFile() {
                   <td className="px-4 py-2">{b.category}</td>
                   <td className="px-4 py-2">{money(b.totalAmount)}</td>
                   <td className="px-4 py-2">{money(b.paidAmount)}</td>
-                  <td className="px-4 py-2">{money(b.balance)}</td>
+                  <td className="px-4 py-2">{balanceText(b.balance)}</td>
                   <td className="px-4 py-2">
                     <Badge tone={statusTone(b.status)}>{titleCase(b.status)}</Badge>
                   </td>
@@ -482,7 +482,7 @@ export default function PatientFile() {
                 </td>
                 <td className="px-4 py-2">{money(totals.totalAmount)}</td>
                 <td className="px-4 py-2">{money(totals.paidAmount)}</td>
-                <td className="px-4 py-2">{money(totals.balance)}</td>
+                <td className="px-4 py-2">{balanceText(totals.balance)}</td>
                 <td colSpan={2} />
               </tr>
             </Table>

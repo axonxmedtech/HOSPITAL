@@ -180,6 +180,7 @@ const PharmacyDashboard = () => {
                 </span>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   sessionStorage.removeItem('selectedBranchId');
                   sessionStorage.removeItem('selectedBranchName');

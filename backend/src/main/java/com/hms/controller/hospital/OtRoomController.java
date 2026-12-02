@@ -50,7 +50,9 @@ public class OtRoomController {
                 : Integer.valueOf(String.valueOf(body.get(TURNOVER_MINUTES)));
         Long sourceWardId = body.get("sourceWardId") == null ? null
                 : Long.valueOf(String.valueOf(body.get("sourceWardId")));
-        return ResponseEntity.ok(service.create(name, turnover, sourceWardId));
+        com.hms.entity.OtRoom room = service.create(name, turnover, sourceWardId);
+        if (body.get(CHARGE_PER_HOUR) != null) room = service.setChargePerHour(room.getPublicId(), money(body.get(CHARGE_PER_HOUR)));
+        return ResponseEntity.ok(room);
     }
 
     @PutMapping("/{publicId}")
@@ -60,7 +62,21 @@ public class OtRoomController {
         Integer turnover = body.get(TURNOVER_MINUTES) == null ? null
                 : Integer.valueOf(String.valueOf(body.get(TURNOVER_MINUTES)));
         String status = (String) body.get("status");
-        return ResponseEntity.ok(service.update(publicId, name, turnover, status));
+        com.hms.entity.OtRoom room = service.update(publicId, name, turnover, status);
+        // Sent only when the rate is being changed; null / "" clears it.
+        if (body.containsKey(CHARGE_PER_HOUR)) room = service.setChargePerHour(publicId, money(body.get(CHARGE_PER_HOUR)));
+        return ResponseEntity.ok(room);
+    }
+
+    private static final String CHARGE_PER_HOUR = "chargePerHour";
+
+    private static java.math.BigDecimal money(Object v) {
+        if (v == null || String.valueOf(v).isBlank()) return null;
+        try {
+            return new java.math.BigDecimal(String.valueOf(v).trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Enter the theatre charge as a number");
+        }
     }
 
     /** Soft delete: historic surgeries still reference the theatre they ran in. */
