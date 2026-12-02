@@ -303,6 +303,11 @@ public final class TenantTables {
         retain("patient_access_logs", Ownership.DIRECT);
         // Legal acceptances: evidence of who agreed to which contract version (append-only).
         retain("legal_acceptances", Ownership.DIRECT);
+        // Patient privacy (DPDP): the notice each patient was shown, their consent history (evidence,
+        // append-only) and the facility's grievance officer.
+        retain("patient_privacy_notices", Ownership.DIRECT);
+        retain("patient_consents", Ownership.DIRECT);
+        retain("hospital_privacy_settings", Ownership.DIRECT);
         retain("bed_status_audits", Ownership.DIRECT);
         retain("support_tickets", Ownership.DIRECT);
 

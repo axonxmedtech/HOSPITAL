@@ -154,7 +154,7 @@ class CrossRoleGoldenJourneyTest {
         String patientPhone = phone();
         ResponseEntity<String> created = post("/hospital/patients", receptionToken,
                 "{\"name\":\"Journey Patient\",\"phone\":\"" + patientPhone + "\",\"gender\":\"MALE\""
-                        + ",\"dateOfBirth\":\"1980-01-01\",\"address\":\"Demo\"}");
+                        + ",\"dateOfBirth\":\"1980-01-01\",\"address\":\"Demo\",\"privacyConsent\":{\"status\":\"GIVEN\",\"givenBy\":\"PATIENT\",\"language\":\"EN\"}}");
         ok(created, "reception creates a patient");
 
         var patient = patients.findAll().stream()

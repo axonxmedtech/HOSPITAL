@@ -61,9 +61,22 @@ import otService from '../../services/otService';
 import OtInchargeDashboard from './OtInchargeDashboard';
 
 const FULL = [
-  'OT_VIEW', 'OT_CREATE', 'OT_APPROVE', 'OT_SCHEDULE', 'OT_RESCHEDULE', 'OT_CANCEL',
-  'OT_ASSIGN_ROOM', 'OT_ASSIGN_TEAM', 'OT_PRE_OP', 'OT_ANAESTHESIA_CLEARANCE',
-  'OT_TIME_OUT', 'OT_START', 'OT_COMPLETE', 'OT_RECOVERY', 'OT_TRANSFER', 'OT_CLOSE',
+  'OT_VIEW',
+  'OT_CREATE',
+  'OT_APPROVE',
+  'OT_SCHEDULE',
+  'OT_RESCHEDULE',
+  'OT_CANCEL',
+  'OT_ASSIGN_ROOM',
+  'OT_ASSIGN_TEAM',
+  'OT_PRE_OP',
+  'OT_ANAESTHESIA_CLEARANCE',
+  'OT_TIME_OUT',
+  'OT_START',
+  'OT_COMPLETE',
+  'OT_RECOVERY',
+  'OT_TRANSFER',
+  'OT_CLOSE',
 ];
 
 const surgeryAt = (status) => ({

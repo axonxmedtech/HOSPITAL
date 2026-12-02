@@ -30,6 +30,7 @@ import OpdPaymentFields, {
 import PageHeader from '../../components/PageHeader';
 import PatientDetailsModal from '../../components/PatientDetailsModal';
 import PatientFormFields, {
+  consentErrors,
   patientFormRules,
   stripPatientPayload,
 } from '../../components/PatientFormFields';
@@ -37,6 +38,7 @@ import PatientModal from '../../components/PatientModal';
 import PatientSearchPicker from '../../components/PatientSearchPicker';
 import PrescriptionModal from '../../components/PrescriptionModal';
 import PrescriptionViewModal from '../../components/PrescriptionViewModal';
+import ConsentReminder from '../../components/privacy/ConsentReminder';
 import ProfileModal from '../../components/ProfileModal';
 import IpdHistoryView from '../../components/records/IpdHistoryView';
 import { patientFilePath } from '../../components/records/patientFile';
@@ -1076,7 +1078,10 @@ const ReceptionistDashboard = () => {
     // Every check runs before any request, so a bad vitals value can never leave a
     // patient created with no OPD behind it.
     if (isNewOpdPatient && !existingPatientId) {
-      const patientErrors = validateForm(newPatientForm, patientFormRules);
+      const patientErrors = {
+        ...validateForm(newPatientForm, patientFormRules),
+        ...consentErrors(newPatientForm),
+      };
       setNewPatientErrors(patientErrors);
       if (Object.keys(patientErrors).length > 0) {
         toastError('Please correct the highlighted patient details');
@@ -2333,6 +2338,7 @@ const ReceptionistDashboard = () => {
                   <PatientFormFields
                     values={newPatientForm}
                     errors={newPatientErrors}
+                    withConsent
                     onChange={handleNewPatientChange}
                   />
                 </div>
@@ -2357,6 +2363,11 @@ const ReceptionistDashboard = () => {
                         }));
                       }}
                     />
+                    {opdForm.patientId && (
+                      <div className="mt-2">
+                        <ConsentReminder patientId={opdForm.patientId} />
+                      </div>
+                    )}
                   </div>
                 )}
                 <div>

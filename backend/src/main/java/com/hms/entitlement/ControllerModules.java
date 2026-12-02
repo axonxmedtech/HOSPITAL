@@ -47,7 +47,10 @@ public final class ControllerModules {
                 "PatientImportController",
                 // Legal documents every staff login accepts (Terms, DPA, Privacy Policy): no plan
                 // grants or withholds them.
-                "LegalAcceptanceController");
+                "LegalAcceptanceController",
+                // Patient privacy notice and consent: every facility that registers patients owes
+                // them a notice, whatever its plan.
+                "PatientPrivacyController");
 
         put(EntitlementRegistry.OPD, "OpdController", "VitalSettingsController",
                 // Follow-ups are the tail of an OPD consultation, so they follow OPD.

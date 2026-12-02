@@ -46,6 +46,7 @@ import OpdPaymentFields, {
 import PageHeader from '../../components/PageHeader';
 import PatientDetailsModal from '../../components/PatientDetailsModal';
 import PatientFormFields, {
+  consentErrors,
   patientFormRules,
   stripPatientPayload,
 } from '../../components/PatientFormFields';
@@ -53,6 +54,7 @@ import PatientModal from '../../components/PatientModal';
 import PatientSearchPicker from '../../components/PatientSearchPicker';
 import PlanUsage from '../../components/plan/PlanUsage';
 import PrescriptionPresetsManager from '../../components/PrescriptionPresetsManager';
+import ConsentReminder from '../../components/privacy/ConsentReminder';
 import ProfileModal from '../../components/ProfileModal';
 import IpdHistoryView from '../../components/records/IpdHistoryView';
 import { patientFilePath } from '../../components/records/patientFile';
@@ -115,6 +117,7 @@ import OtAnalyticsCard from './OtAnalyticsCard';
 import OtPermissionsCard from './OtPermissionsCard';
 import OtPoliciesCard from './OtPoliciesCard';
 import OtRoomsCard from './OtRoomsCard';
+import PatientPrivacyCard from './PatientPrivacyCard';
 import BillingHistoryView from './pharmacy/BillingHistoryView';
 import SuppliersView from './pharmacy/SuppliersView';
 import PharmacyInvoiceDetailsCard from './PharmacyInvoiceDetailsCard';
@@ -442,7 +445,10 @@ const HospitalAdminDashboard = () => {
     // Every check runs before any request, so a bad vitals value can never leave a
     // patient created with no OPD behind it.
     if (isAdminNewOpdPatient && !existingPatientId) {
-      const patientErrors = validateForm(adminNewPatientForm, patientFormRules);
+      const patientErrors = {
+        ...validateForm(adminNewPatientForm, patientFormRules),
+        ...consentErrors(adminNewPatientForm),
+      };
       setAdminNewPatientErrors(patientErrors);
       if (Object.keys(patientErrors).length > 0) {
         toastError('Please correct the highlighted patient details');
@@ -4058,6 +4064,12 @@ const HospitalAdminDashboard = () => {
                             ]
                           : []),
                         {
+                          view: 'patient-privacy',
+                          title: 'Patient Privacy',
+                          desc: 'Grievance officer and the privacy notice shown to patients at registration (English, Hindi, Marathi).',
+                          iconClass: 'bg-emerald-50 text-emerald-700',
+                        },
+                        {
                           view: 'legal',
                           title: 'Legal & Agreements',
                           desc: 'The Terms, Data Processing Agreement and Privacy Policy your facility and staff accepted.',
@@ -4609,6 +4621,11 @@ const HospitalAdminDashboard = () => {
                   {!isPharmacyTenant && settingsView === 'alerts' && (
                     <div className="max-w-4xl mx-auto my-4">
                       <AlertThresholdsCard refreshKey={icuRefreshKey} />
+                    </div>
+                  )}
+                  {!isPharmacyTenant && settingsView === 'patient-privacy' && (
+                    <div className="max-w-4xl mx-auto my-4">
+                      <PatientPrivacyCard />
                     </div>
                   )}
                   {(isPharmacyTenant || settingsView === 'legal') && (
@@ -6296,6 +6313,7 @@ const HospitalAdminDashboard = () => {
                   <PatientFormFields
                     values={adminNewPatientForm}
                     errors={adminNewPatientErrors}
+                    withConsent
                     onChange={handleAdminNewPatientChange}
                   />
                 </div>
@@ -6321,6 +6339,11 @@ const HospitalAdminDashboard = () => {
                         }));
                       }}
                     />
+                    {adminOpdForm.patientId && (
+                      <div className="mt-2">
+                        <ConsentReminder patientId={adminOpdForm.patientId} />
+                      </div>
+                    )}
                   </div>
                 )}
                 {/* Doctor Select */}

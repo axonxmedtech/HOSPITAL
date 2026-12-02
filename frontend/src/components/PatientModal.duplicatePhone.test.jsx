@@ -45,6 +45,8 @@ const fillAndSubmit = async (user) => {
   await user.selectOptions(screen.getByLabelText('Month'), '09');
   await user.selectOptions(screen.getByLabelText('Year'), '2017');
   await user.selectOptions(screen.getByLabelText(/Gender/i), 'MALE');
+  // Privacy consent (DPDP): every new patient needs a choice.
+  await user.click(screen.getByRole('radio', { name: /Emergency – take consent later/ }));
   await user.click(screen.getByRole('button', { name: /Add Patient|Save|Create/i }));
 };
 

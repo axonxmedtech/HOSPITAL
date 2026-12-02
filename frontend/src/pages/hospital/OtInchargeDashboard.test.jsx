@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn(), useLocation: () => ({ pathname: '/hospital/ot-incharge' }) }));
+vi.mock('react-router-dom', () => ({
+  useNavigate: () => vi.fn(),
+  useLocation: () => ({ pathname: '/hospital/ot-incharge' }),
+}));
 
 vi.mock('../../services/otService', () => ({
   default: {
@@ -78,10 +81,25 @@ describe('OtInchargeDashboard', () => {
   };
 
   const FULL = [
-    'OT_VIEW', 'OT_CREATE', 'OT_APPROVE', 'OT_SCHEDULE', 'OT_RESCHEDULE', 'OT_CANCEL',
-    'OT_ASSIGN_ROOM', 'OT_ASSIGN_TEAM', 'OT_PRE_OP', 'OT_ANAESTHESIA_CLEARANCE',
-    'OT_EMERGENCY_OVERRIDE', 'OT_TIME_OUT', 'OT_START', 'OT_COMPLETE', 'OT_RECOVERY',
-    'OT_TRANSFER', 'OT_CLOSE', 'OT_FORM_VIEW', 'OT_FORM_EDIT',
+    'OT_VIEW',
+    'OT_CREATE',
+    'OT_APPROVE',
+    'OT_SCHEDULE',
+    'OT_RESCHEDULE',
+    'OT_CANCEL',
+    'OT_ASSIGN_ROOM',
+    'OT_ASSIGN_TEAM',
+    'OT_PRE_OP',
+    'OT_ANAESTHESIA_CLEARANCE',
+    'OT_EMERGENCY_OVERRIDE',
+    'OT_TIME_OUT',
+    'OT_START',
+    'OT_COMPLETE',
+    'OT_RECOVERY',
+    'OT_TRANSFER',
+    'OT_CLOSE',
+    'OT_FORM_VIEW',
+    'OT_FORM_EDIT',
   ];
 
   it('shows the theatre board and its actions to a full OT incharge', async () => {
@@ -128,7 +146,9 @@ describe('OtInchargeDashboard', () => {
 
   /** A theatre showing an empty board because the read failed is a dangerous claim. */
   it('reports a failed board load instead of drawing an empty theatre', async () => {
-    otService.getBoard.mockRejectedValue({ response: { data: { error: 'OT service unavailable' } } });
+    otService.getBoard.mockRejectedValue({
+      response: { data: { error: 'OT service unavailable' } },
+    });
     await renderWith(FULL);
 
     const alert = await screen.findByRole('alert');

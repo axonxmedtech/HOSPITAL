@@ -6,7 +6,11 @@ import { extractPhoneConflicts } from '../utils/duplicatePhone';
 import { validateForm } from '../utils/validation';
 import Button from './Button';
 import DuplicatePhoneConflictModal from './DuplicatePhoneConflictModal';
-import PatientFormFields, { patientFormRules, stripPatientPayload } from './PatientFormFields';
+import PatientFormFields, {
+  consentErrors,
+  patientFormRules,
+  stripPatientPayload,
+} from './PatientFormFields';
 
 const PatientModal = ({ isOpen, onClose, onSuccess, initialData, prefill }) => {
   const [formData, setFormData] = useState({});
@@ -49,7 +53,11 @@ const PatientModal = ({ isOpen, onClose, onSuccess, initialData, prefill }) => {
     setErrors({});
     setIsSubmitting(true);
 
-    const validationErrors = validateForm(formData, patientFormRules);
+    const validationErrors = {
+      ...validateForm(formData, patientFormRules),
+      // A new patient also needs the privacy-consent choice (DPDP); editing has no consent step.
+      ...(initialData ? {} : consentErrors(formData)),
+    };
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       setIsSubmitting(false);
@@ -155,7 +163,12 @@ const PatientModal = ({ isOpen, onClose, onSuccess, initialData, prefill }) => {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[76vh] overflow-auto">
-          <PatientFormFields values={formData} errors={errors} onChange={handleChange} />
+          <PatientFormFields
+            values={formData}
+            errors={errors}
+            onChange={handleChange}
+            withConsent={!initialData}
+          />
 
           {/* Action Buttons */}
           <div className="flex gap-4 pt-4">

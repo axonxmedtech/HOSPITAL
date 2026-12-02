@@ -36,6 +36,9 @@ class FrontDeskGuardWiringTest {
     private PatientController patientController(PatientService service) {
         PatientController c = new PatientController();
         ReflectionTestUtils.setField(c, "patientService", service);
+        // Registration also records privacy consent (DPDP); not what this test is about.
+        ReflectionTestUtils.setField(c, "patientConsentService",
+                org.mockito.Mockito.mock(com.hms.service.hospital.privacy.PatientConsentService.class));
         ReflectionTestUtils.setField(c, "frontDeskAccessGuard", guard);
         return c;
     }

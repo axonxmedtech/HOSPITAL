@@ -56,6 +56,7 @@ class AppointmentPatientPersistenceTest {
     @MockBean BusinessClock businessClock;
     @MockBean com.hms.service.PdfService pdfService;
     @MockBean org.springframework.cache.CacheManager cacheManager;
+    @MockBean com.hms.service.hospital.privacy.PatientConsentService patientConsentService;
 
     private Long doctorId;
 
@@ -100,6 +101,9 @@ class AppointmentPatientPersistenceTest {
                 .as("read back from the database, not from the instance the service returned")
                 .isEqualTo("PAT" + stored.getId());
         assertThat(stored.getHospitalId()).isEqualTo(MINE);
+        // Booked without the patient present: privacy consent starts as pending (DPDP Phase 2).
+        org.mockito.Mockito.verify(patientConsentService)
+                .recordPendingForBooking(org.mockito.ArgumentMatchers.argThat(p -> p.getId().equals(stored.getId())));
     }
 
     /**

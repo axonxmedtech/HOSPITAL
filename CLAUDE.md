@@ -216,6 +216,23 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
 - **Public:** `GET /api/public/legal[/{type}]` (permitAll), shown at `/legal/:slug`; the login page links to it.
 - **Drafts for counsel:** `docs/legal/`. Design: `docs/superpowers/specs/2026-12-02-legal-acceptance-design.md`.
 
+### Patient privacy notice & consent (DPDP Phase 2) — hospital + clinic, not module-gated
+
+- **Notice:** each facility has a versioned patient privacy notice in English, Hindi and Marathi.
+  - Stored in `patient_privacy_notices` and managed by `service/hospital/privacy/PatientNoticeService`.
+  - On first use, version 1 is published automatically from `PatientNoticeTemplate`, filled with the facility's name, address and grievance officer (`hospital_privacy_settings`).
+  - The admin edits a draft and publishes it in Settings → Patient Privacy. Published text is frozen (`content_hash`).
+- **Consent:** `patient_consents` is append-only. The latest row is the patient's state: `GIVEN`, `PENDING` or `WITHDRAWN`. No row means `NOT_RECORDED` (old or imported patients).
+  - `POST /hospital/patients` requires `privacyConsent`. `PatientController` validates it **before** creating the patient, then `PatientConsentService.recordAtRegistration`.
+  - Under 18 ⇒ a guardian must give consent, with name and relationship.
+  - `PENDING` ("Emergency – take consent later") never blocks care.
+  - Appointment booking records `PENDING` (`APPOINTMENT`).
+- **Afterwards:**
+  - `components/privacy/ConsentReminder` nudges at the next OPD visit or admission (non-blocking).
+  - Patient File → "Privacy consent" tab (`PrivacyConsentPanel`): record, withdraw (with a reason), history, and print the notice plus a consent slip PDF (`PrivacyConsentPdfService`, Devanagari font).
+  - API: `/hospital/privacy/**` and `/hospital/patients/{id}/privacy-consent[/withdraw|/pdf]`, for admin, reception and doctor. Accepts the public id or the numeric id, always scoped to the caller's hospital.
+- Design: `docs/superpowers/specs/2026-12-02-patient-privacy-consent-design.md`. The Hindi and Marathi template text needs native-speaker and counsel review.
+
 ### Design docs
 
 Specs and phase plans live under `docs/superpowers/specs/` and `docs/superpowers/plans/` (dated markdown). Consult the latest `nursing-mgmt-phase*` docs before extending the nurse module.

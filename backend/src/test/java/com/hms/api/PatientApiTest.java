@@ -96,7 +96,7 @@ class PatientApiTest {
     }
 
     private static final String DOCTOR_PATIENT =
-            "{\"name\":\"Front Desk Doc\",\"dateOfBirth\":\"1990-01-01\",\"gender\":\"FEMALE\",\"phone\":\"9900112244\"}";
+            "{\"name\":\"Front Desk Doc\",\"dateOfBirth\":\"1990-01-01\",\"gender\":\"FEMALE\",\"phone\":\"9900112244\",\"privacyConsent\":{\"status\":\"GIVEN\",\"givenBy\":\"PATIENT\",\"language\":\"EN\"}}";
 
     /**
      * A doctor may register a walk-in in every reception mode, so their OPD visit can be opened.
@@ -136,7 +136,7 @@ class PatientApiTest {
 
     @Test
     void registerPatient_validPayload_succeeds() {
-        String body = "{\"name\":\"Ramesh Kumar\",\"dateOfBirth\":\"1980-06-15\",\"gender\":\"MALE\",\"phone\":\"9900112233\",\"address\":\"MG Road\"}";
+        String body = "{\"name\":\"Ramesh Kumar\",\"dateOfBirth\":\"1980-06-15\",\"gender\":\"MALE\",\"phone\":\"9900112233\",\"address\":\"MG Road\",\"privacyConsent\":{\"status\":\"GIVEN\",\"givenBy\":\"PATIENT\",\"language\":\"EN\"}}";
         ResponseEntity<String> res = rest.exchange("/hospital/patients", HttpMethod.POST,
                 new HttpEntity<>(body, auth()), String.class);
 
@@ -144,6 +144,49 @@ class PatientApiTest {
         assertThat(res.getBody()).contains("Ramesh Kumar").contains("publicId");
         // The BCrypt/secret fields must never be echoed back.
         assertThat(res.getBody()).doesNotContain("password");
+    }
+
+    @Autowired com.hms.repository.PatientConsentRepository patientConsentRepository;
+    @Autowired com.hms.repository.PatientPrivacyNoticeRepository patientPrivacyNoticeRepository;
+
+    /** DPDP Phase 2: registering a patient records the privacy-consent choice, or refuses without one. */
+    @Test
+    void registerPatient_recordsPrivacyConsent_andRefusesWithoutAChoice() {
+        String noChoice = "{\"name\":\"No Choice\",\"dateOfBirth\":\"1985-01-01\",\"gender\":\"MALE\",\"phone\":\"9900112255\"}";
+        ResponseEntity<String> refused = rest.exchange("/hospital/patients", HttpMethod.POST,
+                new HttpEntity<>(noChoice, auth()), String.class);
+        assertThat(refused.getStatusCode().value()).isEqualTo(400);
+        assertThat(refused.getBody()).contains("privacy consent");
+
+        String childAlone = "{\"name\":\"Child\",\"dateOfBirth\":\"" + java.time.LocalDate.now().minusYears(8)
+                + "\",\"gender\":\"FEMALE\",\"phone\":\"9900112266\","
+                + "\"privacyConsent\":{\"status\":\"GIVEN\",\"givenBy\":\"PATIENT\"}}";
+        assertThat(rest.exchange("/hospital/patients", HttpMethod.POST, new HttpEntity<>(childAlone, auth()),
+                String.class).getStatusCode().value()).isEqualTo(400);
+
+        String guardian = "{\"name\":\"Child Two\",\"dateOfBirth\":\"" + java.time.LocalDate.now().minusYears(8)
+                + "\",\"gender\":\"FEMALE\",\"phone\":\"9900112277\","
+                + "\"privacyConsent\":{\"status\":\"GIVEN\",\"givenBy\":\"GUARDIAN\","
+                + "\"guardianName\":\"Asha Rao\",\"guardianRelation\":\"Mother\",\"language\":\"MR\"}}";
+        ResponseEntity<String> ok = rest.exchange("/hospital/patients", HttpMethod.POST,
+                new HttpEntity<>(guardian, auth()), String.class);
+        assertThat(ok.getStatusCode().is2xxSuccessful()).isTrue();
+
+        var notice = patientPrivacyNoticeRepository.findFirstByHospitalIdAndStatus(hospital.getId(), "PUBLISHED");
+        assertThat(notice).as("the standard notice is published on first use").isPresent();
+        assertThat(notice.get().getContentMr()).contains("API Test Hospital");
+        var rows = patientConsentRepository.findAll().stream()
+                .filter(c -> c.getHospitalId().equals(hospital.getId())).toList();
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).getStatus()).isEqualTo("GIVEN");
+        assertThat(rows.get(0).getGuardianName()).isEqualTo("Asha Rao");
+        assertThat(rows.get(0).getLanguage()).isEqualTo("MR");
+        assertThat(rows.get(0).getNoticeVersion()).isEqualTo(1);
+
+        String emergency = "{\"name\":\"Emergency Case\",\"dateOfBirth\":\"1970-01-01\",\"gender\":\"MALE\","
+                + "\"phone\":\"9900112288\",\"privacyConsent\":{\"status\":\"PENDING\"}}";
+        assertThat(rest.exchange("/hospital/patients", HttpMethod.POST, new HttpEntity<>(emergency, auth()),
+                String.class).getStatusCode().is2xxSuccessful()).isTrue();
     }
 
     @Test
@@ -160,7 +203,7 @@ class PatientApiTest {
         // register two, then list
         for (String n : new String[] {"Pat One", "Pat Two"}) {
             rest.exchange("/hospital/patients", HttpMethod.POST, new HttpEntity<>(
-                    "{\"name\":\"" + n + "\",\"dateOfBirth\":\"1990-01-01\",\"gender\":\"MALE\",\"phone\":\"9900000000\"}",
+                    "{\"name\":\"" + n + "\",\"dateOfBirth\":\"1990-01-01\",\"gender\":\"MALE\",\"phone\":\"9900000000\",\"privacyConsent\":{\"status\":\"GIVEN\",\"givenBy\":\"PATIENT\",\"language\":\"EN\"}}",
                     auth()), String.class);
         }
         ResponseEntity<String> res = rest.exchange("/hospital/patients?page=0&size=10", HttpMethod.GET,
