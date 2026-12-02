@@ -220,6 +220,8 @@ public final class TenantTables {
         // Request bookkeeping for clinical orders (which prescription / lab-order keys were already
         // applied), like opd_idempotency: no clinical content, meaningless once the facility is gone.
         purge(29, "request_idempotency", BY_HOSPITAL);
+        // Which compliance deadline alerts were already sent (once per stage): bookkeeping only.
+        purge(30, "deadline_alerts", BY_HOSPITAL);
 
         // An ICU episode and everything charted during it is clinical record. The stay itself carries
         // the admission and discharge times a later review depends on; the rest is what was

@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -95,7 +96,7 @@ public class IncidentService {
         i.setTitle(required(in.title(), 3, 200, "a short title"));
         i.setDescription(required(in.description(), 3, 4000, "what happened"));
         i.setSeverity(severity(in.severity()));
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
         LocalDateTime detected = in.detectedAt() == null ? now : in.detectedAt();
         if (detected.isAfter(now.plusMinutes(5))) throw new IllegalArgumentException("The detection time is in the future");
         i.setDetectedAt(detected);
@@ -180,7 +181,7 @@ public class IncidentService {
                     throw new IllegalArgumentException("Record the root cause and what was done before closing");
                 }
                 i.setClosedBy(email());
-                i.setClosedAt(LocalDateTime.now());
+                i.setClosedAt(LocalDateTime.now(ZoneId.systemDefault()));
             }
             changes.add("status " + i.getStatus() + " → " + to);
             i.setStatus(to);
@@ -199,8 +200,8 @@ public class IncidentService {
     @Transactional
     public Map<String, Object> recordReport(Long owner, Long id, String kind, LocalDateTime at, String reference) {
         SecurityIncident i = load(owner, id);
-        LocalDateTime when = at == null ? LocalDateTime.now() : at;
-        if (when.isAfter(LocalDateTime.now().plusMinutes(5))) throw new IllegalArgumentException("The report time is in the future");
+        LocalDateTime when = at == null ? LocalDateTime.now(ZoneId.systemDefault()) : at;
+        if (when.isAfter(LocalDateTime.now(ZoneId.systemDefault()).plusMinutes(5))) throw new IllegalArgumentException("The report time is in the future");
         if (when.isBefore(i.getDetectedAt())) throw new IllegalArgumentException("The report time is before the incident was detected");
         String ref = optional(reference, 1000);
         String k = kind == null ? "" : kind.trim().toUpperCase();
@@ -233,6 +234,26 @@ public class IncidentService {
         return view(i, true);
     }
 
+    /**
+     * For the Super Admin's banner: AxonX incidents with a legal clock running (PENDING) or missed
+     * (OVERDUE). Super Admins get no in-app notifications, so this is how a missed CERT-In or
+     * facility-notice deadline stays in front of them.
+     */
+    public Map<String, Object> platformAttention() {
+        int overdue = 0;
+        int pending = 0;
+        for (SecurityIncident i : incidents.activePlatformIncidents()) {
+            for (Map<String, Object> d : deadlines(i)) {
+                if ("OVERDUE".equals(d.get("state"))) overdue++;
+                else if ("PENDING".equals(d.get("state"))) pending++;
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("overdueDeadlines", overdue);
+        out.put("pendingDeadlines", pending);
+        return out;
+    }
+
     // ---------- platform → facility notices ----------
 
     /** Tells each listed facility about a platform incident (once per facility) and alerts its admins. */
@@ -251,7 +272,7 @@ public class IncidentService {
             n.setHospitalId(h.getId());
             n.setMessage(msg);
             n.setNotifiedBy(email());
-            n.setNotifiedAt(LocalDateTime.now());
+            n.setNotifiedAt(LocalDateTime.now(ZoneId.systemDefault()));
             notices.save(n);
             for (User admin : users.findByHospitalIdAndRoleAndIsActiveTrue(h.getId(), "HOSPITAL_ADMIN")) {
                 notificationService.create(admin.getId(), h.getId(), "SECURITY_INCIDENT",
@@ -296,7 +317,7 @@ public class IncidentService {
         IncidentFacilityNotice n = notices.findByIdAndHospitalId(noticeId, hospitalId)
                 .orElseThrow(() -> new ResourceNotFoundException("Notice not found"));
         if (n.getAcknowledgedAt() == null) {
-            n.setAcknowledgedAt(LocalDateTime.now());
+            n.setAcknowledgedAt(LocalDateTime.now(ZoneId.systemDefault()));
             n.setAcknowledgedBy(email());
             notices.save(n);
             incidents.findPlatformIncident(n.getIncidentId()).ifPresent(i ->
@@ -391,7 +412,7 @@ public class IncidentService {
         m.put("dueAt", due);
         m.put("doneAt", done);
         String state = done != null ? (done.isAfter(due) ? "LATE" : "ON_TIME")
-                : LocalDateTime.now().isAfter(due) ? "OVERDUE" : "PENDING";
+                : LocalDateTime.now(ZoneId.systemDefault()).isAfter(due) ? "OVERDUE" : "PENDING";
         m.put("state", state);
         return m;
     }
@@ -422,7 +443,7 @@ public class IncidentService {
         e.setEventType(type);
         e.setNote(note);
         e.setPerformedBy(email());
-        e.setPerformedAt(LocalDateTime.now());
+        e.setPerformedAt(LocalDateTime.now(ZoneId.systemDefault()));
         events.save(e);
     }
 

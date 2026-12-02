@@ -18,4 +18,6 @@ public interface IncidentFacilityNoticeRepository extends JpaRepository<Incident
     Page<IncidentFacilityNotice> findByHospitalIdOrderByIdDesc(Long hospitalId, Pageable pageable);
 
     long countByHospitalIdAndAcknowledgedAtIsNull(Long hospitalId);
+
+    List<IncidentFacilityNotice> findByAcknowledgedAtIsNullAndNotifiedAtBefore(java.time.LocalDateTime before);
 }

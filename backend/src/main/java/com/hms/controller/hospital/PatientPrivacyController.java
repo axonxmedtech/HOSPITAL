@@ -80,13 +80,15 @@ public class PatientPrivacyController {
         return ResponseEntity.ok(ApiResponse.ok("Published", noticeService.publish(id)));
     }
 
-    @GetMapping({"/hospital/privacy/settings", "/clinic/privacy/settings"})
-    @PreAuthorize(DESK)
+    // The grievance officer is also set by a standalone pharmacy (printed on its tax invoice),
+    // so these two -- and only these two -- are reachable from /pharmacy.
+    @GetMapping({"/hospital/privacy/settings", "/clinic/privacy/settings", "/pharmacy/privacy/settings"})
+    @PreAuthorize("hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'DOCTOR', 'PHARMACIST')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> settings() {
         return ResponseEntity.ok(ApiResponse.ok(noticeService.settings()));
     }
 
-    @PutMapping({"/hospital/privacy/settings", "/clinic/privacy/settings"})
+    @PutMapping({"/hospital/privacy/settings", "/clinic/privacy/settings", "/pharmacy/privacy/settings"})
     @PreAuthorize("hasRole('HOSPITAL_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> updateSettings(@RequestBody SettingsRequest req) {
         return ResponseEntity.ok(ApiResponse.ok("Saved",

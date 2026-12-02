@@ -15,6 +15,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.sql.ResultSetMetaData;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -35,7 +36,7 @@ import java.util.zip.ZipOutputStream;
  * table). A table the registry gives no predicate for is reached through its parent column
  * (patient, admission, import batch); anything still unreachable is listed in README.txt, never
  * silently dropped. Secret columns (passwords, tokens, keys) are left out. Uploaded document files
- * are listed in patient_documents.csv, not embedded.
+ * are included under documents/ (optional).
  *
  * <p>Table names come only from the static registry, never from the request. Runs in one
  * read-only REPEATABLE READ transaction, so the files are one consistent snapshot.
@@ -47,9 +48,12 @@ public class FacilityDataExportService {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate snapshot;
+    private final com.hms.service.storage.ClinicalDocumentStorage documentStorage;
 
-    public FacilityDataExportService(JdbcTemplate jdbc, PlatformTransactionManager txManager) {
+    public FacilityDataExportService(JdbcTemplate jdbc, PlatformTransactionManager txManager,
+                                     com.hms.service.storage.ClinicalDocumentStorage documentStorage) {
         this.jdbc = jdbc;
+        this.documentStorage = documentStorage;
         this.snapshot = new TransactionTemplate(txManager);
         this.snapshot.setReadOnly(true);
         this.snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
@@ -57,8 +61,14 @@ public class FacilityDataExportService {
 
     /** Writes the ZIP for this facility to {@code out}. Returns rows per table (for the audit). */
     public Map<String, Integer> export(Hospital hospital, String requestedBy, OutputStream out) {
+        return export(hospital, requestedBy, out, true);
+    }
+
+    /** As {@link #export(Hospital, String, OutputStream)}; {@code withFiles} adds the uploaded documents. */
+    public Map<String, Integer> export(Hospital hospital, String requestedBy, OutputStream out, boolean withFiles) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         List<String> skipped = new ArrayList<>();
+        List<String> missingFiles = new ArrayList<>();
         snapshot.executeWithoutResult(status -> {
             try (ZipOutputStream zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
                 Set<String> existing = existingTables();
@@ -81,9 +91,12 @@ public class FacilityDataExportService {
                     }
                     writeTable(zip, t.table(), where, binds, hospital.getId(), counts);
                 }
+                if (withFiles && existing.contains("patient_documents")) {
+                    counts.put("documents/ (files)", writeDocuments(zip, hospital.getId(), missingFiles));
+                }
                 zip.putNextEntry(new ZipEntry("README.txt"));
                 Writer w = new OutputStreamWriter(zip, StandardCharsets.UTF_8);
-                w.write(readme(hospital, requestedBy, counts, skipped));
+                w.write(readme(hospital, requestedBy, counts, skipped, missingFiles, withFiles));
                 w.flush();
                 zip.closeEntry();
                 zip.finish();
@@ -132,6 +145,36 @@ public class FacilityDataExportService {
         counts.put(table, rows[0]);
     }
 
+    /**
+     * The uploaded files themselves (reports, scans), as documents/{publicId}_{name}. A file that
+     * cannot be read is listed in README.txt rather than failing the whole export.
+     */
+    private int writeDocuments(ZipOutputStream zip, Long hospitalId, List<String> missing) throws IOException {
+        List<Map<String, Object>> docs = jdbc.queryForList(
+                "SELECT public_id, original_file_name, storage_key FROM patient_documents WHERE hospital_id = ?", hospitalId);
+        int written = 0;
+        for (Map<String, Object> d : docs) {
+            String publicId = String.valueOf(d.get("public_id"));
+            String key = String.valueOf(d.get("storage_key"));
+            String name = "documents/" + safeName(publicId) + "_" + safeName(String.valueOf(d.get("original_file_name")));
+            try (java.io.InputStream in = documentStorage.load(key)) {
+                zip.putNextEntry(new ZipEntry(name));
+                in.transferTo(zip);
+                zip.closeEntry();
+                written++;
+            } catch (IOException | RuntimeException e) {
+                missing.add(publicId + " (" + d.get("original_file_name") + ")");
+            }
+        }
+        return written;
+    }
+
+    /** A ZIP entry name that is a plain file name: no paths, no traversal, no odd characters. */
+    static String safeName(String s) {
+        String v = s == null ? "file" : s.replaceAll("[^A-Za-z0-9._-]", "_").replaceAll("\\.{2,}", "_");
+        return v.isBlank() ? "file" : (v.length() > 120 ? v.substring(v.length() - 120) : v);
+    }
+
     /** For a table the registry gives no predicate for: reach the facility through a parent column. */
     private String parentPredicate(String table) {
         Set<String> cols = columns(table);
@@ -173,14 +216,21 @@ public class FacilityDataExportService {
         return b.append("\r\n").toString();
     }
 
-    private static String readme(Hospital h, String by, Map<String, Integer> counts, List<String> skipped) {
+    private static String readme(Hospital h, String by, Map<String, Integer> counts, List<String> skipped,
+                                 List<String> missingFiles, boolean withFiles) {
         StringBuilder b = new StringBuilder();
         b.append("Data export for ").append(h.getName()).append(" (").append(h.getPublicId()).append(")\r\n");
-        b.append("Generated ").append(LocalDateTime.now()).append(" by ").append(by).append("\r\n\r\n");
+        b.append("Generated ").append(LocalDateTime.now(ZoneId.systemDefault())).append(" by ").append(by).append("\r\n\r\n");
         b.append("One CSV per table, UTF-8, one consistent snapshot. Password, token and key columns are\r\n");
-        b.append("left out. Uploaded files (patient documents) are listed in patient_documents.csv; the\r\n");
-        b.append("files themselves are provided separately on request.\r\n\r\nRows per table:\r\n");
+        b.append("left out. ").append(withFiles
+                ? "Uploaded files (patient documents) are in documents/, named by their public_id in\r\n"
+                        + "patient_documents.csv.\r\n\r\nRows per table:\r\n"
+                : "Uploaded files were not included in this export (patient_documents.csv lists them).\r\n\r\nRows per table:\r\n");
         counts.forEach((t, n) -> b.append("  ").append(t).append(": ").append(n).append("\r\n"));
+        if (!missingFiles.isEmpty()) {
+            b.append("\r\nUploaded files that could not be read:\r\n");
+            missingFiles.forEach(s -> b.append("  ").append(s).append("\r\n"));
+        }
         if (!skipped.isEmpty()) {
             b.append("\r\nNot exported:\r\n");
             skipped.forEach(s -> b.append("  ").append(s).append("\r\n"));

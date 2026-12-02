@@ -72,7 +72,8 @@ class ClinicPharmacyIsolationTest {
             // serves. Reachable from /clinic, never /pharmacy, for the same reason as documents.
             "PatientImportController",
             // Patient privacy notice and consent (DPDP): clinics register patients too. Reachable
-            // from /clinic, never /pharmacy -- a pharmacy holds no patient register.
+            // from /clinic; from /pharmacy only the grievance-officer settings (printed on the
+            // pharmacy tax invoice) -- a pharmacy holds no patient register.
             "PatientPrivacyController",
             // Patients' rights requests and grievances (DPDP): /clinic too, never /pharmacy.
             "PrivacyRequestController",

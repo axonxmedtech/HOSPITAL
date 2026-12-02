@@ -29,4 +29,11 @@ class FacilityDataExportServiceTest {
         assertThat(FacilityDataExportService.cell(new byte[]{1, 2, 3})).isEqualTo("[binary 3 bytes]");
         assertThat(FacilityDataExportService.cell(null)).isEmpty();
     }
+
+    @Test
+    void zipEntryNamesCannotEscapeOrCarryOddCharacters() {
+        assertThat(FacilityDataExportService.safeName("../../etc/passwd")).doesNotContain("/").doesNotContain("..");
+        assertThat(FacilityDataExportService.safeName("cbc report (1).pdf")).isEqualTo("cbc_report__1_.pdf");
+        assertThat(FacilityDataExportService.safeName(null)).isEqualTo("file");
+    }
 }

@@ -4606,6 +4606,11 @@ const HospitalAdminDashboard = () => {
                     (settingsView === 'operations' && user?.modules?.includes('PHARMACY'))) && (
                     <PharmacyInvoiceDetailsCard />
                   )}
+                  {isPharmacyTenant && (
+                    <div className="max-w-4xl mx-auto my-4">
+                      <PatientPrivacyCard officerOnly />
+                    </div>
+                  )}
                   {!isPharmacyTenant && settingsView === 'sidebar' && (
                     <div className="max-w-4xl mx-auto my-4">
                       <SidebarSettingsCard user={user} adminTabs={tabs} />

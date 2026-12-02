@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 /**
  * Super Admin: download everything one facility has, as a ZIP of CSVs (the exit export promised in
@@ -41,17 +42,18 @@ public class PlatformDataExportController {
     }
 
     @GetMapping("/platform/hospitals/{publicId}/export")
-    public ResponseEntity<StreamingResponseBody> export(@PathVariable String publicId, @RequestParam String reason) {
+    public ResponseEntity<StreamingResponseBody> export(@PathVariable String publicId, @RequestParam String reason,
+                                                        @RequestParam(defaultValue = "true") boolean includeFiles) {
         String why = reason == null ? "" : reason.trim();
         if (why.length() < 5) throw new IllegalArgumentException("Give the reason for this export (at least 5 characters)");
         Hospital h = hospitals.findByPublicId(publicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Facility not found"));
         String by = securityHelper.getCurrentUserEmail();
         // Written first and not best-effort: an export nobody can trace must not happen.
-        auditLogService.logAction("FACILITY_DATA_EXPORTED", "Full data export of " + h.getName(), by, h.getId(),
+        auditLogService.logAction("FACILITY_DATA_EXPORTED", "Full data export of " + h.getName() + (includeFiles ? " (with uploaded files)" : ""), by, h.getId(),
                 "HOSPITAL", h.getPublicId(), why.length() > 500 ? why.substring(0, 500) : why);
-        StreamingResponseBody body = out -> exportService.export(h, by, out);
-        String file = "export-" + h.getPublicId() + "-" + LocalDate.now() + ".zip";
+        StreamingResponseBody body = out -> exportService.export(h, by, out, includeFiles);
+        String file = "export-" + h.getPublicId() + "-" + LocalDate.now(ZoneId.systemDefault()) + ".zip";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file + "\"")
                 .contentType(MediaType.parseMediaType("application/zip"))

@@ -29,6 +29,9 @@ public interface PrivacyRequestRepository extends JpaRepository<PrivacyRequest, 
 
     long countByHospitalIdAndStatusInAndDueAtBefore(Long hospitalId, Collection<String> statuses, LocalDateTime dueBefore);
 
+    /** Every facility's active requests due before the given time (the deadline alert job). */
+    List<PrivacyRequest> findByStatusInAndDueAtBefore(Collection<String> statuses, LocalDateTime dueBefore);
+
     Optional<PrivacyRequest> findFirstByHospitalIdAndPatientIdAndTypeAndStatusOrderByClosedAtDesc(
             Long hospitalId, Long patientId, String type, String status);
 }

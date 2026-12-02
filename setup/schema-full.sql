@@ -2840,6 +2840,18 @@ CREATE TABLE IF NOT EXISTS incident_facility_notices (
   KEY idx_incident_notices_hospital (hospital_id, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE IF NOT EXISTS deadline_alerts (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hospital_id BIGINT NOT NULL,
+  kind VARCHAR(30) NOT NULL,
+  ref_id BIGINT NOT NULL,
+  stage VARCHAR(20) NOT NULL,
+  sent_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_deadline_alert (kind, ref_id, stage),
+  KEY idx_deadline_alerts_hospital (hospital_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Indexes created by Flyway migrations (V6, V7, V11). Mirrored here so a database built from
 -- this file (dev, a fresh install, a restore drill) has the same query performance as

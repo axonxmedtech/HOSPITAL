@@ -253,6 +253,13 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
 - **Exit export:** `GET /platform/hospitals/{publicId}/export?reason=` (`FacilityDataExportService`) returns a ZIP of CSVs.
   - Every table comes from `TenantTables`. A table without a predicate is reached via `patient_id`, admission or `batch_id`, and anything unreachable is listed in README.txt.
   - Secret columns are dropped. It runs as one read-only REPEATABLE READ snapshot, and the audit row is written before any streaming.
+- **Export files:** the export includes the uploaded documents under `documents/` (`includeFiles=true`, the default). A file it cannot read is listed in the README.
+- **Deadline alerts:** `ComplianceDeadlineScheduler` runs hourly and sends in-app notifications to facility admins, once per stage (deduplicated by `deadline_alerts`):
+  - privacy requests due within 7 days or overdue;
+  - a facility's personal-data incident with no Board report 48 h after detection, and again once overdue;
+  - security notices still unacknowledged after 24 h.
+- **Super Admin banner:** Super Admins have no notifications, so the platform dashboard shows `PlatformIncidentBanner` (`GET /platform/incidents/attention`).
+- **Pharmacy:** the tax invoice prints a customer privacy line naming the grievance officer (`BillingPdfService.customerPrivacyLine`). A pharmacy sets its officer through `/pharmacy/privacy/settings`; only the settings endpoints are aliased to `/pharmacy`.
 - **Logs:** run `scripts/ops/log-retention.sh` on the VPS (journald and nginx, 400 days).
 - **Runbook:** `docs/security/INCIDENT_RESPONSE.md`. Design: `docs/superpowers/specs/2026-12-02-incident-register-design.md`.
 

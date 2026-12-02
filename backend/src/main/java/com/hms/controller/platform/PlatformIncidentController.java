@@ -35,6 +35,11 @@ public class PlatformIncidentController {
         return ResponseEntity.ok(ApiResponse.ok(service.list(null, view, page, size)));
     }
 
+    @GetMapping("/attention")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> attention() {
+        return ResponseEntity.ok(ApiResponse.ok(service.platformAttention()));
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<Map<String, Object>>> create(@RequestBody IncidentService.IncidentInput in) {
         return ResponseEntity.ok(ApiResponse.ok("Incident recorded", service.create(null, in)));

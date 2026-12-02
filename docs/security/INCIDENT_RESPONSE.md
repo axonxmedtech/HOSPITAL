@@ -55,5 +55,5 @@ patient can do (e.g. watch for calls asking for OTPs), and the grievance officer
 ## Exit export (not an incident, but related)
 
 Platform → Hospitals → ⋯ → **Export all data** gives a ZIP of every table for that facility
-(passwords and tokens left out; reason required and audited). Use it when a client leaves (DPA §11)
+(passwords and tokens left out, uploaded documents included under `documents/`; reason required and audited). Use it when a client leaves (DPA §11)
 or asks for a copy of its data.

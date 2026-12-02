@@ -56,3 +56,17 @@ CREATE TABLE IF NOT EXISTS incident_facility_notices (
   UNIQUE KEY uk_incident_facility (incident_id, hospital_id),
   KEY idx_incident_notices_hospital (hospital_id, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Which compliance deadline alert was already sent (once per stage), so the hourly job never
+-- repeats itself. Bookkeeping only; purged with the facility.
+CREATE TABLE IF NOT EXISTS deadline_alerts (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hospital_id BIGINT NOT NULL,
+  kind VARCHAR(30) NOT NULL,
+  ref_id BIGINT NOT NULL,
+  stage VARCHAR(20) NOT NULL,
+  sent_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_deadline_alert (kind, ref_id, stage),
+  KEY idx_deadline_alerts_hospital (hospital_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

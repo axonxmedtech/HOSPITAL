@@ -263,6 +263,67 @@ class PatientApiTest {
         assertThat(files.get("README.txt")).contains("patients: 1");
     }
 
+    @Autowired com.hms.repository.PatientDocumentRepository patientDocumentRepository;
+    @Autowired com.hms.service.storage.ClinicalDocumentStorage clinicalDocumentStorage;
+    @Autowired com.hms.repository.PatientRepository patientRepository;
+
+    /**
+     * The exit export carries the uploaded files themselves, and lists any it could not read.
+     * Linux only, like LocalVpsClinicalDocumentStorageTest: storing a document needs a
+     * SecureDirectoryStream, which macOS does not provide (CI runs on Linux).
+     */
+    @Test
+    @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.LINUX)
+    void facilityExport_includesUploadedFiles() throws Exception {
+        String body = "{\"name\":\"Doc Patient\",\"dateOfBirth\":\"1970-02-02\",\"gender\":\"MALE\","
+                + "\"phone\":\"9900117788\",\"privacyConsent\":{\"status\":\"GIVEN\",\"givenBy\":\"PATIENT\"}}";
+        rest.exchange("/hospital/patients", HttpMethod.POST, new HttpEntity<>(body, auth()), String.class);
+        Long patientId = patientRepository.findByPhoneAndHospitalIdAndIsActiveTrue("9900117788", hospital.getId())
+                .stream().findFirst().orElseThrow().getId();
+        byte[] pdf = "%PDF-1.4 report".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var stored = clinicalDocumentStorage.store("h" + hospital.getId(), "p" + patientId, "pdf",
+                new java.io.ByteArrayInputStream(pdf), pdf.length);
+        for (String key : List.of(stored.storageKey(), "missing/key.pdf")) {
+            com.hms.entity.PatientDocument d = new com.hms.entity.PatientDocument();
+            d.setPublicId("DOC-" + System.nanoTime());
+            d.setHospitalId(hospital.getId());
+            d.setPatientId(patientId);
+            d.setDocumentType("LAB_REPORT");
+            d.setTitle("CBC");
+            d.setOriginalFileName("cbc report.pdf");
+            d.setMimeType("application/pdf");
+            d.setFileSizeBytes((long) pdf.length);
+            d.setStorageKey(key);
+            d.setIsActive(true);
+            d.setCreatedAt(java.time.LocalDateTime.now(java.time.ZoneId.systemDefault()));
+            patientDocumentRepository.save(d);
+        }
+
+        com.hms.entity.User su = new com.hms.entity.User();
+        su.setEmail("sa2-" + System.nanoTime() + "@apitest.com");
+        su.setPassword("{noop}x");
+        su.setName("Super");
+        su.setRole("SUPER_ADMIN");
+        su.setIsActive(true);
+        su = userRepository.save(su);
+        HttpHeaders sa = new HttpHeaders();
+        sa.setBearerAuth(jwtUtil.generateToken(su.getId(), su.getEmail(), "SUPER_ADMIN", null, List.of(), null, null,
+                List.of(), su.getTokenVersion()));
+        ResponseEntity<byte[]> zip = rest.exchange("/platform/hospitals/" + hospital.getPublicId()
+                + "/export?reason=Client+leaving", HttpMethod.GET, new HttpEntity<>(sa), byte[].class);
+        java.util.Map<String, byte[]> files = new java.util.HashMap<>();
+        try (var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip.getBody()))) {
+            java.util.zip.ZipEntry e;
+            while ((e = in.getNextEntry()) != null) files.put(e.getName(), in.readAllBytes());
+        }
+        assertThat(files.keySet()).anyMatch(n -> n.startsWith("documents/") && n.endsWith("_cbc_report.pdf"));
+        byte[] exported = files.entrySet().stream().filter(x -> x.getKey().startsWith("documents/"))
+                .findFirst().orElseThrow().getValue();
+        assertThat(exported).isEqualTo(pdf);
+        assertThat(new String(files.get("README.txt"), java.nio.charset.StandardCharsets.UTF_8))
+                .contains("could not be read").contains("cbc report.pdf");
+    }
+
     @Test
     void registerPatient_missingDateOfBirth_returns400() {
         String body = "{\"name\":\"No DOB\",\"gender\":\"MALE\",\"phone\":\"9900112233\"}";

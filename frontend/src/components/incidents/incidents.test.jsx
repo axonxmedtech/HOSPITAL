@@ -122,3 +122,28 @@ describe('FacilityIncidentsCard', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/hospital/incidents/notices/3/acknowledge');
   });
 });
+
+describe('PlatformIncidentBanner', () => {
+  it('warns about missed deadlines and stays silent when there are none', async () => {
+    const { default: PlatformIncidentBanner } = await import('./PlatformIncidentBanner');
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    apiClient.get.mockResolvedValueOnce({
+      data: { data: { overdueDeadlines: 2, pendingDeadlines: 1 } },
+    });
+    const { unmount } = render(<PlatformIncidentBanner onOpen={onOpen} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '2 security incident deadline(s) missed'
+    );
+    await user.click(screen.getByRole('button', { name: 'Open Incidents' }));
+    expect(onOpen).toHaveBeenCalled();
+    unmount();
+
+    apiClient.get.mockResolvedValueOnce({
+      data: { data: { overdueDeadlines: 0, pendingDeadlines: 0 } },
+    });
+    const quiet = render(<PlatformIncidentBanner onOpen={onOpen} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(quiet.container).toBeEmptyDOMElement();
+  });
+});

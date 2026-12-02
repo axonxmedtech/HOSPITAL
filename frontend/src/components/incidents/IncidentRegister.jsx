@@ -251,7 +251,7 @@ const IncidentRegister = ({ scope }) => {
               : 'Record it as soon as it is noticed: if patients’ data is affected, the Data Protection Board needs a detailed report within 72 hours and the patients must be told without delay.'}
           </p>
           <label className="block text-gray-700">
-            Short title
+            <span>Short title</span>
             <input
               className={input}
               value={form.title}
@@ -260,7 +260,7 @@ const IncidentRegister = ({ scope }) => {
             />
           </label>
           <label className="block text-gray-700">
-            What happened
+            <span>What happened</span>
             <textarea
               className={input}
               rows={3}
@@ -271,7 +271,7 @@ const IncidentRegister = ({ scope }) => {
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="text-gray-700">
-              Severity
+              <span>Severity</span>
               <select
                 className={input}
                 value={form.severity}
@@ -285,7 +285,7 @@ const IncidentRegister = ({ scope }) => {
               </select>
             </label>
             <label className="text-gray-700">
-              Noticed at
+              <span>Noticed at</span>
               <input
                 type="datetime-local"
                 className={input}
@@ -294,7 +294,7 @@ const IncidentRegister = ({ scope }) => {
               />
             </label>
             <label className="text-gray-700">
-              People affected (approx.)
+              <span>People affected (approx.)</span>
               <input
                 type="number"
                 min="0"
@@ -305,7 +305,7 @@ const IncidentRegister = ({ scope }) => {
             </label>
           </div>
           <label className="block text-gray-700">
-            Which data (e.g. names, phone numbers, prescriptions)
+            <span>Which data (e.g. names, phone numbers, prescriptions)</span>
             <input
               className={input}
               value={form.dataCategories}
@@ -319,7 +319,7 @@ const IncidentRegister = ({ scope }) => {
               checked={form.personalDataAffected}
               onChange={(e) => setForm({ ...form, personalDataAffected: e.target.checked })}
             />
-            Personal data may be affected
+            <span>Personal data may be affected</span>
           </label>
           {platform && (
             <label className="flex items-center gap-2 text-gray-700">
@@ -328,7 +328,7 @@ const IncidentRegister = ({ scope }) => {
                 checked={form.certInRequired}
                 onChange={(e) => setForm({ ...form, certInRequired: e.target.checked })}
               />
-              Cyber incident reportable to CERT-In
+              <span>Cyber incident reportable to CERT-In</span>
             </label>
           )}
           <div className="flex justify-end gap-2">
@@ -451,7 +451,7 @@ const IncidentRegister = ({ scope }) => {
               {report && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                   <label className="text-gray-700">
-                    {report.label} at
+                    <span>{report.label} at</span>
                     <input
                       type="datetime-local"
                       className={input}
@@ -460,7 +460,7 @@ const IncidentRegister = ({ scope }) => {
                     />
                   </label>
                   <label className="text-gray-700">
-                    Reference / how
+                    <span>Reference / how</span>
                     <input
                       className={input}
                       value={report.reference}
@@ -490,7 +490,7 @@ const IncidentRegister = ({ scope }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="text-gray-700">
-                  Root cause
+                  <span>Root cause</span>
                   <textarea
                     className={input}
                     rows={2}
@@ -499,7 +499,7 @@ const IncidentRegister = ({ scope }) => {
                   />
                 </label>
                 <label className="text-gray-700">
-                  What was done
+                  <span>What was done</span>
                   <textarea
                     className={input}
                     rows={2}
@@ -510,7 +510,7 @@ const IncidentRegister = ({ scope }) => {
               </div>
               <div className="flex flex-wrap items-end gap-2">
                 <label className="text-gray-700">
-                  Status
+                  <span>Status</span>
                   <select
                     className={input}
                     value={edit.status || selected.status}
@@ -542,7 +542,7 @@ const IncidentRegister = ({ scope }) => {
               </div>
               <div className="flex gap-2 items-end">
                 <label className="flex-1 text-gray-700">
-                  Add a note
+                  <span>Add a note</span>
                   <input className={input} value={note} onChange={(e) => setNote(e.target.value)} />
                 </label>
                 <button
@@ -563,7 +563,7 @@ const IncidentRegister = ({ scope }) => {
           <ol className="text-xs text-gray-600 space-y-1 border-l-2 border-gray-200 pl-3">
             {(selected.events || []).map((e, idx) => (
               <li key={idx}>
-                {when(e.at)} · {e.by} · {e.type.replace(/_/g, ' ').toLowerCase()}
+                {when(e.at)} · {e.by} · {e.type.replaceAll('_', ' ').toLowerCase()}
                 {e.note ? ` — ${e.note}` : ''}
               </li>
             ))}
