@@ -5,7 +5,7 @@ import legalService, { legalSlug } from '../../services/legalService';
 const toType = (slug) =>
   String(slug || '')
     .toUpperCase()
-    .replace(/-/g, '_');
+    .replaceAll('-', '_');
 
 const formatDate = (iso) => {
   if (!iso) return '';
