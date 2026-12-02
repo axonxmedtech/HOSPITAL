@@ -123,7 +123,7 @@ const PatientRightsPanel = ({ patientId, patientName }) => {
       {form && (
         <div className="border border-gray-200 rounded-xl p-4 space-y-3 text-sm">
           <label className="block text-gray-700">
-            Kind of request
+            <span>Kind of request</span>
             <select
               className={input}
               value={form.type}
@@ -143,12 +143,12 @@ const PatientRightsPanel = ({ patientId, patientName }) => {
               checked={form.self}
               onChange={(e) => setForm({ ...form, self: e.target.checked })}
             />
-            Asked by the patient themself
+            <span>Asked by the patient themself</span>
           </label>
           {!form.self && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="text-gray-700">
-                Requester&apos;s name
+                <span>Requester&apos;s name</span>
                 <input
                   className={input}
                   value={form.requesterName}
@@ -157,7 +157,7 @@ const PatientRightsPanel = ({ patientId, patientName }) => {
                 />
               </label>
               <label className="text-gray-700">
-                Relationship to patient
+                <span>Relationship to patient</span>
                 <input
                   className={input}
                   value={form.requesterRelation}
@@ -168,7 +168,7 @@ const PatientRightsPanel = ({ patientId, patientName }) => {
             </div>
           )}
           <label className="block text-gray-700">
-            Contact for the reply (phone or email)
+            <span>Contact for the reply (phone or email)</span>
             <input
               className={input}
               value={form.requesterContact}
@@ -179,7 +179,7 @@ const PatientRightsPanel = ({ patientId, patientName }) => {
           {form.type === 'NOMINATION' && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="text-gray-700">
-                Nominee&apos;s name
+                <span>Nominee&apos;s name</span>
                 <input
                   className={input}
                   value={form.nomineeName}
@@ -188,7 +188,7 @@ const PatientRightsPanel = ({ patientId, patientName }) => {
                 />
               </label>
               <label className="text-gray-700">
-                Nominee&apos;s relationship
+                <span>Nominee&apos;s relationship</span>
                 <input
                   className={input}
                   value={form.nomineeRelation}
@@ -197,7 +197,7 @@ const PatientRightsPanel = ({ patientId, patientName }) => {
                 />
               </label>
               <label className="text-gray-700">
-                Nominee&apos;s contact
+                <span>Nominee&apos;s contact</span>
                 <input
                   className={input}
                   value={form.nomineeContact}
@@ -208,7 +208,7 @@ const PatientRightsPanel = ({ patientId, patientName }) => {
             </div>
           )}
           <label className="block text-gray-700">
-            What is being asked
+            <span>What is being asked</span>
             <textarea
               className={input}
               rows={3}
