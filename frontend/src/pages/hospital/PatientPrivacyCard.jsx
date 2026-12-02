@@ -116,7 +116,7 @@ const PatientPrivacyCard = () => {
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
           <label className="text-gray-700">
-            Name
+            <span>Name</span>
             <input
               className={input}
               value={officer.grievanceOfficerName}
@@ -125,7 +125,7 @@ const PatientPrivacyCard = () => {
             />
           </label>
           <label className="text-gray-700">
-            Email
+            <span>Email</span>
             <input
               className={input}
               type="email"
@@ -135,7 +135,7 @@ const PatientPrivacyCard = () => {
             />
           </label>
           <label className="text-gray-700">
-            Phone
+            <span>Phone</span>
             <input
               className={input}
               value={officer.grievanceOfficerPhone}
@@ -214,7 +214,7 @@ const PatientPrivacyCard = () => {
               onChange={(e) => setDraft({ ...draft, [contentKey]: e.target.value })}
             />
             <label className="block text-sm text-gray-700">
-              What changed
+              <span>What changed</span>
               <input
                 className={input}
                 value={draft.changeSummary || ''}

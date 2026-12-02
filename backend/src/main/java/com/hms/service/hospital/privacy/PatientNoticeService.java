@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -95,7 +96,7 @@ public class PatientNoticeService {
         n.setContentHi(PatientNoticeTemplate.fill("HI", h.getName(), h.getAddress(), contact));
         n.setContentMr(PatientNoticeTemplate.fill("MR", h.getName(), h.getAddress(), contact));
         n.setCreatedBy(currentEmailOr("system"));
-        n.setCreatedAt(LocalDateTime.now());
+        n.setCreatedAt(LocalDateTime.now(ZoneId.systemDefault()));
         return n;
     }
 
@@ -139,7 +140,7 @@ public class PatientNoticeService {
             d.setContentHi(base.getContentHi());
             d.setContentMr(base.getContentMr());
             d.setCreatedBy(currentEmailOr("system"));
-            d.setCreatedAt(LocalDateTime.now());
+            d.setCreatedAt(LocalDateTime.now(ZoneId.systemDefault()));
         }
         d.setStatus(PatientPrivacyNotice.DRAFT);
         d.setVersion(notices.maxVersion(hospitalId) + 1);
@@ -178,7 +179,7 @@ public class PatientNoticeService {
         n.setContentHash(hash(n));
         n.setStatus(PatientPrivacyNotice.PUBLISHED);
         n.setPublishedBy(by);
-        n.setPublishedAt(LocalDateTime.now());
+        n.setPublishedAt(LocalDateTime.now(ZoneId.systemDefault()));
     }
 
     /** The notice text in one language, falling back to English when that language is empty. */
@@ -221,7 +222,7 @@ public class PatientNoticeService {
         s.setGrievanceOfficerEmail(e);
         s.setGrievanceOfficerPhone(p);
         s.setUpdatedBy(securityHelper.getCurrentUserEmail());
-        s.setUpdatedAt(LocalDateTime.now());
+        s.setUpdatedAt(LocalDateTime.now(ZoneId.systemDefault()));
         settingsRepository.save(s);
         audit("PRIVACY_GRIEVANCE_OFFICER_UPDATED", n + " / " + (e == null ? "" : e) + " / " + (p == null ? "" : p),
                 hospitalId, s.getId(), securityHelper.getCurrentUserEmail());

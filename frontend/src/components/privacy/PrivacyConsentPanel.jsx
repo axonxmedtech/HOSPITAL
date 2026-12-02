@@ -204,7 +204,7 @@ const PrivacyConsentPanel = ({ patientId, dateOfBirth, onChanged }) => {
       {mode === 'withdraw' && (
         <div className="space-y-2">
           <label className="block text-sm text-gray-700">
-            Reason for withdrawal
+            <span>Reason for withdrawal</span>
             <input
               className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2"
               value={reason}
