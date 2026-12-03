@@ -239,6 +239,16 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
   - API: `/hospital/privacy/**` and `/hospital/patients/{id}/privacy-consent[/withdraw|/pdf]`, for admin, reception and doctor. Accepts the public id or the numeric id, always scoped to the caller's hospital.
 - Design: `docs/superpowers/specs/2026-12-02-patient-privacy-consent-design.md`. The Hindi and Marathi template text needs native-speaker and counsel review.
 
+### Patient rights requests & grievances (DPDP Phase 3) — hospital + clinic, not module-gated
+
+- **Tables:** `privacy_requests` (types `ACCESS` / `CORRECTION` / `ERASURE` / `NOMINATION` / `GRIEVANCE`) with `privacy_request_events`, an append-only history. Logic in `service/hospital/privacy/PrivacyRequestService`.
+- **Who:** reception, doctor or admin logs a request (Patient File → Privacy). Only a grievance may have no patient. The admin works it in Settings → Privacy Requests.
+- **Lifecycle:** `OPEN` → `IN_PROGRESS` → `COMPLETED` | `REJECTED`. The closed states are final and need a written outcome. A request can't be reopened.
+- **Due date:** received + 90 days (DPDP Rules r.14). Requests are listed oldest-due first, and overdue ones are flagged.
+- **It is a tracker, not an eraser.** Patient and clinical rows are never hard-deleted. For an erasure request, the admin records what was removed or refuses with the legal-retention reason.
+- **Nominee:** a patient's nominee is their latest `COMPLETED` `NOMINATION`.
+- Design: `docs/superpowers/specs/2026-12-02-privacy-requests-design.md`.
+
 ### Design docs
 
 Specs and phase plans live under `docs/superpowers/specs/` and `docs/superpowers/plans/` (dated markdown). Consult the latest `nursing-mgmt-phase*` docs before extending the nurse module.

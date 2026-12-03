@@ -123,6 +123,7 @@ import BillingHistoryView from './pharmacy/BillingHistoryView';
 import SuppliersView from './pharmacy/SuppliersView';
 import PharmacyInvoiceDetailsCard from './PharmacyInvoiceDetailsCard';
 import PrintPaymentSettingsCard from './PrintPaymentSettingsCard';
+import PrivacyRequestsCard from './PrivacyRequestsCard';
 import ScoreSettingsCard from './ScoreSettingsCard';
 import SidebarSettingsCard from './SidebarSettingsCard';
 import TimeSlotsView from './TimeSlotsView';
@@ -4073,6 +4074,12 @@ const HospitalAdminDashboard = () => {
                           iconClass: 'bg-emerald-50 text-emerald-700',
                         },
                         {
+                          view: 'privacy-requests',
+                          title: 'Privacy Requests',
+                          desc: "Patients' requests to see, correct or erase their data, nominations and grievances — answer within 90 days.",
+                          iconClass: 'bg-amber-50 text-amber-700',
+                        },
+                        {
                           view: 'legal',
                           title: 'Legal & Agreements',
                           desc: 'The Terms, Data Processing Agreement and Privacy Policy your facility and staff accepted.',
@@ -4629,6 +4636,11 @@ const HospitalAdminDashboard = () => {
                   {!isPharmacyTenant && settingsView === 'patient-privacy' && (
                     <div className="max-w-4xl mx-auto my-4">
                       <PatientPrivacyCard />
+                    </div>
+                  )}
+                  {!isPharmacyTenant && settingsView === 'privacy-requests' && (
+                    <div className="max-w-4xl mx-auto my-4">
+                      <PrivacyRequestsCard />
                     </div>
                   )}
                   {(isPharmacyTenant || settingsView === 'legal') && (

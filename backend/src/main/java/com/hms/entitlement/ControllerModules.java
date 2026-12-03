@@ -52,6 +52,8 @@ public final class ControllerModules {
                 // Patient privacy notice and consent: every facility that registers patients owes
                 // them a notice, whatever its plan.
                 "PatientPrivacyController",
+                // Patients' rights requests and grievances (DPDP): owed by every facility.
+                "PrivacyRequestController",
                 // Tenant plumbing every account needs: its setup checklist, sidebar layout, whether
                 // the account may write (demo/expiry), and in-app help progress.
                 "SetupStatusController", "SidebarSettingsController", "TenantAccessController",

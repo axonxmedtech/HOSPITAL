@@ -77,6 +77,8 @@ class ClinicPharmacyIsolationTest {
             // Patient privacy notice and consent (DPDP): clinics register patients too. Reachable
             // from /clinic, never /pharmacy -- a pharmacy holds no patient register.
             "PatientPrivacyController",
+            // Patients' rights requests and grievances (DPDP): /clinic too, never /pharmacy.
+            "PrivacyRequestController",
             "HospitalAuditController",
             // Legal documents every staff login accepts (Terms, DPA, Privacy Policy). Each tenant
             // type signs the same platform contract; reads only the caller's own record.
