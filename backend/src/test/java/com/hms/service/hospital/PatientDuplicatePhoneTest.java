@@ -402,15 +402,13 @@ class PatientDuplicatePhoneTest {
     // ── nothing else moved ───────────────────────────────────────────────────
 
     @Test
-    void registrationNumbersAreStillPatPlusId() {
+    void registrationNumbersStillCountPerHospital() {
         Patient first = patientService.addPatient(parent());
         Patient second = patientService.addPatient(child(), true);
         em.flush();
 
-        assertThat(first.getCustomId()).matches("PAT[1-9]\\d*");
-        assertThat(second.getCustomId()).matches("PAT[1-9]\\d*");
-        assertThat(Long.parseLong(second.getCustomId().substring(3)))
-                .as("consecutive within the facility").isEqualTo(Long.parseLong(first.getCustomId().substring(3)) + 1);
+        assertThat(first.getCustomId()).isEqualTo("PAT1");
+        assertThat(second.getCustomId()).isEqualTo("PAT2");
     }
 
     @Test

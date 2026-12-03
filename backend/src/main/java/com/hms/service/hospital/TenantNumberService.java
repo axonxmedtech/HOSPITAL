@@ -9,19 +9,20 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * Per-facility record numbers (audit 1.8/1.9): PAT1, OPD-1, DOC1 … counted inside each facility.
+ * Per-facility record numbers for OPD cases and staff (audit 1.8/1.9): OPD-1, DOC1, REC1 …
+ * counted inside each facility. Patient and bill numbers are {@link TenantCustomIdAllocator}'s.
  *
- * <p>Each number comes from the facility's {@code tenant_counters} row, read and advanced under
- * the facility row lock, so two desks registering at once get consecutive numbers. The first time
- * a facility asks for a kind of number, its counter starts after the highest such number the
- * facility already has: existing records keep their numbers and nothing is ever reissued.
+ * <p>Same table and rules as that allocator ({@code tenant_number_sequences}, V51): each number
+ * comes from the facility's counter row, read and advanced under the facility row lock, so two
+ * desks at once get consecutive numbers. The first time a facility asks for a kind, its counter
+ * starts after the highest such number it already has: existing records keep their numbers and
+ * nothing is ever reissued.
  */
 @Component
 public class TenantNumberService {
 
     /** The kinds of number, their prefix and where the facility's existing ones live. */
     public enum Kind {
-        PATIENT("PAT", "SELECT custom_id FROM patients WHERE hospital_id = :h AND custom_id LIKE 'PAT%'"),
         OPD("OPD-", "SELECT case_id FROM opd WHERE hospital_id = :h AND case_id LIKE 'OPD-%'"),
         DOCTOR("DOC", "SELECT custom_id FROM doctors WHERE hospital_id = :h AND custom_id LIKE 'DOC%'"),
         RECEPTIONIST("REC", "SELECT custom_id FROM users WHERE hospital_id = :h AND custom_id LIKE 'REC%'"),
@@ -61,19 +62,21 @@ public class TenantNumberService {
     public long nextValue(Long hospitalId, Kind kind) {
         tenantLock.lockTenant(hospitalId);
         List<?> rows = entityManager.createNativeQuery(
-                        "SELECT next_value FROM tenant_counters WHERE hospital_id = :h AND counter_name = :n FOR UPDATE")
+                        "SELECT next_value FROM tenant_number_sequences WHERE hospital_id = :h AND kind = :n FOR UPDATE")
                 .setParameter("h", hospitalId).setParameter("n", kind.name()).getResultList();
         long value;
         if (rows.isEmpty()) {
             value = highestExisting(hospitalId, kind) + 1;
             entityManager.createNativeQuery(
-                            "INSERT INTO tenant_counters (hospital_id, counter_name, next_value) VALUES (:h, :n, :v)")
+                            "INSERT INTO tenant_number_sequences (hospital_id, kind, next_value, updated_at)"
+                                    + " VALUES (:h, :n, :v, CURRENT_TIMESTAMP)")
                     .setParameter("h", hospitalId).setParameter("n", kind.name()).setParameter("v", value + 1)
                     .executeUpdate();
         } else {
             value = ((Number) rows.get(0)).longValue();
             entityManager.createNativeQuery(
-                            "UPDATE tenant_counters SET next_value = :v WHERE hospital_id = :h AND counter_name = :n")
+                            "UPDATE tenant_number_sequences SET next_value = :v, updated_at = CURRENT_TIMESTAMP"
+                                    + " WHERE hospital_id = :h AND kind = :n")
                     .setParameter("v", value + 1).setParameter("h", hospitalId).setParameter("n", kind.name())
                     .executeUpdate();
         }

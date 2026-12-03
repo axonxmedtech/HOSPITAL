@@ -595,15 +595,6 @@ CREATE TABLE `medicines` (
 DROP TABLE IF EXISTS `opd`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `tenant_counters` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `hospital_id` bigint NOT NULL,
-  `counter_name` varchar(20) NOT NULL,
-  `next_value` bigint NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_tenant_counter` (`hospital_id`,`counter_name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE `opd` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `hospital_id` bigint DEFAULT NULL,
@@ -2895,6 +2886,16 @@ CREATE TABLE IF NOT EXISTS deadline_alerts (
   PRIMARY KEY (id),
   UNIQUE KEY uk_deadline_alert (kind, ref_id, stage),
   KEY idx_deadline_alerts_hospital (hospital_id)
+
+-- V51: per-hospital counters for patient (PAT) and bill (BIL) numbers (TenantCustomIdAllocator).
+CREATE TABLE `tenant_number_sequences` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `hospital_id` bigint NOT NULL,
+  `kind` varchar(20) NOT NULL,
+  `next_value` bigint NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_number_sequences` (`hospital_id`,`kind`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ─────────────────────────────────────────────────────────────────────────────

@@ -18,6 +18,7 @@ import CurrentAdmissionsTable from '../../components/ipd/CurrentAdmissionsTable'
 import { DietSheetButton } from '../../components/ipd/DietCard';
 import OpenClaimsView from '../../components/ipd/OpenClaimsView';
 import IpdAdmitModal from '../../components/IpdAdmitModal';
+import OpdLabResultsView from '../../components/lab/OpdLabResultsView';
 import LowStockBanner from '../../components/LowStockBanner';
 import MedicineInventoryTab from '../../components/MedicineInventoryTab';
 import Navbar from '../../components/Navbar';
@@ -1018,6 +1019,7 @@ const ReceptionistDashboard = () => {
     ...(hasAppointments ? [{ id: 'appointments', label: 'Appointments', icon: null }] : []),
     ...(hasOPD ? [{ id: 'opd', label: 'OPD', icon: null }] : []),
     ...(hasOPD ? [{ id: 'follow-ups', label: 'Follow-ups', icon: null }] : []),
+    ...(hasOPD ? [{ id: 'lab-results', label: 'Lab Results', icon: null }] : []),
     ...(hasIPD ? [{ id: 'ipd', label: 'IPD', icon: null }] : []),
     ...(hasIPD && hasICU ? [{ id: 'icu', label: 'ICU', icon: null }] : []),
     ...(hasIPD ? [{ id: 'beds', label: 'Beds', icon: null }] : []),
@@ -1942,6 +1944,7 @@ const ReceptionistDashboard = () => {
                   />
                 ))}
               {activeTab === 'follow-ups' && <FollowUpPanel role="RECEPTIONIST" />}
+              {activeTab === 'lab-results' && <OpdLabResultsView />}
               {activeTab === 'opd' &&
                 (opds.length > 0 ? (
                   <div className="p-4">

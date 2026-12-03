@@ -1,24 +1,21 @@
 package com.hms.service.hospital;
 
 import com.hms.entity.Hospital;
-import com.hms.entity.Patient;
 import com.hms.repository.HospitalRepository;
-import com.hms.repository.PatientRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Audit 1.8/1.9: record numbers run per facility. A new clinic's first patient is PAT1 (it was
- * PAT7, the platform-wide row id), and a facility that already has numbers carries on after its
- * highest one, so nothing is reissued.
+ * Audit 1.8/1.9: OPD and staff numbers run per facility, in the same tenant_number_sequences table
+ * as patient / bill numbers. A new clinic's first visit is OPD-1 and first doctor DOC1, and a
+ * facility that already has numbers carries on after its highest one, so nothing is reissued.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -26,7 +23,7 @@ class TenantNumberServiceTest {
 
     @Autowired TenantNumberService numbers;
     @Autowired HospitalRepository hospitalRepository;
-    @Autowired PatientRepository patientRepository;
+    @Autowired com.hms.repository.DoctorRepository doctorRepository;
     @Autowired TransactionTemplate tx;
 
     private Long newHospital() {
@@ -48,9 +45,8 @@ class TenantNumberServiceTest {
     void everyFacilityCountsFromOne_independently() {
         Long a = newHospital();
         Long b = newHospital();
-        assertThat(next(a, TenantNumberService.Kind.PATIENT)).isEqualTo("PAT1");
-        assertThat(next(a, TenantNumberService.Kind.PATIENT)).isEqualTo("PAT2");
-        assertThat(next(b, TenantNumberService.Kind.PATIENT)).isEqualTo("PAT1");
+        assertThat(next(a, TenantNumberService.Kind.OPD)).isEqualTo("OPD-1");
+        assertThat(next(a, TenantNumberService.Kind.OPD)).isEqualTo("OPD-2");
         assertThat(next(b, TenantNumberService.Kind.OPD)).isEqualTo("OPD-1");
         assertThat(next(a, TenantNumberService.Kind.DOCTOR)).isEqualTo("DOC1");
         assertThat(next(a, TenantNumberService.Kind.PHARMACIST)).isEqualTo("PHA1");
@@ -59,19 +55,19 @@ class TenantNumberServiceTest {
     @Test
     void aFacilityWithNumbersAlreadyCarriesOnAfterItsHighest() {
         Long c = newHospital();
-        Patient p = new Patient();
-        p.setName("Existing");
-        p.setHospitalId(c);
-        p.setPublicId("pn-" + System.nanoTime());
-        p.setGender("MALE");
-        p.setPhone("9900000009");
-        p.setIsActive(true);
-        p.setDateOfBirth(LocalDate.of(1990, 1, 1));
-        p.setCustomId("PAT40");
-        patientRepository.save(p);
+        com.hms.entity.Doctor d = new com.hms.entity.Doctor();
+        d.setName("Existing");
+        d.setHospitalId(c);
+        d.setIsActive(true);
+        d.setEmail("existing-" + System.nanoTime() + "@numbers.test");
+        d.setPublicId("dn-" + System.nanoTime());
+        d.setPhone("9800000009");
+        d.setSpecialization("GP");
+        d.setCustomId("DOC40");
+        doctorRepository.save(d);
 
-        assertThat(next(c, TenantNumberService.Kind.PATIENT)).isEqualTo("PAT41");
-        assertThat(next(c, TenantNumberService.Kind.PATIENT)).isEqualTo("PAT42");
+        assertThat(next(c, TenantNumberService.Kind.DOCTOR)).isEqualTo("DOC41");
+        assertThat(next(c, TenantNumberService.Kind.DOCTOR)).isEqualTo("DOC42");
     }
 
     @Test

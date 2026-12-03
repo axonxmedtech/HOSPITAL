@@ -1,22 +1,16 @@
 -- Per-facility record numbers (audit 1.8/1.9). A new facility's first patient is PAT1 and its
 -- first visit OPD-1, instead of a number taken from the platform-wide row id.
 --
--- 1. tenant_counters: the next number per facility and kind (seeded by the application from the
---    facility's highest existing number, so nothing is reissued and existing numbers stay).
--- 2. opd.hospital_id: the visit's facility (the patient's), backfilled.
--- 3. opd.case_id becomes unique per facility instead of across the platform.
+-- The counters live in tenant_number_sequences (V51), kinds OPD / DOCTOR / RECEPTIONIST / NURSE /
+-- PHARMACIST / OT_INCHARGE, seeded by the application from the facility's highest existing number.
+-- This script only gives opd a facility column:
+-- 1. opd.hospital_id: the visit's facility (the patient's), backfilled.
+-- 2. opd.case_id becomes unique per facility instead of across the platform.
 --
 -- Additive except for replacing the global unique index on opd.case_id. Idempotent:
 -- DatabaseMigrationRunner.ensurePerFacilityNumbers does the same on non-Flyway profiles.
 
-CREATE TABLE IF NOT EXISTS tenant_counters (
-  id BIGINT NOT NULL AUTO_INCREMENT,
-  hospital_id BIGINT NOT NULL,
-  counter_name VARCHAR(20) NOT NULL,
-  next_value BIGINT NOT NULL,
-  PRIMARY KEY (id),
-  UNIQUE KEY uk_tenant_counter (hospital_id, counter_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 SET @sql := (SELECT IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
   AND TABLE_NAME = 'opd' AND COLUMN_NAME = 'hospital_id') > 0,

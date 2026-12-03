@@ -222,8 +222,9 @@ public final class TenantTables {
         purge(29, "request_idempotency", BY_HOSPITAL);
         // Which compliance deadline alerts were already sent (once per stage): bookkeeping only.
         purge(30, "deadline_alerts", BY_HOSPITAL);
-        // The next record number per facility and kind (PAT, OPD, DOC …): bookkeeping only.
-        purge(31, "tenant_counters", BY_HOSPITAL);
+        // Per-hospital record counters (PAT, BIL, OPD-, DOC, REC, NRS, PHA, OTI): bookkeeping, no
+        // clinical content.
+        purge(31, "tenant_number_sequences", BY_HOSPITAL);
 
         // An ICU episode and everything charted during it is clinical record. The stay itself carries
         // the admission and discharge times a later review depends on; the rest is what was

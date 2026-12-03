@@ -864,6 +864,15 @@ const hospitalService = {
     });
     return response.data;
   },
+  /** OPD lab tests (advised at a consultation): record or correct the result. */
+  recordOpdLabResult: async (publicId, result) => {
+    const response = await apiClient.post(`/hospital/lab-orders/${publicId}/result`, { result });
+    return response.data;
+  },
+  cancelOpdLabOrder: async (publicId, reason) => {
+    const response = await apiClient.post(`/hospital/lab-orders/${publicId}/cancel`, { reason });
+    return response.data;
+  },
   cancelInvestigation: async (publicId, reason) => {
     const response = await apiClient.post(`/hospital/ipd/investigations/${publicId}/cancel`, {
       reason,

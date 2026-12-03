@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -30,10 +29,10 @@ import java.util.Map;
 @Service
 public class IpdInvestigationService {
 
-    static final String ORDERED = "ORDERED";
-    static final String SAMPLE_COLLECTED = "SAMPLE_COLLECTED";
-    static final String COMPLETED = "COMPLETED";
-    static final String CANCELLED = "CANCELLED";
+    static final String ORDERED = LabResults.ORDERED;
+    static final String SAMPLE_COLLECTED = LabResults.SAMPLE_COLLECTED;
+    static final String COMPLETED = LabResults.COMPLETED;
+    static final String CANCELLED = LabResults.CANCELLED;
     private static final int MAX_TESTS = 20;
     private static final String ROUTINE = "ROUTINE";
     private static final String URGENT = "URGENT";
@@ -174,10 +173,7 @@ public class IpdInvestigationService {
         LabOrder o = find(publicId);
         IpdAdmission a = access.admission(o.getIpdAdmissionId());
         access.assertWardWork(a);
-        if (CANCELLED.equals(o.getStatus())) throw new IllegalArgumentException("This test was cancelled");
-        String text = result == null ? "" : result.trim();
-        if (text.isEmpty()) throw new IllegalArgumentException("Enter the result");
-        if (text.length() > 4000) throw new IllegalArgumentException("The result is too long (4000 characters at most)");
+        String text = LabResults.checkedResult(o, result);
         String previous = o.getResultText();
         o.setResultText(text);
         o.setResultAt(LocalDateTime.now(ZoneId.systemDefault()));
@@ -196,12 +192,9 @@ public class IpdInvestigationService {
             throw new AccessDeniedException("Only the doctor can cancel a test");
         }
         IpdAdmission a = access.admission(o.getIpdAdmissionId());
-        if (COMPLETED.equals(o.getStatus()) || CANCELLED.equals(o.getStatus())) {
-            throw new IllegalArgumentException("This test is already " + o.getStatus().toLowerCase(Locale.ROOT));
-        }
-        if (reason == null || reason.isBlank()) throw new IllegalArgumentException("Enter why the test is cancelled");
+        String why = LabResults.checkedCancelReason(o, reason);
         o.setStatus(CANCELLED);
-        o.setCancelReason(reason.trim().length() > 255 ? reason.trim().substring(0, 255) : reason.trim());
+        o.setCancelReason(why);
         o.setCancelledAt(LocalDateTime.now(ZoneId.systemDefault()));
         audit("IPD_INVESTIGATION_CANCELLED", a, o.getTestName() + ": " + o.getCancelReason());
         return view(labOrders.save(o));
@@ -230,26 +223,11 @@ public class IpdInvestigationService {
     }
 
     private static Map<String, Object> view(LabOrder o) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("publicId", o.getPublicId());
-        m.put("testName", o.getTestName());
-        m.put("priority", o.getPriority());
-        m.put("status", o.getStatus());
-        m.put("notes", o.getNotes());
-        m.put("orderedBy", o.getOrderedBy());
-        m.put("orderedAt", o.getCreatedAt());
-        m.put("sampleCollectedAt", o.getSampleCollectedAt());
-        m.put("sampleCollectedBy", o.getSampleCollectedBy());
-        m.put("resultText", o.getResultText());
-        m.put("resultAt", o.getResultAt());
-        m.put("resultBy", o.getResultBy());
-        m.put("cancelReason", o.getCancelReason());
-        m.put("cancelledAt", o.getCancelledAt());
-        return m;
+        return LabResults.view(o);
     }
 
     private static String abbreviate(String s) {
-        return s.length() > 80 ? s.substring(0, 80) + "…" : s;
+        return LabResults.abbreviate(s);
     }
 
     private void audit(String action, IpdAdmission a, String details) {
