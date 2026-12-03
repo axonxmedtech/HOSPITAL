@@ -34,9 +34,13 @@ import java.util.regex.Pattern;
 @Service
 public class PatientNoticeService {
 
+    private static final String HOSPITAL_NOT_FOUND = "Hospital not found";
+    /** Who an automatic action is recorded as when no one is signed in. */
+    private static final String SYSTEM = "system";
+
     public static final List<String> LANGUAGES = List.of("EN", "HI", "MR");
     static final int MAX_CONTENT = 50_000;
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]++@[^@\\s.]++(?:\\.[^@\\s.]++)+$");
 
     private final PatientPrivacyNoticeRepository notices;
     private final HospitalPrivacySettingsRepository settingsRepository;
@@ -75,16 +79,16 @@ public class PatientNoticeService {
      */
     private PatientPrivacyNotice seed(Long hospitalId) {
         Hospital h = hospitals.lockById(hospitalId)
-                .orElseThrow(() -> new UnauthorizedException("Hospital not found"));
+                .orElseThrow(() -> new UnauthorizedException(HOSPITAL_NOT_FOUND));
         var existing = notices.findFirstByHospitalIdAndStatus(hospitalId, PatientPrivacyNotice.PUBLISHED);
         if (existing.isPresent()) return existing.get();
         PatientPrivacyNotice n = fromTemplate(h, hospitalId);
         n.setVersion(notices.maxVersion(hospitalId) + 1);
         n.setChangeSummary("Standard notice, published automatically");
-        publishInto(n, "system");
+        publishInto(n, SYSTEM);
         PatientPrivacyNotice saved = notices.save(n);
         audit("PATIENT_NOTICE_PUBLISHED", "v" + saved.getVersion() + " (standard text) sha256=" + saved.getContentHash(),
-                hospitalId, saved.getId(), "system");
+                hospitalId, saved.getId(), SYSTEM);
         return saved;
     }
 
@@ -95,7 +99,7 @@ public class PatientNoticeService {
         n.setContentEn(PatientNoticeTemplate.fill("EN", h.getName(), h.getAddress(), contact));
         n.setContentHi(PatientNoticeTemplate.fill("HI", h.getName(), h.getAddress(), contact));
         n.setContentMr(PatientNoticeTemplate.fill("MR", h.getName(), h.getAddress(), contact));
-        n.setCreatedBy(currentEmailOr("system"));
+        n.setCreatedBy(currentEmailOr(SYSTEM));
         n.setCreatedAt(LocalDateTime.now(ZoneId.systemDefault()));
         return n;
     }
@@ -117,7 +121,7 @@ public class PatientNoticeService {
             if (PatientPrivacyNotice.DRAFT.equals(n.getStatus())) {
                 if (fromTemplate) {
                     Hospital h = hospitals.lockById(hospitalId)
-                            .orElseThrow(() -> new UnauthorizedException("Hospital not found"));
+                            .orElseThrow(() -> new UnauthorizedException(HOSPITAL_NOT_FOUND));
                     PatientPrivacyNotice t = fromTemplate(h, hospitalId);
                     n.setContentEn(t.getContentEn());
                     n.setContentHi(t.getContentHi());
@@ -131,7 +135,7 @@ public class PatientNoticeService {
         PatientPrivacyNotice d;
         if (fromTemplate) {
             Hospital h = hospitals.lockById(hospitalId)
-                    .orElseThrow(() -> new UnauthorizedException("Hospital not found"));
+                    .orElseThrow(() -> new UnauthorizedException(HOSPITAL_NOT_FOUND));
             d = fromTemplate(h, hospitalId);
         } else {
             d = new PatientPrivacyNotice();
@@ -139,7 +143,7 @@ public class PatientNoticeService {
             d.setContentEn(base.getContentEn());
             d.setContentHi(base.getContentHi());
             d.setContentMr(base.getContentMr());
-            d.setCreatedBy(currentEmailOr("system"));
+            d.setCreatedBy(currentEmailOr(SYSTEM));
             d.setCreatedAt(LocalDateTime.now(ZoneId.systemDefault()));
         }
         d.setStatus(PatientPrivacyNotice.DRAFT);
@@ -155,7 +159,7 @@ public class PatientNoticeService {
         if (mr != null) d.setContentMr(checked(mr, "Marathi", false));
         if (changeSummary != null) {
             String s = changeSummary.trim();
-            d.setChangeSummary(s.isEmpty() ? null : s.length() > 500 ? s.substring(0, 500) : s);
+            d.setChangeSummary(s.isEmpty() ? null : s.substring(0, Math.min(500, s.length())));
         }
         return notices.save(d);
     }
@@ -168,7 +172,7 @@ public class PatientNoticeService {
             old.setStatus(PatientPrivacyNotice.RETIRED);
             notices.save(old);
         });
-        publishInto(d, currentEmailOr("system"));
+        publishInto(d, currentEmailOr(SYSTEM));
         PatientPrivacyNotice saved = notices.save(d);
         audit("PATIENT_NOTICE_PUBLISHED", "v" + saved.getVersion() + " sha256=" + saved.getContentHash(),
                 d.getHospitalId(), saved.getId(), securityHelper.getCurrentUserEmail());

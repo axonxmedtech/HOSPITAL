@@ -37,7 +37,8 @@ import java.util.Set;
 public class PatientConsentService {
 
     public static final String NOT_RECORDED = "NOT_RECORDED";
-    static final Set<String> GIVEN_BY = Set.of("PATIENT", "GUARDIAN");
+    static final String GUARDIAN = "GUARDIAN";
+    static final Set<String> GIVEN_BY = Set.of("PATIENT", GUARDIAN);
     static final Set<String> METHODS = Set.of("VERBAL", "SIGNED_PAPER");
     static final int ADULT_AGE = 18;
 
@@ -80,12 +81,12 @@ public class PatientConsentService {
     private ConsentChoice validateGiven(ConsentChoice c, LocalDate dateOfBirth) {
         String givenBy = c.givenBy() == null ? "" : c.givenBy().trim().toUpperCase();
         if (!GIVEN_BY.contains(givenBy)) throw new IllegalArgumentException("Choose who gave consent: patient or guardian");
-        if (isMinor(dateOfBirth) && !"GUARDIAN".equals(givenBy)) {
+        if (isMinor(dateOfBirth) && !GUARDIAN.equals(givenBy)) {
             throw new IllegalArgumentException("The patient is under 18: consent must be given by a parent or guardian");
         }
         String gName = null;
         String gRelation = null;
-        if ("GUARDIAN".equals(givenBy)) {
+        if (GUARDIAN.equals(givenBy)) {
             gName = bounded(c.guardianName(), 2, 120, "the guardian's name");
             gRelation = bounded(c.guardianRelation(), 2, 60, "the guardian's relationship to the patient");
         }
@@ -115,7 +116,7 @@ public class PatientConsentService {
 
     /** Consent given later at the desk (after an emergency registration, or an old patient). */
     @Transactional
-    public Map<String, Object> record(String patientPublicId, ConsentChoice c) {
+    public Map<String, Object> recordConsent(String patientPublicId, ConsentChoice c) {
         Patient p = patient(patientPublicId);
         if (c == null) throw new IllegalArgumentException("No consent details");
         save(p, validateGiven(c, p.getDateOfBirth()));
@@ -158,13 +159,17 @@ public class PatientConsentService {
             row.setContentHash(n.getContentHash());
         }
         PatientConsent saved = consents.save(row);
-        audit(PatientConsent.GIVEN.equals(c.status()) ? "PATIENT_CONSENT_GIVEN" : "PATIENT_CONSENT_PENDING",
-                PatientConsent.GIVEN.equals(c.status())
-                        ? "Notice v" + saved.getNoticeVersion() + " (" + c.language() + "), by " + c.givenBy()
-                        + (c.guardianName() != null ? " " + c.guardianName() + " (" + c.guardianRelation() + ")" : "")
-                        + ", " + c.method()
-                        : "Pending: " + c.note(), p, saved);
+        boolean given = PatientConsent.GIVEN.equals(c.status());
+        audit(given ? "PATIENT_CONSENT_GIVEN" : "PATIENT_CONSENT_PENDING",
+                given ? givenDetail(c, saved) : "Pending: " + c.note(), p, saved);
         return saved;
+    }
+
+    /** "Notice v2 (EN), by GUARDIAN Asha (Mother), VERBAL" for the audit trail. */
+    private static String givenDetail(ConsentChoice c, PatientConsent saved) {
+        String guardian = c.guardianName() == null ? "" : " " + c.guardianName() + " (" + c.guardianRelation() + ")";
+        return "Notice v" + saved.getNoticeVersion() + " (" + c.language() + "), by " + c.givenBy() + guardian
+                + ", " + c.method();
     }
 
     private PatientConsent base(Patient p) {

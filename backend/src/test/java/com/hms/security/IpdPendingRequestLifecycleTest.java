@@ -216,14 +216,14 @@ class IpdPendingRequestLifecycleTest {
         opdBill.setCustomId("BIL-" + uniq());
         billingRepository.save(opdBill);
         // The consultation: no prescribed medicines, so the sheet falls back to the visit's bill items.
-        com.hms.entity.MedicalRecord record = new com.hms.entity.MedicalRecord();
-        record.setPublicId("mr-" + uniq());
-        record.setHospitalId(hospitalId);
-        record.setPatientId(patientId);
-        record.setDoctorId(doctorId);
-        record.setOpdId(opdId);
-        record.setCreatedAt(java.time.LocalDateTime.now(java.time.ZoneId.systemDefault()));
-        medicalRecordRepository.save(record);
+        com.hms.entity.MedicalRecord consultation = new com.hms.entity.MedicalRecord();
+        consultation.setPublicId("mr-" + uniq());
+        consultation.setHospitalId(hospitalId);
+        consultation.setPatientId(patientId);
+        consultation.setDoctorId(doctorId);
+        consultation.setOpdId(opdId);
+        consultation.setCreatedAt(java.time.LocalDateTime.now(java.time.ZoneId.systemDefault()));
+        medicalRecordRepository.save(consultation);
 
         assertThat(admit().getStatusCode().value()).isEqualTo(200);
         assertThat(billingRepository.findByOpdIdAndHospitalId(opdId, opdBill.getHospitalId()))

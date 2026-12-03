@@ -74,22 +74,7 @@ public class FacilityDataExportService {
                 Set<String> existing = existingTables();
                 writeTable(zip, "hospitals", "id = ?", 1, hospital.getId(), counts);
                 for (TenantTables.TenantTable t : TenantTables.all()) {
-                    if (t.ownership() == TenantTables.Ownership.GLOBAL || "hospitals".equals(t.table())) continue;
-                    if (!existing.contains(t.table())) {
-                        skipped.add(t.table() + " (not in this database)");
-                        continue;
-                    }
-                    String where = t.where();
-                    int binds = t.binds();
-                    if (where == null || where.isBlank()) {
-                        where = parentPredicate(t.table());
-                        binds = where == null ? 0 : 1;
-                    }
-                    if (where == null) {
-                        skipped.add(t.table() + " (no facility key)");
-                        continue;
-                    }
-                    writeTable(zip, t.table(), where, binds, hospital.getId(), counts);
+                    exportTable(zip, t, existing, hospital.getId(), counts, skipped);
                 }
                 if (withFiles && existing.contains("patient_documents")) {
                     counts.put("documents/ (files)", writeDocuments(zip, hospital.getId(), missingFiles));
@@ -105,6 +90,30 @@ public class FacilityDataExportService {
             }
         });
         return counts;
+    }
+
+    /**
+     * One registry table into the ZIP, or a line in {@code skipped} saying why not: not in this
+     * database, or no way to reach the facility's rows.
+     */
+    private void exportTable(ZipOutputStream zip, TenantTables.TenantTable t, Set<String> existing, Long hospitalId,
+                             Map<String, Integer> counts, List<String> skipped) {
+        if (t.ownership() == TenantTables.Ownership.GLOBAL || "hospitals".equals(t.table())) return;
+        if (!existing.contains(t.table())) {
+            skipped.add(t.table() + " (not in this database)");
+            return;
+        }
+        String where = t.where();
+        int binds = t.binds();
+        if (where == null || where.isBlank()) {
+            where = parentPredicate(t.table());
+            binds = 1;
+        }
+        if (where == null) {
+            skipped.add(t.table() + " (no facility key)");
+            return;
+        }
+        writeTable(zip, t.table(), where, binds, hospitalId, counts);
     }
 
     private void writeTable(ZipOutputStream zip, String table, String where, int binds, Long hospitalId,
@@ -172,7 +181,8 @@ public class FacilityDataExportService {
     /** A ZIP entry name that is a plain file name: no paths, no traversal, no odd characters. */
     static String safeName(String s) {
         String v = s == null ? "file" : s.replaceAll("[^A-Za-z0-9._-]", "_").replaceAll("\\.{2,}", "_");
-        return v.isBlank() ? "file" : (v.length() > 120 ? v.substring(v.length() - 120) : v);
+        if (v.isBlank()) return "file";
+        return v.substring(Math.max(0, v.length() - 120));
     }
 
     /** For a table the registry gives no predicate for: reach the facility through a parent column. */

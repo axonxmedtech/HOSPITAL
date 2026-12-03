@@ -44,6 +44,9 @@ import java.util.Set;
 @Service
 public class IncidentService {
 
+    private static final String STATE = "state";
+    private static final String SECURITY_INCIDENT = "SECURITY_INCIDENT";
+
     static final Set<String> SEVERITIES = Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL");
     static final List<String> FLOW = List.of(SecurityIncident.OPEN, SecurityIncident.CONTAINED,
             SecurityIncident.RESOLVED, SecurityIncident.CLOSED);
@@ -113,9 +116,14 @@ public class IncidentService {
         return view(saved, true);
     }
 
+    private static Set<String> statusesFor(String view) {
+        if ("ALL".equalsIgnoreCase(view)) return ALL;
+        if ("CLOSED".equalsIgnoreCase(view)) return Set.of(SecurityIncident.CLOSED);
+        return ACTIVE;
+    }
+
     public Map<String, Object> list(Long owner, String view, int page, int size) {
-        Set<String> statuses = "ALL".equalsIgnoreCase(view) ? ALL
-                : "CLOSED".equalsIgnoreCase(view) ? Set.of(SecurityIncident.CLOSED) : ACTIVE;
+        Set<String> statuses = statusesFor(view);
         PageRequest pr = PageRequest.of(Math.max(0, page), Pages.cap(size));
         Page<SecurityIncident> p = owner == null ? incidents.platformIncidents(statuses, pr)
                 : incidents.facilityIncidents(owner, statuses, pr);
@@ -142,17 +150,29 @@ public class IncidentService {
         if (SecurityIncident.CLOSED.equals(i.getStatus())) throw new IllegalArgumentException("This incident is closed");
         if (u == null) throw new IllegalArgumentException("Nothing to update");
         List<String> changes = new ArrayList<>();
+        applyFacts(i, u, owner, changes);
+        applyFindings(i, u, changes);
+        applyStatus(i, u.status(), changes);
+        if (changes.isEmpty()) return view(i, true);
+        SecurityIncident saved = incidents.save(i);
+        event(saved, "UPDATED", String.join("; ", changes));
+        audit(saved, "SECURITY_INCIDENT_UPDATED", String.join("; ", changes));
+        return view(saved, true);
+    }
+
+    /** Severity, personal data, CERT-In flag, data categories and count. */
+    private void applyFacts(SecurityIncident i, IncidentUpdate u, Long owner, List<String> changes) {
         if (u.severity() != null && !u.severity().equalsIgnoreCase(i.getSeverity())) {
             changes.add("severity " + i.getSeverity() + " → " + severity(u.severity()));
             i.setSeverity(severity(u.severity()));
         }
         if (u.personalDataAffected() != null && !u.personalDataAffected().equals(i.getPersonalDataAffected())) {
             i.setPersonalDataAffected(u.personalDataAffected());
-            changes.add("personal data affected: " + (u.personalDataAffected() ? "yes" : "no"));
+            changes.add("personal data affected: " + yesNo(u.personalDataAffected()));
         }
         if (u.certInRequired() != null && owner == null && !u.certInRequired().equals(i.getCertInRequired())) {
             i.setCertInRequired(u.certInRequired());
-            changes.add("CERT-In reportable: " + (u.certInRequired() ? "yes" : "no"));
+            changes.add("CERT-In reportable: " + yesNo(u.certInRequired()));
         }
         if (u.dataCategories() != null) {
             i.setDataCategories(optional(u.dataCategories(), 500));
@@ -162,6 +182,10 @@ public class IncidentService {
             i.setAffectedCount(count(u.affectedCount()));
             changes.add("people affected: " + i.getAffectedCount());
         }
+    }
+
+    /** Root cause and remediation. */
+    private void applyFindings(SecurityIncident i, IncidentUpdate u, List<String> changes) {
         if (u.rootCause() != null) {
             i.setRootCause(optional(u.rootCause(), 4000));
             changes.add("root cause recorded");
@@ -170,27 +194,44 @@ public class IncidentService {
             i.setRemediation(optional(u.remediation(), 4000));
             changes.add("remediation recorded");
         }
-        if (u.status() != null && !u.status().equalsIgnoreCase(i.getStatus())) {
-            String to = u.status().trim().toUpperCase();
-            int from = FLOW.indexOf(i.getStatus());
-            int target = FLOW.indexOf(to);
-            if (target < 0) throw new IllegalArgumentException("Unknown status");
-            if (target < from) throw new IllegalArgumentException("An incident's status only moves forward");
-            if (SecurityIncident.CLOSED.equals(to)) {
-                if (isBlank(i.getRootCause()) || isBlank(i.getRemediation())) {
-                    throw new IllegalArgumentException("Record the root cause and what was done before closing");
-                }
-                i.setClosedBy(email());
-                i.setClosedAt(LocalDateTime.now(ZoneId.systemDefault()));
+    }
+
+    /** Status moves forward only; closing needs the root cause and the remediation. */
+    private void applyStatus(SecurityIncident i, String requested, List<String> changes) {
+        if (requested == null || requested.equalsIgnoreCase(i.getStatus())) return;
+        String to = requested.trim().toUpperCase();
+        int from = FLOW.indexOf(i.getStatus());
+        int target = FLOW.indexOf(to);
+        if (target < 0) throw new IllegalArgumentException("Unknown status");
+        if (target < from) throw new IllegalArgumentException("An incident's status only moves forward");
+        if (SecurityIncident.CLOSED.equals(to)) {
+            if (isBlank(i.getRootCause()) || isBlank(i.getRemediation())) {
+                throw new IllegalArgumentException("Record the root cause and what was done before closing");
             }
-            changes.add("status " + i.getStatus() + " → " + to);
-            i.setStatus(to);
+            i.setClosedBy(email());
+            i.setClosedAt(LocalDateTime.now(ZoneId.systemDefault()));
         }
-        if (changes.isEmpty()) return view(i, true);
-        SecurityIncident saved = incidents.save(i);
-        event(saved, "UPDATED", String.join("; ", changes));
-        audit(saved, "SECURITY_INCIDENT_UPDATED", String.join("; ", changes));
-        return view(saved, true);
+        changes.add("status " + i.getStatus() + " → " + to);
+        i.setStatus(to);
+    }
+
+    /** When a report was sent: now by default, never in the future nor before detection. */
+    private static LocalDateTime reportTime(LocalDateTime at, LocalDateTime detectedAt) {
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
+        LocalDateTime when = at == null ? now : at;
+        if (when.isAfter(now.plusMinutes(5))) throw new IllegalArgumentException("The report time is in the future");
+        if (when.isBefore(detectedAt)) throw new IllegalArgumentException("The report time is before the incident was detected");
+        return when;
+    }
+
+    private static String yesNo(boolean b) {
+        return b ? "yes" : "no";
+    }
+
+    /** A reference cut to the column's 120 characters (null stays null). */
+    private static String ref120(String ref) {
+        if (ref == null || ref.length() <= 120) return ref;
+        return ref.substring(0, 120);
     }
 
     /**
@@ -200,20 +241,18 @@ public class IncidentService {
     @Transactional
     public Map<String, Object> recordReport(Long owner, Long id, String kind, LocalDateTime at, String reference) {
         SecurityIncident i = load(owner, id);
-        LocalDateTime when = at == null ? LocalDateTime.now(ZoneId.systemDefault()) : at;
-        if (when.isAfter(LocalDateTime.now(ZoneId.systemDefault()).plusMinutes(5))) throw new IllegalArgumentException("The report time is in the future");
-        if (when.isBefore(i.getDetectedAt())) throw new IllegalArgumentException("The report time is before the incident was detected");
+        LocalDateTime when = reportTime(at, i.getDetectedAt());
         String ref = optional(reference, 1000);
         String k = kind == null ? "" : kind.trim().toUpperCase();
         switch (k) {
             case "CERT_IN" -> {
                 if (owner != null) throw new IllegalArgumentException("CERT-In reports are filed by AxonX");
                 i.setCertInReportedAt(when);
-                i.setCertInReference(ref == null ? null : ref.length() > 120 ? ref.substring(0, 120) : ref);
+                i.setCertInReference(ref120(ref));
             }
             case "BOARD" -> {
                 i.setBoardReportedAt(when);
-                i.setBoardReference(ref == null ? null : ref.length() > 120 ? ref.substring(0, 120) : ref);
+                i.setBoardReference(ref120(ref));
             }
             case "PRINCIPALS" -> {
                 i.setPrincipalsNotifiedAt(when);
@@ -244,8 +283,8 @@ public class IncidentService {
         int pending = 0;
         for (SecurityIncident i : incidents.activePlatformIncidents()) {
             for (Map<String, Object> d : deadlines(i)) {
-                if ("OVERDUE".equals(d.get("state"))) overdue++;
-                else if ("PENDING".equals(d.get("state"))) pending++;
+                if ("OVERDUE".equals(d.get(STATE))) overdue++;
+                else if ("PENDING".equals(d.get(STATE))) pending++;
             }
         }
         Map<String, Object> out = new LinkedHashMap<>();
@@ -275,13 +314,13 @@ public class IncidentService {
             n.setNotifiedAt(LocalDateTime.now(ZoneId.systemDefault()));
             notices.save(n);
             for (User admin : users.findByHospitalIdAndRoleAndIsActiveTrue(h.getId(), "HOSPITAL_ADMIN")) {
-                notificationService.create(admin.getId(), h.getId(), "SECURITY_INCIDENT",
+                notificationService.create(admin.getId(), h.getId(), SECURITY_INCIDENT,
                         "Security notice from AxonX", abbreviate(i.getTitle() + ": " + msg, 480),
                         "SECURITY_INCIDENT_NOTICE", n.getId());
             }
             try {
                 auditLogService.logAction("SECURITY_INCIDENT_NOTICE_RECEIVED", i.getTitle(), email(), h.getId(),
-                        "SECURITY_INCIDENT", String.valueOf(i.getId()), null);
+                        SECURITY_INCIDENT, String.valueOf(i.getId()), null);
             } catch (Exception e) { /* best-effort */ }
             names.add(h.getName());
             sent++;
@@ -411,10 +450,14 @@ public class IncidentService {
         m.put("label", label);
         m.put("dueAt", due);
         m.put("doneAt", done);
-        String state = done != null ? (done.isAfter(due) ? "LATE" : "ON_TIME")
-                : LocalDateTime.now(ZoneId.systemDefault()).isAfter(due) ? "OVERDUE" : "PENDING";
-        m.put("state", state);
+        m.put(STATE, deadlineState(due, done));
         return m;
+    }
+
+    /** ON_TIME / LATE once done; PENDING / OVERDUE while not. */
+    static String deadlineState(LocalDateTime due, LocalDateTime done) {
+        if (done != null) return done.isAfter(due) ? "LATE" : "ON_TIME";
+        return LocalDateTime.now(ZoneId.systemDefault()).isAfter(due) ? "OVERDUE" : "PENDING";
     }
 
     private static Map<String, Object> noticeView(IncidentFacilityNotice n) {
@@ -489,7 +532,7 @@ public class IncidentService {
     private void audit(SecurityIncident i, String action, String details) {
         try {
             auditLogService.logAction(action, "INC-" + i.getId() + ": " + details, email(), i.getHospitalId(),
-                    "SECURITY_INCIDENT", String.valueOf(i.getId()), null);
+                    SECURITY_INCIDENT, String.valueOf(i.getId()), null);
         } catch (Exception e) { /* best-effort */ }
     }
 }

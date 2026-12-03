@@ -152,7 +152,7 @@ public class WardService {
         Long hospitalId = securityHelper.getCurrentHospitalId();
         java.util.Set<Long> theatres = theatreIds(hospitalId);
         return wardRepository.findGeneralWardsByHospitalId(hospitalId)
-                .stream().map(w -> toResponse(w, theatres)).collect(Collectors.toList());
+                .stream().map(w -> toResponse(w, theatres)).toList();
     }
 
     /**

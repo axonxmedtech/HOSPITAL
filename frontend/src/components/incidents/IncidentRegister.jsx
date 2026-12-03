@@ -21,6 +21,14 @@ const localInput = (d = new Date()) => {
 };
 const input = 'mt-1 w-full border border-gray-300 rounded-lg px-3 py-2';
 
+const VIEW_LABEL = { OPEN: 'Active', CLOSED: 'Closed', ALL: 'All' };
+
+/** "CERT-In: due 2 Dec, 4:00 pm, done 2 Dec, 3:10 pm" for a deadline chip's tooltip. */
+const deadlineTitle = (d) => {
+  const done = d.doneAt ? `, done ${when(d.doneAt)}` : '';
+  return `${d.label}: due ${when(d.dueAt)}${done}`;
+};
+
 const Deadlines = ({ deadlines }) =>
   deadlines?.length ? (
     <div className="flex flex-wrap gap-1">
@@ -28,7 +36,7 @@ const Deadlines = ({ deadlines }) =>
         <span
           key={d.key}
           className={`px-2 py-0.5 rounded text-xs font-semibold ${DEADLINE_TONE[d.state] || ''}`}
-          title={`${d.label}: due ${when(d.dueAt)}${d.doneAt ? `, done ${when(d.doneAt)}` : ''}`}
+          title={deadlineTitle(d)}
         >
           {d.label}: {DEADLINE_LABEL[d.state]}
           {d.state === 'PENDING' || d.state === 'OVERDUE' ? ` ${when(d.dueAt)}` : ''}
@@ -213,7 +221,7 @@ const IncidentRegister = ({ scope }) => {
               view === v ? 'bg-sky-700 text-white' : 'bg-white border border-gray-300 text-gray-700'
             }`}
           >
-            {v === 'OPEN' ? 'Active' : v === 'CLOSED' ? 'Closed' : 'All'}
+            {VIEW_LABEL[v] || 'All'}
           </button>
         ))}
         {!form && (
@@ -560,7 +568,7 @@ const IncidentRegister = ({ scope }) => {
 
           <ol className="text-xs text-gray-600 space-y-1 border-l-2 border-gray-200 pl-3">
             {(selected.events || []).map((e, idx) => (
-              <li key={idx}>
+              <li key={`${e.at}-${e.type}-${idx}`}>
                 {when(e.at)} · {e.by} · {e.type.replaceAll('_', ' ').toLowerCase()}
                 {e.note ? ` — ${e.note}` : ''}
               </li>

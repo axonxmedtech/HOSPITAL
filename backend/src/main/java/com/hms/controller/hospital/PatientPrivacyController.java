@@ -106,9 +106,9 @@ public class PatientPrivacyController {
 
     @PostMapping({"/hospital/patients/{publicId}/privacy-consent", "/clinic/patients/{publicId}/privacy-consent"})
     @PreAuthorize(DESK)
-    public ResponseEntity<ApiResponse<Map<String, Object>>> record(@PathVariable String publicId,
+    public ResponseEntity<ApiResponse<Map<String, Object>>> recordConsent(@PathVariable String publicId,
                                                                    @RequestBody ConsentChoice choice) {
-        return ResponseEntity.ok(ApiResponse.ok("Consent recorded", consentService.record(publicId, choice)));
+        return ResponseEntity.ok(ApiResponse.ok("Consent recorded", consentService.recordConsent(publicId, choice)));
     }
 
     @PostMapping({"/hospital/patients/{publicId}/privacy-consent/withdraw",

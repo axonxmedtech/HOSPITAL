@@ -39,7 +39,9 @@ const PrivacyConsentFields = ({
   }, []);
 
   const set = (patch) => onChange({ language: lang, method: 'VERBAL', ...v, ...patch });
-  const choice = v.status === 'PENDING' ? 'PENDING' : v.status === 'GIVEN' ? v.givenBy || '' : '';
+  let choice = '';
+  if (v.status === 'PENDING') choice = 'PENDING';
+  else if (v.status === 'GIVEN') choice = v.givenBy || '';
 
   const choose = (c) => {
     if (c === 'PENDING') set({ status: 'PENDING', givenBy: null });

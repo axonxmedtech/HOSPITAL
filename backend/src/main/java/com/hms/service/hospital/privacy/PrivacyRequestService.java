@@ -33,7 +33,8 @@ import java.util.Set;
 @Service
 public class PrivacyRequestService {
 
-    public static final Set<String> TYPES = Set.of("ACCESS", "CORRECTION", "ERASURE", "NOMINATION", "GRIEVANCE");
+    public static final String NOMINATION = "NOMINATION";
+    public static final Set<String> TYPES = Set.of("ACCESS", "CORRECTION", "ERASURE", NOMINATION, "GRIEVANCE");
     static final Set<String> ACTIVE = Set.of(PrivacyRequest.OPEN, PrivacyRequest.IN_PROGRESS);
     static final Set<String> CLOSED = Set.of(PrivacyRequest.COMPLETED, PrivacyRequest.REJECTED);
     static final Set<String> ALL = Set.of(PrivacyRequest.OPEN, PrivacyRequest.IN_PROGRESS,
@@ -87,7 +88,7 @@ public class PrivacyRequestService {
         q.setRequesterRelation(optional(r.requesterRelation(), 60));
         q.setRequesterContact(optional(r.requesterContact(), 120));
         q.setDetails(required(r.details(), 3, 2000, "what is being asked"));
-        if ("NOMINATION".equals(type)) {
+        if (NOMINATION.equals(type)) {
             q.setNomineeName(required(r.nomineeName(), 2, 120, "the nominee's name"));
             q.setNomineeRelation(required(r.nomineeRelation(), 2, 60, "the nominee's relationship"));
             q.setNomineeContact(optional(r.nomineeContact(), 120));
@@ -182,7 +183,7 @@ public class PrivacyRequestService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("requests", rows);
         out.put("nominee", requests.findFirstByHospitalIdAndPatientIdAndTypeAndStatusOrderByClosedAtDesc(
-                p.getHospitalId(), p.getId(), "NOMINATION", PrivacyRequest.COMPLETED).map(n -> {
+                p.getHospitalId(), p.getId(), NOMINATION, PrivacyRequest.COMPLETED).map(n -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("name", n.getNomineeName());
                     m.put("relation", n.getNomineeRelation());
@@ -213,8 +214,7 @@ public class PrivacyRequestService {
     private Map<String, Object> view(PrivacyRequest q, boolean withEvents) {
         Patient p = q.getPatientId() == null ? null
                 : patients.findByIdAndHospitalId(q.getPatientId(), q.getHospitalId()).orElse(null);
-        Map<String, Object> m = view(q, p, withEvents);
-        return m;
+        return view(q, p, withEvents);
     }
 
     private Map<String, Object> view(PrivacyRequest q, Patient p, boolean withEvents) {

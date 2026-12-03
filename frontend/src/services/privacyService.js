@@ -87,8 +87,9 @@ export const NOTICE_LANGUAGES = [
 /** The notice text in a language, falling back to English. */
 export const noticeText = (notice, lang) => {
   if (!notice) return '';
-  const t = lang === 'HI' ? notice.contentHi : lang === 'MR' ? notice.contentMr : notice.contentEn;
-  return t && t.trim() ? t : notice.contentEn;
+  const byLang = { HI: notice.contentHi, MR: notice.contentMr };
+  const t = byLang[lang] ?? notice.contentEn;
+  return t?.trim() ? t : notice.contentEn;
 };
 
 /** Whole years from a "YYYY-MM-DD" date of birth. */

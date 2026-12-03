@@ -62,8 +62,9 @@ public interface BedRepository extends JpaRepository<Bed, Long> {
      * <p>Grouping in SQL rather than loading the beds and counting in Java: the occupancy card
      * needs five numbers, not the ward's furniture. Statuses are free text at the column level, so
      * the caller must treat anything outside the four known values as unknown rather than assume.
+     *
+     * <p>Inpatient beds only: a ward converted into an operation theatre is not counted.
      */
-    /** Inpatient beds by status: a ward converted into an operation theatre is not counted. */
     @Query("SELECT b.status, COUNT(b) FROM Bed b WHERE b.hospitalId = :hospitalId"
             + " AND b.wardId NOT IN (SELECT r.sourceWardId FROM OtRoom r WHERE r.hospitalId = :hospitalId"
             + " AND r.isActive = true AND r.sourceWardId IS NOT NULL) GROUP BY b.status")

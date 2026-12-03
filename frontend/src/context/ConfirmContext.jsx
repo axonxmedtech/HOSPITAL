@@ -38,7 +38,7 @@ export function ConfirmProvider({ children }) {
       new Promise((resolve) => {
         resolveRef.current?.(null);
         resolveRef.current = (answer) => resolve(answer === false ? null : answer);
-        setRequest({ ...(options || {}), isPrompt: true });
+        setRequest({ ...options, isPrompt: true });
       }),
     []
   );

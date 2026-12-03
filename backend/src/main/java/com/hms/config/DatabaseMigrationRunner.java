@@ -330,8 +330,8 @@ public class DatabaseMigrationRunner {
         ensurePrivacyRequestTables(); // V54 — patient rights requests + grievances
         ensureSecurityIncidentTables(); // V55 — breach register + facility notices
         addColumnIfMissing("ot_rooms", "charge_per_hour", DECIMAL_10_2_NULL); // V56 — OT charges
-        addColumnIfMissing("surgeries", "surgeon_fee", DECIMAL_10_2_NULL); // V56
-        addColumnIfMissing("surgeries", "anaesthetist_fee", DECIMAL_10_2_NULL); // V56
+        addColumnIfMissing(SURGERIES_TABLE, "surgeon_fee", DECIMAL_10_2_NULL); // V56
+        addColumnIfMissing(SURGERIES_TABLE, "anaesthetist_fee", DECIMAL_10_2_NULL); // V56
         ensurePerFacilityNumbers(); // V57 — opd.hospital_id, per-facility OPD case numbers
         ensureUnitPricesAreDecimal(); // V58 — unit prices as exact money
         

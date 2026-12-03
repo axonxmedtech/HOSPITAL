@@ -32,6 +32,17 @@ const formatWhen = (iso) => {
  * for an old patient), withdraw, and print the notice + consent slip for signature.
  * `patientId` is the patient's public id (or numeric id); `dateOfBirth` drives the guardian rule.
  */
+
+const NOTE_LABEL = { EMERGENCY: 'Emergency registration', APPOINTMENT: 'Booked by appointment' };
+
+/** One history row in words: who gave consent, on which notice, how — or why it is pending. */
+const consentDetail = (h) => {
+  if (h.status !== 'GIVEN') return NOTE_LABEL[h.note] || h.note;
+  const who = h.givenBy === 'GUARDIAN' ? `${h.guardianName} (${h.guardianRelation})` : 'Patient';
+  const how = h.method === 'SIGNED_PAPER' ? 'signed slip' : 'explained verbally';
+  return `${who} · notice v${h.noticeVersion} · ${h.language} · ${how}`;
+};
+
 const PrivacyConsentPanel = ({ patientId, dateOfBirth, onChanged }) => {
   const { success, error: toastError } = useToast();
   const [data, setData] = useState(null);
@@ -252,15 +263,7 @@ const PrivacyConsentPanel = ({ patientId, dateOfBirth, onChanged }) => {
               <tr key={`${h.recordedAt}-${i}`} className="border-b last:border-0 align-top">
                 <td className="py-1 pr-2 whitespace-nowrap">{formatWhen(h.recordedAt)}</td>
                 <td className="py-1 pr-2">{CONSENT_LABEL[h.status] || h.status}</td>
-                <td className="py-1 pr-2">
-                  {h.status === 'GIVEN'
-                    ? `${h.givenBy === 'GUARDIAN' ? `${h.guardianName} (${h.guardianRelation})` : 'Patient'} · notice v${h.noticeVersion} · ${h.language} · ${h.method === 'SIGNED_PAPER' ? 'signed slip' : 'explained verbally'}`
-                    : h.note === 'EMERGENCY'
-                      ? 'Emergency registration'
-                      : h.note === 'APPOINTMENT'
-                        ? 'Booked by appointment'
-                        : h.note}
-                </td>
+                <td className="py-1 pr-2">{consentDetail(h)}</td>
                 <td className="py-1 pr-2">{h.recordedBy}</td>
               </tr>
             ))}

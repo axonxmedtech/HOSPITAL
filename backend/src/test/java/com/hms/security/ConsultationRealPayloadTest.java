@@ -286,7 +286,6 @@ class ConsultationRealPayloadTest {
 
     // -- fixtures ----------------------------------------------------------------
 
-    /** The payload ConsultationModal builds, with the parts under test substituted in. */
     /**
      * Audit 2.9: an admin's direct consultation (no visit, no appointment) used to be recorded
      * under "the first active doctor". With one doctor that is unambiguous; with several it is a
@@ -304,6 +303,7 @@ class ConsultationRealPayloadTest {
         assertThat(guessed.getBody()).contains("which doctor");
     }
 
+    /** The payload ConsultationModal builds, with the parts under test substituted in. */
     private String uiPayload(Long opdId, String... extras) {
         StringBuilder b = new StringBuilder("{\"appointmentId\":null")
                 .append(",\"opdId\":").append(opdId)

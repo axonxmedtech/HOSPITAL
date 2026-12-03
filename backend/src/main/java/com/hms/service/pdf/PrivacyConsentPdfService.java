@@ -26,6 +26,8 @@ import java.time.format.DateTimeFormatter;
 @Service
 public class PrivacyConsentPdfService {
 
+    private static final String SIGN_LINE = ": ______________________________";
+
     private static final Font EN_TEXT = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.NORMAL, Color.BLACK);
     private static final Font EN_BOLD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Font.BOLD, Color.BLACK);
 
@@ -61,9 +63,9 @@ public class PrivacyConsentPdfService {
         doc.add(new Paragraph(" ", text));
         doc.add(new Paragraph(statement(lang), text));
         doc.add(new Paragraph(" ", text));
-        doc.add(new Paragraph(label(lang, "sign") + ": ______________________________", text));
-        doc.add(new Paragraph(label(lang, "guardian") + ": ______________________________", text));
-        doc.add(new Paragraph(label(lang, "staff") + ": ______________________________", text));
+        doc.add(new Paragraph(label(lang, "sign") + SIGN_LINE, text));
+        doc.add(new Paragraph(label(lang, "guardian") + SIGN_LINE, text));
+        doc.add(new Paragraph(label(lang, "staff") + SIGN_LINE, text));
         doc.add(new Paragraph(label(lang, "date") + ": " + LocalDate.now(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM-yyyy")), text));
         Paragraph ref = new Paragraph("Notice v" + notice.getVersion() + " · " + abbreviate(notice.getContentHash()), EN_TEXT);
         ref.setSpacingBefore(18);

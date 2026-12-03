@@ -169,7 +169,7 @@ class PatientConsentServiceTest {
     void anotherHospitalsPatient_isNotFound() {
         when(patients.findByPublicIdAndHospitalId("PAT-X", HOSPITAL)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.view("PAT-X")).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.record("PAT-X", given("PATIENT", null, null)))
+        assertThatThrownBy(() -> service.recordConsent("PAT-X", given("PATIENT", null, null)))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 }
