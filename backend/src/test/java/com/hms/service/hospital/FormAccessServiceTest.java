@@ -27,6 +27,7 @@ class FormAccessServiceTest {
     @Mock SecurityContextHelper securityHelper;
     @Mock AuditLogService auditLogService;
     @Mock com.hms.security.HospitalWebSocketHandler webSocketHandler;
+    @Mock HospitalStaffing staffing;
     @InjectMocks FormAccessService service;
 
     @Test void list_defaultsToEnabledBoth_whenNoRows() {
@@ -143,5 +144,58 @@ class FormAccessServiceTest {
         assertThatThrownBy(() -> service.assertEnabled("GA_CONSENT"))
                 .isInstanceOf(org.springframework.security.access.AccessDeniedException.class)
                 .hasMessageContaining("turned off");
+    }
+
+    private void staffed(boolean hasNurses) {
+        when(staffing.of(7L)).thenReturn(new HospitalStaffing.Snapshot(true, false, hasNurses, hasNurses, false));
+    }
+
+    @Test void receptionist_inANursingHospital_editsVitalsOnly_underTheDefaultBoth() {
+        when(securityHelper.getCurrentHospitalId()).thenReturn(7L);
+        when(repository.findByHospitalId(7L)).thenReturn(List.of());
+        staffed(true);
+
+        Map<String, String> v = service.effectiveForRole("RECEPTIONIST");
+
+        assertThat(v.get("VITALS")).isEqualTo("EDITABLE");
+        assertThat(v.get("MEDICATION")).as("medication follows its own recorder setting").isEqualTo("EDITABLE");
+        for (String k : List.of("NOTES", "INITIAL_ASSESSMENT", "VULNERABILITY_ASSESSMENT", "SUGAR_CHART",
+                "VENTILATOR", "SEVERITY_SCORE")) {
+            assertThat(v.get(k)).as(k).isEqualTo("READ_ONLY");
+        }
+        assertThat(service.effectiveForRole("NURSE").get("NOTES")).isEqualTo("EDITABLE");
+        assertThat(service.effectiveForRole("DOCTOR").get("NOTES")).isEqualTo("EDITABLE");
+    }
+
+    @Test void receptionist_inAHospitalWithoutNurses_stillFillsTheIpdForms() {
+        when(securityHelper.getCurrentHospitalId()).thenReturn(7L);
+        when(repository.findByHospitalId(7L)).thenReturn(List.of());
+        staffed(false);
+
+        Map<String, String> v = service.effectiveForRole("RECEPTIONIST");
+
+        assertThat(v.get("NOTES")).isEqualTo("EDITABLE");
+        assertThat(v.get("SUGAR_CHART")).isEqualTo("EDITABLE");
+    }
+
+    @Test void receptionist_namedAsTheEditor_mayEdit_evenWithNursing() {
+        when(securityHelper.getCurrentHospitalId()).thenReturn(7L);
+        HospitalFormAccess reception = new HospitalFormAccess();
+        reception.setHospitalId(7L); reception.setFormKey("NOTES"); reception.setEnabled(true); reception.setAccessRole("RECEPTION");
+        when(repository.findByHospitalId(7L)).thenReturn(List.of(reception));
+        lenient().when(staffing.of(7L)).thenReturn(new HospitalStaffing.Snapshot(true, false, true, true, false));
+
+        assertThat(service.effectiveForRole("RECEPTIONIST").get("NOTES")).isEqualTo("EDITABLE");
+    }
+
+    @Test void receptionist_cannotWriteANursingNote_inANursingHospital() {
+        when(securityHelper.getCurrentHospitalId()).thenReturn(7L);
+        when(securityHelper.getCurrentUserRole()).thenReturn("RECEPTIONIST");
+        when(repository.findByHospitalId(7L)).thenReturn(List.of());
+        staffed(true);
+
+        assertThatThrownBy(() -> service.assertCanEdit("NOTES"))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        org.assertj.core.api.Assertions.assertThatCode(() -> service.assertCanEdit("VITALS")).doesNotThrowAnyException();
     }
 }
