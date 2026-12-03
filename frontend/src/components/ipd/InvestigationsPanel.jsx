@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import hospitalService from '../../services/hospitalService';
 import { extractApiError } from '../../utils/apiError';
+import { keyForAct, newIdempotencyKey } from '../../utils/idempotencyKey';
+import { LabCancelDialog, LabResultDialog } from '../lab/LabTestDialogs';
 
 const STATUS = {
   ORDERED: { label: 'Ordered', cls: 'bg-amber-50 text-amber-800' },
@@ -28,6 +30,8 @@ export default function InvestigationsPanel({ admissionId, canOrder = false, can
   const { success, error: toastError } = useToast();
   const [list, setList] = useState(null);
   const [form, setForm] = useState({ tests: '', priority: 'ROUTINE', notes: '' });
+  // One nonce per order being written; renewed after it is placed (see keyForAct).
+  const orderNonce = useRef(newIdempotencyKey('lab'));
   const [saving, setSaving] = useState(false);
   const [resultFor, setResultFor] = useState(null); // { publicId, testName, text }
   const [cancelFor, setCancelFor] = useState(null); // { publicId, testName, reason }
@@ -72,10 +76,15 @@ export default function InvestigationsPanel({ admissionId, canOrder = false, can
           tests,
           priority: form.priority,
           notes: form.notes.trim() || null,
+          // Same tests resent -> same key -> ordered once; an edited order -> a new key.
+          idempotencyKey: keyForAct(orderNonce.current, [tests, form.priority, form.notes.trim()]),
         }),
       `${tests.length} test${tests.length === 1 ? '' : 's'} ordered`
     );
-    if (ok) setForm({ tests: '', priority: 'ROUTINE', notes: '' });
+    if (ok) {
+      setForm({ tests: '', priority: 'ROUTINE', notes: '' });
+      orderNonce.current = newIdempotencyKey('lab');
+    }
   };
 
   return (
@@ -205,104 +214,42 @@ export default function InvestigationsPanel({ admissionId, canOrder = false, can
       )}
 
       {resultFor && (
-        <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 px-4">
-          <dialog
-            open
-            aria-modal="true"
-            aria-label={`Result for ${resultFor.testName}`}
-            className="relative m-0 border-0 text-gray-900 bg-white rounded-lg w-full max-w-md p-6"
-          >
-            <h3 className="text-lg font-semibold mb-3">Result — {resultFor.testName}</h3>
-            <textarea
-              aria-label="Result"
-              rows={5}
-              maxLength={4000}
-              value={resultFor.text}
-              onChange={(e) => setResultFor({ ...resultFor, text: e.target.value })}
-              className="w-full border p-2 rounded"
-            />
-            <div className="flex justify-end gap-3 mt-4">
-              <button
-                type="button"
-                onClick={() => setResultFor(null)}
-                className="px-3 py-1.5 bg-gray-100 rounded"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={async () => {
-                  if (!resultFor.text.trim()) return toastError('Enter the result');
-                  const ok = await act(
-                    () =>
-                      hospitalService.recordInvestigationResult(
-                        resultFor.publicId,
-                        resultFor.text.trim()
-                      ),
-                    'Result saved'
-                  );
-                  if (ok) setResultFor(null);
-                }}
-                className="px-3 py-1.5 bg-emerald-600 text-white rounded disabled:opacity-60"
-              >
-                Save result
-              </button>
-            </div>
-          </dialog>
-        </div>
+        <LabResultDialog
+          value={resultFor}
+          onChange={setResultFor}
+          onClose={() => setResultFor(null)}
+          saving={saving}
+          onSave={async () => {
+            if (!resultFor.text.trim()) return toastError('Enter the result');
+            const ok = await act(
+              () =>
+                hospitalService.recordInvestigationResult(
+                  resultFor.publicId,
+                  resultFor.text.trim()
+                ),
+              'Result saved'
+            );
+            if (ok) setResultFor(null);
+          }}
+        />
       )}
 
       {cancelFor && (
-        <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 px-4">
-          <dialog
-            open
-            aria-modal="true"
-            aria-label={`Cancel ${cancelFor.testName}`}
-            className="relative m-0 border-0 text-gray-900 bg-white rounded-lg w-full max-w-md p-6"
-          >
-            <h3 className="text-lg font-semibold mb-3">Cancel {cancelFor.testName}</h3>
-            <label htmlFor="inv-cancel-reason" className="block text-sm font-medium mb-1">
-              Reason *
-            </label>
-            <input
-              id="inv-cancel-reason"
-              value={cancelFor.reason}
-              maxLength={255}
-              onChange={(e) => setCancelFor({ ...cancelFor, reason: e.target.value })}
-              className="w-full border p-2 rounded"
-            />
-            <div className="flex justify-end gap-3 mt-4">
-              <button
-                type="button"
-                onClick={() => setCancelFor(null)}
-                className="px-3 py-1.5 bg-gray-100 rounded"
-              >
-                Keep test
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={async () => {
-                  if (!cancelFor.reason.trim())
-                    return toastError('Enter why the test is cancelled');
-                  const ok = await act(
-                    () =>
-                      hospitalService.cancelInvestigation(
-                        cancelFor.publicId,
-                        cancelFor.reason.trim()
-                      ),
-                    'Test cancelled'
-                  );
-                  if (ok) setCancelFor(null);
-                }}
-                className="px-3 py-1.5 bg-red-600 text-white rounded disabled:opacity-60"
-              >
-                Cancel test
-              </button>
-            </div>
-          </dialog>
-        </div>
+        <LabCancelDialog
+          value={cancelFor}
+          onChange={setCancelFor}
+          onClose={() => setCancelFor(null)}
+          saving={saving}
+          onSave={async () => {
+            if (!cancelFor.reason.trim()) return toastError('Enter why the test is cancelled');
+            const ok = await act(
+              () =>
+                hospitalService.cancelInvestigation(cancelFor.publicId, cancelFor.reason.trim()),
+              'Test cancelled'
+            );
+            if (ok) setCancelFor(null);
+          }}
+        />
       )}
     </div>
   );

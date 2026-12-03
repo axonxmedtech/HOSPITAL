@@ -864,6 +864,15 @@ const hospitalService = {
     });
     return response.data;
   },
+  /** OPD lab tests (advised at a consultation): record or correct the result. */
+  recordOpdLabResult: async (publicId, result) => {
+    const response = await apiClient.post(`/hospital/lab-orders/${publicId}/result`, { result });
+    return response.data;
+  },
+  cancelOpdLabOrder: async (publicId, reason) => {
+    const response = await apiClient.post(`/hospital/lab-orders/${publicId}/cancel`, { reason });
+    return response.data;
+  },
   cancelInvestigation: async (publicId, reason) => {
     const response = await apiClient.post(`/hospital/ipd/investigations/${publicId}/cancel`, {
       reason,
@@ -945,6 +954,14 @@ const hospitalService = {
   },
   getIpdBill: async (ipdId) => {
     const response = await apiClient.get(`/hospital/billing/ipd/${ipdId}/bill`);
+    return response.data;
+  },
+  /** The discharge summary and the final IPD bill as one PDF (one print job at checkout). */
+  downloadDischargePack: async (ipdId) => {
+    const response = await apiClient.get(`/hospital/ipd/${ipdId}/discharge-pack/pdf`, {
+      responseType: 'blob',
+      timeout: 60000,
+    });
     return response.data;
   },
   payBilling: async (billingId, payload) => {
@@ -1087,8 +1104,12 @@ const hospitalService = {
   /**
    * Get appointments for a specific doctor
    */
-  getAppointmentsByDoctor: async (doctorId, view) => {
-    const query = view ? `?view=${view}` : '';
+  /** `view='date'` with `date` (YYYY-MM-DD) returns only that day — what slot pickers need. */
+  getAppointmentsByDoctor: async (doctorId, view, date) => {
+    const params = new URLSearchParams();
+    if (view) params.set('view', view);
+    if (date) params.set('date', date);
+    const query = params.toString() ? `?${params}` : '';
     const response = await apiClient.get(`/hospital/appointments/doctor/${doctorId}${query}`);
     return response.data;
   },
@@ -1243,6 +1264,31 @@ const hospitalService = {
       url += `?${params.join('&')}`;
     }
     const response = await apiClient.get(url);
+    return response.data;
+  },
+
+  /**
+   * One page of the audit trail, any period: { content, page, size, totalPages, totalElements }.
+   * `range` is { from, to } (YYYY-MM-DD, both optional, the "to" day included).
+   */
+  getAuditLogsPage: async (searchTerm, role, page, size, range = {}) => {
+    const params = { page, size };
+    if (searchTerm) params.search = searchTerm;
+    if (role && role !== 'ALL') params.role = role;
+    if (range.from) params.from = range.from;
+    if (range.to) params.to = range.to;
+    const response = await apiClient.get('/hospital/audit-logs', { params });
+    return response.data;
+  },
+
+  /** Paged pharmacy audit trail, same shape and filters as getAuditLogsPage. */
+  getPharmacyAuditLogsPage: async (searchTerm, role, page, size, range = {}) => {
+    const params = { page, size };
+    if (searchTerm) params.search = searchTerm;
+    if (role && role !== 'ALL') params.role = role;
+    if (range.from) params.from = range.from;
+    if (range.to) params.to = range.to;
+    const response = await apiClient.get('/hospital/audit-logs/pharmacy', { params });
     return response.data;
   },
 

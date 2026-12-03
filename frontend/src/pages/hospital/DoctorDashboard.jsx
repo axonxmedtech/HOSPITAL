@@ -14,6 +14,7 @@ import EmptyState from '../../components/EmptyState';
 import FollowUpPanel from '../../components/FollowUpPanel';
 import HospitalInventoryTab from '../../components/HospitalInventoryTab';
 import IpdAdmitModal from '../../components/IpdAdmitModal';
+import OpdLabResultsView from '../../components/lab/OpdLabResultsView';
 import LowStockBanner from '../../components/LowStockBanner';
 import MedicineInventoryTab from '../../components/MedicineInventoryTab';
 import Navbar from '../../components/Navbar';
@@ -48,11 +49,14 @@ import hospitalService from '../../services/hospitalService';
 import otService from '../../services/otService';
 import { safeLoadMessage, extractApiError } from '../../utils/apiError';
 import { canManageBilling } from '../../utils/billingAccess';
+import { formatWhen } from '../../utils/date';
 import { rangeFor, rangeParams } from '../../utils/dateRange';
 import { createOptionalModuleFetcher } from '../../utils/optionalModule';
+import { pageMeta } from '../../utils/pageMeta';
+import { LEGACY_ICU_TABS } from '../../utils/sidebarNavigation';
+import { humanizeCode } from '../../utils/text';
 import BillingTable from './BillingTable';
-import IcuBedBoard from './icu/IcuBedBoard';
-import IcuDashboard from './icu/IcuDashboard';
+import IcuWorkspace from './icu/IcuWorkspace';
 import OtBoard from './ot/OtBoard';
 import OtWorkspace from './ot/OtWorkspace';
 
@@ -67,6 +71,25 @@ import OtWorkspace from './ot/OtWorkspace';
  * @author HMS Team
  * @version Phase-1
  */
+/** A doctor's own wording where it differs from the shared page table (utils/pageMeta). */
+const DOCTOR_TITLES = {
+  patients: 'My Patients',
+  appointments: 'My Appointments',
+  opd: 'OPD Cases',
+  ipd: 'IPD Admissions',
+  billing: 'Billing Records',
+};
+const DOCTOR_SUBTITLES = {
+  patients: 'Patients you have seen or admitted',
+  appointments: 'Your booked visits',
+  opd: 'Your patients waiting or in consultation',
+  ipd: 'Your admitted patients, in the wards and in ICU',
+  billing: 'Bills for your consultations and admissions',
+  'follow-ups': 'Your patients asked to come back, by due date',
+  'lab-results': 'Lab tests you advised — results as reports come in',
+  ot: 'Your surgery requests and scheduled operations',
+};
+
 const DoctorDashboard = () => {
   const [user, setUser] = useState(() => authService.getCurrentUser());
   const modules = user?.modules || [];
@@ -257,7 +280,7 @@ const DoctorDashboard = () => {
   useEffect(() => {
     const fetchDoctorRecord = async () => {
       try {
-        const docs = await hospitalService.getDoctors('', 0, 100);
+        const docs = await hospitalService.getDoctors('', 0, 1000);
         const docsList = Array.isArray(docs) ? docs : docs.content || [];
         const currentDoc = docsList.find(
           (d) => d.email?.toLowerCase() === user?.email?.toLowerCase()
@@ -518,12 +541,7 @@ const DoctorDashboard = () => {
           const followUpsData = await hospitalService.getTodaysFollowUps({ mine: true });
           setTodaysFollowUps(followUpsData || []);
 
-          // If Solo Mode or Both Mode is active, fetch patients for Overview's patient list as well
-          if (user?.receptionMode === 'SOLO' || user?.receptionMode === 'BOTH') {
-            const patData = await hospitalService.getPatients('', 0, 100);
-            const patientsArray = Array.isArray(patData) ? patData : patData.content || [];
-            setPatients(patientsArray);
-          }
+          // No patient preload: the booking form searches patients on the server.
         } finally {
           setAppointmentsLoading(false);
         }
@@ -934,6 +952,14 @@ const DoctorDashboard = () => {
   const isSolo = user?.receptionMode === 'SOLO';
   // SOLO and BOTH both put the front desk in the doctor's hands; billing is a separate axis.
   const canDoctorManageReception = user?.receptionMode === 'SOLO' || user?.receptionMode === 'BOTH';
+
+  /** Round mode from this patient (or the first on the list); Exit round returns to this list. */
+  const startRound = (fromId) => {
+    // "first" = the first patient in ward and bed order, which round mode works out.
+    navigate(`/ipd/round/${fromId ?? 'first'}`, {
+      state: { from: `${window.location.pathname}${window.location.search}` },
+    });
+  };
   // Same rule as the backend, including the BILLING module (see utils/billingAccess).
   const hasBilling = canManageBilling(user);
   const hasInClinic = user?.inClinic !== false;
@@ -948,12 +974,12 @@ const DoctorDashboard = () => {
     ...(hasAppointments ? [{ id: 'appointments', label: 'Appointments', icon: null }] : []),
     { id: 'opd', label: 'OPD', icon: null },
     { id: 'follow-ups', label: 'Follow-ups', icon: null },
+    { id: 'lab-results', label: 'Lab Results', icon: null },
     ...(hasIPD ? [{ id: 'ipd', label: 'IPD', icon: null }] : []),
     ...(hasBilling ? [{ id: 'billing', label: 'Billing', icon: null }] : []),
     ...(hasBilling ? [{ id: 'daily-collection', label: 'Daily Collection', icon: null }] : []),
     ...(hasOT ? [{ id: 'ot', label: 'Operation Theatre', icon: null }] : []),
-    ...(hasICU ? [{ id: 'icu-dashboard', label: 'ICU Dashboard', icon: null }] : []),
-    ...(hasICU ? [{ id: 'icu-beds', label: 'ICU Bed Board', icon: null }] : []),
+    ...(hasICU ? [{ id: 'icu', label: 'ICU', icon: null }] : []),
     ...(canDoctorManageReception && hasInClinic && hasMedicalInventory
       ? [{ id: 'inventory', label: 'Medicine Inventory', icon: null }]
       : []),
@@ -965,7 +991,9 @@ const DoctorDashboard = () => {
   // Fallback if the URL parameter tab is not currently valid/visible
   useEffect(() => {
     const isValidTab = tabs.some((t) => t.id === activeTab);
-    if (!isValidTab) {
+    if (LEGACY_ICU_TABS[activeTab]) {
+      setActiveTab(LEGACY_ICU_TABS[activeTab]);
+    } else if (!isValidTab) {
       setActiveTab('overview');
     }
   }, [user, activeTab, tabs]);
@@ -1557,41 +1585,20 @@ const DoctorDashboard = () => {
             activeTab !== 'hospital-inventory' &&
             activeTab !== 'daily-collection' && (
               <PageHeader
-                title={
-                  activeTab === 'appointments'
-                    ? 'My Appointments'
-                    : activeTab === 'opd'
-                      ? 'OPD Cases'
-                      : activeTab === 'queue'
-                        ? 'Patient Queue'
-                        : activeTab === 'billing'
-                          ? 'Billing Records'
-                          : activeTab === 'ipd'
-                            ? 'IPD Admissions'
-                            : 'My Patients'
+                title={DOCTOR_TITLES[activeTab] || tabs.find((t) => t.id === activeTab)?.label}
+                subtitle={
+                  activeTab === 'ipd' && canDoctorManageReception && ipdSubTab === 'requested'
+                    ? 'Admissions you or a colleague recommended, waiting for a bed'
+                    : DOCTOR_SUBTITLES[activeTab] || pageMeta(activeTab).subtitle
                 }
-                subtitle={`Manage your ${
-                  activeTab === 'appointments'
-                    ? 'schedule'
-                    : activeTab === 'opd'
-                      ? 'OPD cases'
-                      : activeTab === 'queue'
-                        ? 'patient queue'
-                        : activeTab === 'billing'
-                          ? 'bills'
-                          : activeTab === 'ipd'
-                            ? canDoctorManageReception && ipdSubTab === 'requested'
-                              ? 'pending admission requests'
-                              : 'admitted patients'
-                            : 'patients'
-                } here.`}
+                // Only where the list below filters by it.
                 onSearch={
-                  activeTab === 'ipd' && ipdSubTab === 'history'
-                    ? null
-                    : (e) => setSearchInput(e.target.value)
+                  pageMeta(activeTab).search && !(activeTab === 'ipd' && ipdSubTab === 'history')
+                    ? (e) => setSearchInput(e.target.value)
+                    : null
                 }
                 searchValue={searchInput}
-                searchPlaceholder={`Search ${activeTab}...`}
+                searchPlaceholder={pageMeta(activeTab).search}
                 onAdd={
                   // Registering a walk-in and opening their OPD visit is open to every doctor;
                   // booking appointments stays front-desk work unless the mode allows it.
@@ -1841,6 +1848,7 @@ const DoctorDashboard = () => {
                 ))}
 
               {activeTab === 'follow-ups' && <FollowUpPanel role="DOCTOR" mine />}
+              {activeTab === 'lab-results' && <OpdLabResultsView canCancel />}
 
               {activeTab === 'opd' &&
                 (opds.length > 0 ? (
@@ -1889,28 +1897,28 @@ const DoctorDashboard = () => {
                 (canDoctorManageReception && ipdSubTab === 'requested' ? (
                   opds.length > 0 ? (
                     <div className="p-4 overflow-x-auto">
-                      <table className="w-full text-sm text-left">
-                        <thead>
+                      <table className="w-full text-sm text-left border border-gray-200 rounded-xl overflow-hidden">
+                        <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
                           <tr>
-                            <th className="px-4 py-2">S.No.</th>
-                            <th className="px-4 py-2">OPD Case No.</th>
-                            <th className="px-4 py-2">Patient</th>
-                            <th className="px-4 py-2">Doctor</th>
-                            <th className="px-4 py-2">Problem / Diagnosis</th>
-                            <th className="px-4 py-2">Date Recommended</th>
-                            <th className="px-4 py-2">Actions</th>
+                            <th className="px-4 py-3 whitespace-nowrap">S.No.</th>
+                            <th className="px-4 py-3 whitespace-nowrap">OPD Case No.</th>
+                            <th className="px-4 py-3 whitespace-nowrap">Patient</th>
+                            <th className="px-4 py-3 whitespace-nowrap">Doctor</th>
+                            <th className="px-4 py-3 whitespace-nowrap">Problem / Diagnosis</th>
+                            <th className="px-4 py-3 whitespace-nowrap">Date Recommended</th>
+                            <th className="px-4 py-3 whitespace-nowrap">Actions</th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody className="divide-y divide-gray-100 bg-white">
                           {opds.map((o, idx) => (
-                            <tr key={o.id} className="border-t">
+                            <tr key={o.id} className="hover:bg-gray-50">
                               <td className="px-4 py-3">{(page - 1) * ITEMS_PER_PAGE + idx + 1}</td>
                               <td className="px-4 py-3">{o.caseId}</td>
                               <td className="px-4 py-3">{o.patient?.name}</td>
                               <td className="px-4 py-3">{o.doctor?.name || '-'}</td>
                               <td className="px-4 py-3">{o.problem || '-'}</td>
                               <td className="px-4 py-3">
-                                {o.createdAt ? new Date(o.createdAt).toLocaleString() : '-'}
+                                {o.createdAt ? formatWhen(o.createdAt) : '-'}
                               </td>
                               <td className="px-4 py-3">
                                 <button
@@ -1919,7 +1927,7 @@ const DoctorDashboard = () => {
                                     setIpdOpdForAdmit(o);
                                     setIsIpdAdmitOpen(true);
                                   }}
-                                  className="px-3 py-1 bg-green-700 text-white rounded text-xs font-semibold hover:bg-green-800 transition"
+                                  className="px-3 py-1.5 bg-success-600 text-white rounded-lg text-xs font-semibold hover:bg-success-700 transition whitespace-nowrap"
                                 >
                                   Admit to IPD
                                 </button>
@@ -1938,20 +1946,39 @@ const DoctorDashboard = () => {
                   )
                 ) : opds.length > 0 ? (
                   <div className="p-4 overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                      <thead>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <p className="text-sm text-gray-600">
+                        Round mode shows one patient at a time, everything on one screen, then Save
+                        &amp; next.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => startRound()}
+                        className="px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold"
+                      >
+                        Start ward round ({opds.length})
+                      </button>
+                    </div>
+                    <DoctorIpdCards
+                      rows={opds}
+                      onOpen={(id) => navigate(`/ipd/${id}`)}
+                      onRound={(id) => startRound(id)}
+                    />
+                    <table className="hidden md:table w-full text-sm text-left border border-gray-200 rounded-xl overflow-hidden">
+                      <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
                         <tr>
-                          <th className="px-4 py-2">S.No.</th>
-                          <th className="px-4 py-2">IPD No.</th>
-                          <th className="px-4 py-2">Patient</th>
-                          <th className="px-4 py-2">Doctor</th>
-                          <th className="px-4 py-2">Ward</th>
-                          <th className="px-4 py-2">Bed</th>
-                          <th className="px-4 py-2">Admitted</th>
-                          <th className="px-4 py-2">Status</th>
+                          <th className="px-4 py-3 whitespace-nowrap">S.No.</th>
+                          <th className="px-4 py-3 whitespace-nowrap">IPD No.</th>
+                          <th className="px-4 py-3 whitespace-nowrap">Patient</th>
+                          <th className="px-4 py-3 whitespace-nowrap">Doctor</th>
+                          <th className="px-4 py-3 whitespace-nowrap">Ward</th>
+                          <th className="px-4 py-3 whitespace-nowrap">Bed</th>
+                          <th className="px-4 py-3 whitespace-nowrap">Admitted</th>
+                          <th className="px-4 py-3 whitespace-nowrap">Status</th>
+                          <th className="px-4 py-3 whitespace-nowrap text-right">Round</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="divide-y divide-gray-100 bg-white">
                         {opds.map((o, idx) => {
                           const row = o.ipd || o;
                           const ipdNumber = row.ipdNumber || row.ipd?.ipdNumber || row.ipdNumber;
@@ -1972,14 +1999,17 @@ const DoctorDashboard = () => {
                           const theId =
                             row.ipdId || row.id || row.ipd?.id || row.ipd?.ipdId || null;
                           return (
-                            <tr key={row.ipdId || row.id || ipdNumber || idx} className="border-t">
+                            <tr
+                              key={row.ipdId || row.id || ipdNumber || idx}
+                              className="hover:bg-gray-50"
+                            >
                               <td className="px-4 py-3">{(page - 1) * ITEMS_PER_PAGE + idx + 1}</td>
                               <td className="px-4 py-3">{ipdNumber || row.id}</td>
                               <td className="px-4 py-3">
                                 {theId ? (
                                   <button
                                     type="button"
-                                    className="font-medium text-blue-600 hover:text-blue-800 hover:underline text-left cursor-pointer"
+                                    className="font-medium text-primary-700 hover:text-primary-900 hover:underline text-left cursor-pointer"
                                     onClick={() => navigate(`/ipd/${theId}`)}
                                     title="Open IPD case"
                                   >
@@ -1990,29 +2020,49 @@ const DoctorDashboard = () => {
                                 )}
                               </td>
                               <td className="px-4 py-3">{doctorName}</td>
-                              <td className="px-4 py-3">{wardName}</td>
+                              <td className="px-4 py-3">
+                                {wardName}
+                                {row.inIcu && (
+                                  <span className="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-100 text-rose-700">
+                                    {row.icuUnitLabel || 'ICU'}
+                                  </span>
+                                )}
+                              </td>
                               <td className="px-4 py-3">{bedNumber}</td>
                               <td className="px-4 py-3">
-                                {admittedAt ? new Date(admittedAt).toLocaleString() : '-'}
+                                {admittedAt ? formatWhen(admittedAt) : '-'}
                               </td>
                               <td className="px-4 py-3">
                                 <div className="flex flex-col gap-1 items-start">
                                   {(row.admissionConfirmed ?? row.ipd?.admissionConfirmed) ? (
-                                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-green-100 text-green-700">
-                                      ADMITTED
+                                    <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap bg-green-100 text-green-700">
+                                      Admitted
                                     </span>
                                   ) : (
                                     <span
-                                      className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800"
+                                      className="px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap bg-amber-100 text-amber-800"
                                       title="The patient is admitted and in the bed. The admission form still has to be completed (Complete Admission on the IPD case)."
                                     >
-                                      ADMITTED · FORM PENDING
+                                      Admitted · form pending
                                     </span>
                                   )}
                                   {status && status !== 'ADMITTED' && (
-                                    <span className="text-[10px] text-gray-500">{status}</span>
+                                    <span className="text-[11px] text-amber-700 font-medium">
+                                      {humanizeCode(status)}
+                                    </span>
                                   )}
                                 </div>
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                {theId && (
+                                  <button
+                                    type="button"
+                                    onClick={() => startRound(theId)}
+                                    className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100"
+                                  >
+                                    Round
+                                  </button>
+                                )}
                               </td>
                             </tr>
                           );
@@ -2105,10 +2155,9 @@ const DoctorDashboard = () => {
                   <OtBoard rows={otRows} mode="doctor" />
                 ))}
 
-              {activeTab === 'icu-dashboard' && (
-                <IcuDashboard onOpenBedBoard={() => setActiveTab('icu-beds')} />
+              {activeTab === 'icu' && (
+                <IcuWorkspace canDesk={canDoctorManageReception} hasBilling={hasBilling} />
               )}
-              {activeTab === 'icu-beds' && <IcuBedBoard />}
             </div>
           )}
         </main>
@@ -3391,7 +3440,7 @@ const DoctorOpdTable = ({
     }),
     columnHelper.accessor('createdAt', {
       header: 'CREATED',
-      cell: (info) => new Date(info.getValue()).toLocaleString(),
+      cell: (info) => formatWhen(info.getValue()),
     }),
     columnHelper.display({
       id: 'bill',
@@ -3607,3 +3656,74 @@ const DoctorQueueTable = ({ queueEntries, startIndex = 0, pagination }) => {
 
   return <DataTable data={queueEntries} columns={columns} pagination={pagination} />;
 };
+
+/** The doctor's admitted patients as cards on a phone, where the nine-column table can't fit. */
+function DoctorIpdCards({ rows, onOpen, onRound }) {
+  return (
+    <ul className="md:hidden space-y-3">
+      {rows.map((o, idx) => {
+        const row = o.ipd || o;
+        const id = row.ipdId || row.id || row.ipd?.id || null;
+        const bed = row.bedNumber || row.bed?.bedNumber || row.bed?.bedCode || row.bed?.name;
+        const ward = row.wardName || row.ward?.name;
+        const admittedAt = row.admissionDateTime || row.admissionDatetime;
+        const confirmed = row.admissionConfirmed ?? row.ipd?.admissionConfirmed;
+        const status = row.status || 'ADMITTED';
+        return (
+          <li
+            key={id || row.ipdNumber || idx}
+            className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  disabled={!id}
+                  onClick={() => id && onOpen(id)}
+                  className="font-semibold text-primary-700 hover:underline text-left"
+                >
+                  {row.patientName || row.patient?.name || '-'}
+                </button>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {row.ipdNumber || id}
+                  {admittedAt ? ` · ${formatWhen(admittedAt)}` : ''}
+                </p>
+              </div>
+              {id && (
+                <button
+                  type="button"
+                  onClick={() => onRound(id)}
+                  className="shrink-0 px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100"
+                >
+                  Round
+                </button>
+              )}
+            </div>
+            <p className="text-sm text-gray-700 mt-2">
+              {[ward, bed].filter(Boolean).join(' · ') || '-'}
+              {row.inIcu && (
+                <span className="ml-1.5 px-1.5 py-0.5 text-[11px] font-semibold rounded bg-rose-100 text-rose-700">
+                  ICU
+                </span>
+              )}
+            </p>
+            <div className="flex flex-wrap gap-2 mt-2">
+              <span
+                className={`px-2 py-0.5 text-[11px] font-semibold rounded-full ${
+                  confirmed ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {confirmed ? 'Admitted' : 'Admitted · form pending'}
+              </span>
+              {status !== 'ADMITTED' && (
+                <span className="text-[11px] font-medium text-amber-700">
+                  {humanizeCode(status)}
+                </span>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

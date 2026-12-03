@@ -40,6 +40,7 @@ public class IpdAdmissionService {
     /** Admissions whose patient is still in a bed. */
     static final java.util.List<String> IN_HOSPITAL = java.util.List.of(STATUS_ADMITTED, STATUS_DISCHARGE_PLANNED);
 
+    @Autowired private RequestIdempotencyService requestIdempotency;
     @Autowired
     private IpdAdmissionRepository ipdAdmissionRepository;
 
@@ -170,6 +171,9 @@ public class IpdAdmissionService {
 
     @Autowired
     private com.hms.service.pdf.BillingPdfService billingPdfService;
+
+    @Autowired
+    private com.hms.service.PdfService pdfService;
 
     @Transactional
     public IpdAdmission admitFromOpd(Long opdId, Long wardId, Long bedId, String admissionType, String primaryDiagnosis) {
@@ -668,18 +672,22 @@ public class IpdAdmissionService {
             throw new org.springframework.security.access.AccessDeniedException("Not allowed");
         }
 
-        java.util.Set<Long> icuWardIds = icuWardRepository.findByHospitalId(hospitalId).stream()
-                .map(com.hms.entity.IcuWard::getWardId)
-                .collect(java.util.stream.Collectors.toSet());
+        // Every patient in a bed is an IPD patient; those in a critical-care ward are flagged, so
+        // the desk sees one complete list (discharges planned in the ICU included).
+        java.util.Map<Long, com.hms.entity.IcuWard> icuWards = icuWardRepository.findByHospitalId(hospitalId).stream()
+                .collect(java.util.stream.Collectors.toMap(com.hms.entity.IcuWard::getWardId, w -> w, (a, b) -> a));
 
         java.util.List<com.hms.dto.IpdAdmissionSummaryDTO> result = new java.util.ArrayList<>();
         for (IpdAdmission ipd : admissions) {
-            if (ipd.getWardId() != null && icuWardIds.contains(ipd.getWardId())) {
-                continue;
-            }
             com.hms.dto.IpdAdmissionSummaryDTO dto = new com.hms.dto.IpdAdmissionSummaryDTO();
+            com.hms.entity.IcuWard icu = ipd.getWardId() == null ? null : icuWards.get(ipd.getWardId());
+            if (icu != null) {
+                dto.setInIcu(true);
+                dto.setIcuUnitLabel(com.hms.service.hospital.icu.CareUnitRegistry.labelOf(icu.getUnitType()));
+            }
             dto.setIpdId(ipd.getId());
             dto.setIpdNumber(ipd.getIpdNumber());
+            dto.setPatientId(ipd.getPatientId());
             // patient
             patientRepository.findById(ipd.getPatientId()).ifPresent(p -> {
                 dto.setPatientName(p.getName());
@@ -756,7 +764,11 @@ public class IpdAdmissionService {
         adm.primaryDiagnosis = ipd.getPrimaryDiagnosis();
         adm.admissionConfirmed = Boolean.TRUE.equals(ipd.getAdmissionConfirmed());
         wardRepository.findById(ipd.getWardId()).ifPresent(w -> adm.ward = w.getWardName());
-        bedRepository.findById(ipd.getBedId()).ifPresent(b -> adm.bed = b.getBedCode());
+        bedRepository.findById(ipd.getBedId()).ifPresent(b -> {
+            adm.bed = b.getBedCode();
+            adm.bedId = b.getBedId();
+            adm.bedStatus = b.getStatus();
+        });
         doctorRepository.findById(ipd.getDoctorId()).ifPresent(d -> adm.doctor = d.getName());
         adm.doctorId = ipd.getDoctorId();
         adm.bedChargeRule = ipd.getBedChargeRule() == null ? com.hms.entity.IpdBillingSetting.CALENDAR_DAY : ipd.getBedChargeRule();
@@ -1032,6 +1044,16 @@ public class IpdAdmissionService {
         }
 
         Long hospitalId = securityHelper.getCurrentHospitalId();
+        // A retry of this same act of prescribing (same key) returns the prescription it already
+        // made. Checked under the admission lock taken above, so two copies run one at a time.
+        String idemKey = RequestIdempotencyService.normalise(req.getIdempotencyKey());
+        java.util.Optional<java.util.List<Long>> earlier = requestIdempotency == null ? java.util.Optional.empty()
+                : requestIdempotency.replay(hospitalId, RequestIdempotencyService.IPD_PRESCRIPTION, idemKey);
+        if (earlier.isPresent() && !earlier.get().isEmpty()) {
+            java.util.Optional<com.hms.entity.Prescription> already =
+                    prescriptionRepository.findByIdAndHospitalId(earlier.get().get(0), hospitalId);
+            if (already.isPresent()) return already.get();
+        }
         if (hospitalId == null) throw new UnauthorizedException("Hospital ID not found in context");
 
         // Resolve latest medical record for this IPD
@@ -1137,6 +1159,10 @@ public class IpdAdmissionService {
         p.setStatus("ACTIVE");
 
         com.hms.entity.Prescription saved = prescriptionRepository.save(p);
+        if (requestIdempotency != null) {
+            requestIdempotency.record(hospitalId, RequestIdempotencyService.IPD_PRESCRIPTION, idemKey,
+                    java.util.List.of(saved.getId()));
+        }
 
         // Trigger notification to the assigned nurse, if any
         try {
@@ -1653,7 +1679,10 @@ public class IpdAdmissionService {
         if (date.isBefore(java.time.LocalDate.now(java.time.ZoneId.systemDefault()))) return;
 
         java.util.Set<java.time.LocalTime> taken = new java.util.HashSet<>();
-        for (com.hms.entity.Appointment a : appointmentRepository.findByDoctorIdAndAppointmentDateAndIsActiveTrue(ipd.getDoctorId(), date)) {
+        // Same slot lock as AppointmentService.lockedDaySchedule, so a desk booking at the same
+        // moment cannot take the slot this follow-up is about to use.
+        if (ipd.getDoctorId() != null) doctorRepository.lockById(ipd.getDoctorId());
+        for (com.hms.entity.Appointment a : appointmentRepository.lockActiveForDoctorOnDate(ipd.getDoctorId(), date)) {
             if (!STATUS_CANCELLED.equalsIgnoreCase(a.getStatus()) && a.getAppointmentTime() != null) taken.add(a.getAppointmentTime());
         }
         java.time.LocalTime time = ds.getFollowUpTime() != null ? ds.getFollowUpTime() : java.time.LocalTime.of(10, 0);
@@ -1716,6 +1745,29 @@ public class IpdAdmissionService {
             logger.warn("Failed to audit the discharge summary print", e);
         }
         return clinicalPdfService.generateDischargeSummaryPdf(hospital, patient, print);
+    }
+
+    /**
+     * What the patient leaves with, as one print job: the discharge summary, then the final IPD
+     * bill. The bill is added only for the front desk of a hospital with billing (a doctor who
+     * does not run the desk sees no money), and never once the bill is cancelled.
+     */
+    public java.io.ByteArrayInputStream dischargePackPdf(Long ipdId) {
+        IpdAdmission ipd = requireOwnedAdmission(ipdId);
+        java.util.List<byte[]> parts = new java.util.ArrayList<>();
+        parts.add(dischargeSummaryPdf(ipdId).readAllBytes());
+        Long hospitalId = ipd.getHospitalId();
+        if (isFrontDesk(hospitalId) && hasBillingModule(hospitalId)) {
+            billingRepository.findByIpdAdmissionId(ipd.getId()).stream()
+                    .filter(b -> java.util.Objects.equals(b.getHospitalId(), hospitalId))
+                    .filter(b -> !STATUS_CANCELLED.equalsIgnoreCase(b.getPaymentStatus()))
+                    .findFirst()
+                    .ifPresent(bill -> patientRepository.findByIdAndHospitalId(ipd.getPatientId(), hospitalId)
+                            .ifPresent(patient -> hospitalRepository.findById(hospitalId)
+                                    .ifPresent(hospital -> parts.add(billingPdfService
+                                            .generateBillingReceiptPdf(hospital, patient, bill).readAllBytes()))));
+        }
+        return pdfService.mergePdfs(parts);
     }
 
     /** Charges the doctor-visit fee for a round: once per doctor per day, never inside a package. */

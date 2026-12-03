@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -30,10 +29,10 @@ import java.util.Map;
 @Service
 public class IpdInvestigationService {
 
-    static final String ORDERED = "ORDERED";
-    static final String SAMPLE_COLLECTED = "SAMPLE_COLLECTED";
-    static final String COMPLETED = "COMPLETED";
-    static final String CANCELLED = "CANCELLED";
+    static final String ORDERED = LabResults.ORDERED;
+    static final String SAMPLE_COLLECTED = LabResults.SAMPLE_COLLECTED;
+    static final String COMPLETED = LabResults.COMPLETED;
+    static final String CANCELLED = LabResults.CANCELLED;
     private static final int MAX_TESTS = 20;
     private static final String ROUTINE = "ROUTINE";
     private static final String URGENT = "URGENT";
@@ -45,10 +44,13 @@ public class IpdInvestigationService {
     private final NotificationService notificationService;
     private final IpdCareAccess access;
     private final com.hms.service.AuditLogService auditLogService;
+    private final RequestIdempotencyService requestIdempotency;
 
     public IpdInvestigationService(LabOrderRepository labOrders, MedicalRecordRepository medicalRecords,
                                    PatientNurseAssignmentRepository nurseAssignments, NotificationService notificationService,
-                                   IpdCareAccess access, com.hms.service.AuditLogService auditLogService) {
+                                   IpdCareAccess access, com.hms.service.AuditLogService auditLogService,
+                                   RequestIdempotencyService requestIdempotency) {
+        this.requestIdempotency = requestIdempotency;
         this.labOrders = labOrders;
         this.medicalRecords = medicalRecords;
         this.nurseAssignments = nurseAssignments;
@@ -70,7 +72,20 @@ public class IpdInvestigationService {
     /** Orders one or more tests (one row each, so each has its own sample and result). */
     @Transactional
     public List<Map<String, Object>> order(Long ipdAdmissionId, List<String> tests, String priority, String notes) {
-        IpdAdmission a = access.requireOrderable(ipdAdmissionId);
+        return order(ipdAdmissionId, tests, priority, notes, null);
+    }
+
+    /**
+     * As above, with an idempotency key: a retry of the same order returns the tests it already
+     * created instead of ordering them again. The admission is locked, so copies run one at a time.
+     */
+    @Transactional
+    public List<Map<String, Object>> order(Long ipdAdmissionId, List<String> tests, String priority, String notes,
+                                           String idempotencyKey) {
+        IpdAdmission a = access.requireOrderableForUpdate(ipdAdmissionId);
+        String key = RequestIdempotencyService.normalise(idempotencyKey);
+        List<Map<String, Object>> again = replayed(a, key);
+        if (!again.isEmpty()) return again;
         List<String> names = testNames(tests);
         String p = priority(priority);
         String note = notes == null || notes.isBlank() ? null : notes.trim();
@@ -78,6 +93,7 @@ public class IpdInvestigationService {
 
         Long recordId = ipdRecordId(a);
         List<Map<String, Object>> out = new ArrayList<>();
+        List<Long> createdIds = new ArrayList<>();
         for (String n : names) {
             LabOrder o = new LabOrder();
             o.setHospitalId(a.getHospitalId());
@@ -89,8 +105,11 @@ public class IpdInvestigationService {
             o.setStatus(ORDERED);
             o.setNotes(note);
             o.setOrderedBy(access.actor());
-            out.add(view(labOrders.save(o)));
+            LabOrder saved = labOrders.save(o);
+            createdIds.add(saved.getId());
+            out.add(view(saved));
         }
+        requestIdempotency.record(a.getHospitalId(), RequestIdempotencyService.IPD_INVESTIGATION, key, createdIds);
         boolean urgent = URGENT.equals(p);
         audit("IPD_INVESTIGATION_ORDERED", a, String.join(", ", names) + (urgent ? " (urgent)" : ""));
         nurseAssignments.findByIpdAdmissionIdAndIsActiveTrue(a.getId()).ifPresent(asg ->
@@ -99,6 +118,18 @@ public class IpdInvestigationService {
                         String.join(", ", names) + " ordered for " + a.getIpdNumber() + ". Collect the sample.",
                         "IPD", a.getId()));
         return out;
+    }
+
+    /** The orders an earlier request with this key created (this hospital's only); empty if none. */
+    private List<Map<String, Object>> replayed(IpdAdmission a, String key) {
+        List<Map<String, Object>> again = new ArrayList<>();
+        requestIdempotency.replay(a.getHospitalId(), RequestIdempotencyService.IPD_INVESTIGATION, key)
+                .ifPresent(ids -> {
+                    for (LabOrder o : labOrders.findAllById(ids)) {
+                        if (a.getHospitalId().equals(o.getHospitalId())) again.add(view(o));
+                    }
+                });
+        return again;
     }
 
     /** The test names given, trimmed, blanks dropped; 1 to MAX_TESTS of them. */
@@ -142,10 +173,7 @@ public class IpdInvestigationService {
         LabOrder o = find(publicId);
         IpdAdmission a = access.admission(o.getIpdAdmissionId());
         access.assertWardWork(a);
-        if (CANCELLED.equals(o.getStatus())) throw new IllegalArgumentException("This test was cancelled");
-        String text = result == null ? "" : result.trim();
-        if (text.isEmpty()) throw new IllegalArgumentException("Enter the result");
-        if (text.length() > 4000) throw new IllegalArgumentException("The result is too long (4000 characters at most)");
+        String text = LabResults.checkedResult(o, result);
         String previous = o.getResultText();
         o.setResultText(text);
         o.setResultAt(LocalDateTime.now(ZoneId.systemDefault()));
@@ -164,12 +192,9 @@ public class IpdInvestigationService {
             throw new AccessDeniedException("Only the doctor can cancel a test");
         }
         IpdAdmission a = access.admission(o.getIpdAdmissionId());
-        if (COMPLETED.equals(o.getStatus()) || CANCELLED.equals(o.getStatus())) {
-            throw new IllegalArgumentException("This test is already " + o.getStatus().toLowerCase(Locale.ROOT));
-        }
-        if (reason == null || reason.isBlank()) throw new IllegalArgumentException("Enter why the test is cancelled");
+        String why = LabResults.checkedCancelReason(o, reason);
         o.setStatus(CANCELLED);
-        o.setCancelReason(reason.trim().length() > 255 ? reason.trim().substring(0, 255) : reason.trim());
+        o.setCancelReason(why);
         o.setCancelledAt(LocalDateTime.now(ZoneId.systemDefault()));
         audit("IPD_INVESTIGATION_CANCELLED", a, o.getTestName() + ": " + o.getCancelReason());
         return view(labOrders.save(o));
@@ -198,26 +223,11 @@ public class IpdInvestigationService {
     }
 
     private static Map<String, Object> view(LabOrder o) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("publicId", o.getPublicId());
-        m.put("testName", o.getTestName());
-        m.put("priority", o.getPriority());
-        m.put("status", o.getStatus());
-        m.put("notes", o.getNotes());
-        m.put("orderedBy", o.getOrderedBy());
-        m.put("orderedAt", o.getCreatedAt());
-        m.put("sampleCollectedAt", o.getSampleCollectedAt());
-        m.put("sampleCollectedBy", o.getSampleCollectedBy());
-        m.put("resultText", o.getResultText());
-        m.put("resultAt", o.getResultAt());
-        m.put("resultBy", o.getResultBy());
-        m.put("cancelReason", o.getCancelReason());
-        m.put("cancelledAt", o.getCancelledAt());
-        return m;
+        return LabResults.view(o);
     }
 
     private static String abbreviate(String s) {
-        return s.length() > 80 ? s.substring(0, 80) + "…" : s;
+        return LabResults.abbreviate(s);
     }
 
     private void audit(String action, IpdAdmission a, String details) {

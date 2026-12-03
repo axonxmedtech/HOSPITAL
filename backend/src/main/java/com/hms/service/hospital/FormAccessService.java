@@ -27,12 +27,31 @@ public class FormAccessService {
     @Autowired private HospitalFormAccessRepository repository;
     @Autowired private SecurityContextHelper securityHelper;
     @Autowired private AuditLogService auditLogService;
+    @Autowired private HospitalStaffing staffing;
     @Autowired private com.hms.security.HospitalWebSocketHandler webSocketHandler;
 
     // DOCTOR / NURSE / RECEPTION / BOTH. NURSE is the editor in a nursing hospital; RECEPTION
     // is the editor in a non-nursing hospital (the IPD Forms setting). BOTH means "doctor plus
     // whichever of nurse/reception applies", so the same stored value works in either context.
     private static final Set<String> ROLES = Set.of("DOCTOR", "NURSE", "RECEPTION", "BOTH");
+    private static final String RECEPTION = "RECEPTION";
+
+    /**
+     * In a hospital with nurses (HospitalStaffing.hasNurses), BOTH means "doctor + nurse": the front desk does not fill nursing
+     * records there, it reads them. Two exceptions: vitals, which the desk often takes at the
+     * counter, and medication, which has its own recorder setting
+     * (MedicationAdministrationService.recordingRoles). A hospital without nurses is unchanged:
+     * BOTH there means "doctor + reception" (the IPD Forms setting).
+     */
+    static boolean receptionExcludedFromBoth(FormRegistry.Form f, boolean hasNursing) {
+        return hasNursing && "NURSING".equals(f.category())
+                && !"VITALS".equals(f.key()) && !"MEDICATION".equals(f.key());
+    }
+
+    /** NURSING module plus at least one active nurse or in-charge login (HospitalStaffing). */
+    private boolean hasNursing(Long hospitalId) {
+        return staffing.of(hospitalId).hasNurses();
+    }
 
     public List<Map<String, Object>> list() {
         Long hospitalId = requireHospitalId();
@@ -56,6 +75,7 @@ public class FormAccessService {
     public Map<String, String> effectiveForRole(String role) {
         Long hospitalId = requireHospitalId();
         String norm = normalizeRole(role);
+        boolean hasNursing = RECEPTION.equals(norm) && hasNursing(hospitalId);
         Map<String, HospitalFormAccess> byKey = new HashMap<>();
         for (HospitalFormAccess r : repository.findByHospitalId(hospitalId)) byKey.put(r.getFormKey(), r);
 
@@ -65,7 +85,8 @@ public class FormAccessService {
             boolean enabled = r == null || Boolean.TRUE.equals(r.getEnabled());
             String access = r == null ? "BOTH" : r.getAccessRole();
             if (!enabled) { out.put(f.key(), "HIDDEN"); continue; }
-            boolean canEdit = "BOTH".equals(access) || access.equals(norm);
+            boolean canEdit = access.equals(norm)
+                    || ("BOTH".equals(access) && !(RECEPTION.equals(norm) && receptionExcludedFromBoth(f, hasNursing)));
             out.put(f.key(), canEdit ? "EDITABLE" : "READ_ONLY");
         }
         return out;
@@ -100,6 +121,19 @@ public class FormAccessService {
         if (!"EDITABLE".equals(verdict)) {
             throw new org.springframework.security.access.AccessDeniedException(
                     "You do not have edit access to this form");
+        }
+    }
+
+    /**
+     * Throws 403 when this form is switched off for the hospital, whatever the caller's role.
+     * For a role that Files & Access does not assign (the OT in-charge): the per-role choice
+     * does not apply to them, but a form the hospital turned off is off for everyone.
+     */
+    public void assertEnabled(String formKey) {
+        String verdict = effectiveForRole(securityHelper.getCurrentUserRole()).get(formKey);
+        if ("HIDDEN".equals(verdict)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "This form is turned off for your hospital");
         }
     }
 

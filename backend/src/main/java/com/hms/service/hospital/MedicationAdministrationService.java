@@ -50,6 +50,7 @@ public class MedicationAdministrationService {
     @Autowired private SecurityContextHelper securityHelper;
     @Autowired private NurseAccessGuard nurseAccessGuard;
     @Autowired private com.hms.security.NurseWriteAccess nurseWriteAccess;
+    @Autowired private FormAccessService formAccessService;
     @Autowired private com.hms.security.PerformingNurseResolver performingNurseResolver;
     @Autowired private AuditLogService auditLogService;
     @Autowired private com.hms.service.RealtimeNotifier notifier;
@@ -58,13 +59,22 @@ public class MedicationAdministrationService {
     @Autowired private MedicationStockService medicationStock;
     @Autowired private com.hms.repository.MedicalRecordRepository medicalRecordRepository;
     @Autowired private com.hms.repository.HospitalSettingRepository hospitalSettingRepository;
+    @Autowired private HospitalStaffing staffing;
 
     /** A dose given from what the pharmacy already dispensed to the ward for this order. */
     public static final String SOURCE_DISPENSED = "DISPENSED";
 
-    /** Everyone who may be configured to record doses; the default when a hospital chose nothing. */
+    /** Everyone who may be configured to record doses. */
     public static final List<String> RECORDING_ROLES =
             List.of(ROLE_NURSE, "NURSE_INCHARGE", "DOCTOR", "HOSPITAL_ADMIN", "RECEPTIONIST");
+
+    /**
+     * Who records doses when a hospital WITH nurses chose nothing: the clinical roles. There the
+     * desk records a dose only if the admin allows it. A hospital without nurses defaults to
+     * RECORDING_ROLES, reception included, since someone at the desk may be the one giving it.
+     */
+    public static final List<String> NURSING_DEFAULT_RECORDING_ROLES =
+            List.of(ROLE_NURSE, "NURSE_INCHARGE", "DOCTOR", "HOSPITAL_ADMIN");
 
     /**
      * ACTIVE prescriptions for an admission — the medicine list the nurse
@@ -436,11 +446,13 @@ public class MedicationAdministrationService {
         return medicalRecordRepository.save(mr).getId();
     }
 
-    /** Roles this hospital lets record doses (all of them unless the admin narrowed it). */
+    /** Roles this hospital lets record doses (the clinical roles unless the admin chose otherwise). */
     public List<String> recordingRoles(Long hospitalId) {
         String configured = hospitalSettingRepository.findByHospital_Id(hospitalId)
                 .map(com.hms.entity.HospitalSetting::getMedRecordRoles).orElse(null);
-        if (configured == null || configured.isBlank()) return RECORDING_ROLES;
+        if (configured == null || configured.isBlank()) {
+            return staffing.of(hospitalId).hasNurses() ? NURSING_DEFAULT_RECORDING_ROLES : RECORDING_ROLES;
+        }
         return java.util.Arrays.stream(configured.split(",")).map(String::trim)
                 .filter(RECORDING_ROLES::contains).toList();
     }
@@ -473,6 +485,9 @@ public class MedicationAdministrationService {
             throw new org.springframework.security.access.AccessDeniedException(
                     "Your role can't record medicines in this hospital. The admin can allow it in Settings.");
         }
+        // Files & Access: the Medication tab is read-only (or off) for this role, so the server
+        // refuses the write too — the same check the ICU infusion chart already applies.
+        formAccessService.assertCanEdit("MEDICATION");
         // Nurses keep their ward / assignment rules; other roles are scoped to the hospital above.
         if (ROLE_NURSE.equals(role) || "NURSE_INCHARGE".equals(role)) {
             nurseWriteAccess.assertCanWriteFor(admission.getId());

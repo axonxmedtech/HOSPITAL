@@ -97,10 +97,17 @@ Special flag: `isSingleDoctor` on a `HOSPITAL_ADMIN` user lets that admin also a
 
 ### Plan modules & migrations (used constantly)
 
-- **Module gating:** a hospital's plan enables modules (`OPD`, `IPD`, `PHARMACY`, `BILLING`, `NURSING`, `OT`, …). Backend gates controllers/methods with `@RequireModule("NURSING")` (enforced by `ModuleAccessAspect`); the frontend reads `user.modules` and conditionally renders tabs. The module list lives in `frontend/src/components/PlansTab.jsx`.
+- **Module gating:** a hospital's plan enables modules (`OPD`, `IPD`, `PHARMACY`, `BILLING`, `NURSING`, `OT`, …). Backend gates controllers/methods with `@RequireModule("NURSING")` (enforced by `ModuleAccessAspect`); the frontend reads `user.modules` and conditionally renders tabs. The module list lives in `frontend/src/components/PlansTab.jsx`. Some modules bring others with them (`EntitlementRegistry.IMPLIED_BY`, mirrored by `IMPLIES` in `PlansTab.jsx`): APPOINTMENTS → OPD, and **IPD → BILLING** (every admission is billed and settled at discharge; OPD-only plans may leave Billing out). Sellable implied modules are stored on the plan and the hospital, so every gate sees them. Module gates go on **mutations only**; reads stay open so records remain viewable after a module is withdrawn.
 - **Migrations:** `config/DatabaseMigrationRunner` runs idempotent `ensureXxx()` methods on `ApplicationReadyEvent` (each checks `information_schema` then `CREATE TABLE` / `ALTER TABLE`, wrapped in try/catch). Add a new `ensureXxxTable()`/`addColumnIfMissing(...)`, call it from `runMigrations()`, **and** mirror the DDL in `setup/schema-full.sql`. Hibernate `ddl-auto=update` also applies entity changes, so migrations are a safety net + the canonical schema record.
 - **Errors:** `GlobalExceptionHandler` maps `IllegalArgumentException`→400, `UnauthorizedException`→401, `AccessDeniedException`→403. `ApiResponse.error(msg)` puts the message in the **`error`** field — the frontend reads `err.response.data.error`.
-- **Audit:** `AuditLogService.logAction(action, details, performedByEmail, hospitalId, entityType, entityId, reason)` — best-effort, wrap calls in try/catch.
+- **Audit:** `AuditLogService.logAction(action, details, performedByEmail, hospitalId, entityType, entityId, reason)` — best-effort, wrap calls in try/catch. It also records the caller's role and client IP (`util/ClientIp`).
+- **Concurrency & retries:**
+  - **One backend instance by design.** WebSocket sessions, rate-limit buckets and two 30 s caches live in process memory; read `docs/deployment/SINGLE_SERVER.md` before adding a second instance.
+  - Anything that books a doctor's slot calls `DoctorRepository.lockById` and reads the day with `AppointmentRepository.lockActiveForDoctorOnDate` (a locking read), inside a transaction. A plain read can miss a booking another desk just committed.
+  - Patient (`PAT…`) and bill (`BIL…`) numbers count per hospital: `TenantCustomIdAllocator` takes the hospital's next value from `tenant_number_sequences` under the hospital row lock (V51). Issued numbers are never renumbered.
+  - Money and stock writes take a client `idempotencyKey`: OPD registration, dispensing, and bill payments (`billing_payments.idempotency_key`). The frontend mints one per act with `utils/idempotencyKey`, and a retry with the same key is applied once.
+  - List endpoints wrap the request `size` in `util/Pages.cap(size)` (max 1000); `PagesCapTest` fails on a raw `PageRequest.of(page, size)`. A list of a growing table without paging (audit logs, purchases, cleaning tasks) is limited **in the query** (`Pageable`), never by loading everything and trimming. Screens never preload "all patients" for a picker; they search on the server (`PatientSearchPicker`).
+- **Tenant checks on ids from a request:** every `…Id` a request names (patient, admission, doctor, surgery, category, …) is looked up **scoped to the caller's hospital** before it is stored or used. An id that is only stored, never looked up, is still an id from the request. When an endpoint takes an entity as its `@RequestBody`, a create calls `setId(null)` first: otherwise `save()` merges into an existing row, possibly another tenant's.
 
 ### OT (Operation Theatre) module — `OT`-gated
 
@@ -115,14 +122,25 @@ Special flag: `isSingleDoctor` on a `HOSPITAL_ADMIN` user lets that admin also a
 - **Beds:** four states `available/occupied/cleaning/maintenance` (`entity/BedStatus`); **all** bed status writes go through `BedStatusService` (audited into `bed_status_audits`). Vacating a bed (discharge / transfer / OT complete) marks it `cleaning`; the incharge marks it cleaned → available.
 - **Attendance:** `nurse_attendance` (one row per nurse/date, upserted, shift window snapshotted).
 - Frontend: `pages/hospital/NurseDashboard.jsx` (staff), `NurseInchargeDashboard.jsx` + `pages/hospital/nurse-incharge/*` (incharge), `pages/hospital/nurse/*` (shared nurse views). Remaining phases (E incharge dashboard, F substitution, G calendar) are speced in `docs/superpowers/`.
+- **Due Now worklist** (`GET /hospital/nurse/worklist`, `NurseWorklistService`, frontend `pages/hospital/nurse/DueNowView`). It is the staff nurse's landing tab and the in-charge's second tab.
+  - It is read-only. Every dose, vitals round and sample due today across the nurse's My Patients scope. One-tap actions go through the existing endpoints (`/hospital/nurse/medication`, `/vitals`, `/ipd/investigations/{id}/sample`), so their rules still apply.
+  - Doses come from the M-A-N frequency at 08:00 / 14:00 / 20:00 (`SLOT_TIMES`). A dose is DUE within ±60 min and OVERDUE after. A record carrying the dose's `scheduledTime` closes it; a record without one closes the earliest open dose.
+  - Dose times before the order was written are not owed. "As Per Required" is listed as AS_NEEDED, and an unrecognised frequency as UNSCHEDULED.
+  - Vitals are due 6 h after the last reading. A sample is due while its lab order is `ORDERED`.
+  - With a shared nurse login, the in-charge picks "Recording for" once at the top.
 
 ### Files & Access (per-hospital form availability + edit permission)
 
 Hospital-scoped config controlling which clinical forms are active and who may edit each (`DOCTOR` / `NURSE` / `BOTH`). **Not module-gated** — shared by hospital and clinic tenants (excluded only for pharmacy).
 
 - **Canonical list:** `service/hospital/FormRegistry` (20 forms: 4 nursing records — `VITALS`, `NOTES` (the Re-Assessment Sheet), `INITIAL_ASSESSMENT`, `VULNERABILITY_ASSESSMENT`, `SUGAR_CHART` — + 15 OT/NABH forms whose keys match `frontend/.../ot/surgeryFormsRegistry.jsx` `type` values). `NURSE_INCHARGE` normalizes to `NURSE`; `HOSPITAL_ADMIN` sees everything editable.
-- **Storage & defaults:** `hospital_form_access` stores only _overrides_; a form with **no row is enabled + BOTH** (lazy default, no seeding). `FormAccessService`: `list()`, `update()`, `effectiveForRole(role)` → `HIDDEN` / `READ_ONLY` / `EDITABLE`, and **`assertCanEdit(formKey)`** (throws `AccessDeniedException`) called in the write paths of the vitals/assessment/vulnerability/sugar/notes services — **server-side enforcement, not just UI**. API: `/hospital/form-access` (admin) + `/effective` (any staff role reads their verdict map).
+- **Storage & defaults:** `hospital_form_access` stores only _overrides_; a form with **no row is enabled + BOTH** (lazy default, no seeding). `FormAccessService`: `list()`, `update()`, `effectiveForRole(role)` → `HIDDEN` / `READ_ONLY` / `EDITABLE`, and **`assertCanEdit(formKey)`** (throws `AccessDeniedException`) called in the write paths of the vitals/assessment/vulnerability/sugar/notes, medication and ICU chart services and in `SurgeryFormService` save/sign for the OT forms — **server-side enforcement, not just UI**. The OT in-charge holds no Files & Access role, so for OT forms only the on/off switch applies to them (`assertEnabled`). API: `/hospital/form-access` (admin) + `/effective` (any staff role reads their verdict map).
+- **Reception:** in a hospital **with nurses** (`HospitalStaffing.hasNurses`: NURSING module + an active nurse or in-charge login), `BOTH` means doctor + nurse, so reception may edit only `VITALS` (`receptionExcludedFromBoth`); medication follows `med_record_roles`, whose default leaves reception out there. Without nurses, `BOTH` means doctor + reception (the IPD Forms setting) and reception keeps editing.
 - **Enforcement rule:** Off ⇒ tab hidden for everyone; On ⇒ the access role(s) edit, the other role is read-only (the entry form is _hidden_, records stay visible/printable). Applied in `NursePatientDetail` (nurse) and `IpdDetails` (doctor's IPD case, which mirrors the nurse sub-tabs). Medication and the OPD Medication tab reuse `MedicationPanel` with a `readOnly` prop; nurse form panels take `readOnly` and hide their nurse-only "Performed By Nurse" UI for non-nurses. UI card: `pages/hospital/FilesAndAccessCard.jsx` in Settings.
+
+### OPD lab results
+
+Tests the doctor advises at an OPD consultation are `lab_orders` rows with `opd_id` and no `ipd_admission_id` (`DoctorService`). The **Lab Results** tab (`components/lab/OpdLabResultsView`, reception / doctor / admin, hospital + clinic) lists them from `GET /hospital/lab-orders?view=PENDING|COMPLETED|CANCELLED|ALL` (`OpdLabOrderService`; a doctor sees only their own consultations' tests). Results and cancellations use the same rules as IPD investigations (`service/hospital/LabResults`): a correction keeps the old text in the audit log, and the doctor or admin cancels with a reason. Results print on the case paper.
 
 ### OPD vitals settings (per-hospital + custom vitals)
 
@@ -133,11 +151,11 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
 
 ### Patient records & history (nothing is lost)
 
-- **Never hard-delete patient, clinical or billing rows** — cancel, archive, stop, undo or mark inactive. `security/NoHardDeleteOfPatientDataTest` fails the build on a new delete call/method/raw `DELETE FROM` on those repositories/tables (a short reviewed allowlist covers editing an open bill's draft lines). The platform's permanent facility delete (`PlatformHospitalService.deleteHospitalPermanently`) requires the facility blocked first + its exact name typed + a reason, and writes a mandatory audit row before purging.
+- **Never hard-delete patient, clinical or billing rows** — cancel, archive, stop, undo or mark inactive. `security/NoHardDeleteOfPatientDataTest` fails the build on a new delete call/method/raw `DELETE FROM` on those repositories/tables (a short reviewed allowlist covers editing an open bill's draft lines). The platform's permanent facility delete (`PlatformHospitalService.deleteHospitalPermanently`) requires the facility blocked first + its exact name typed + a reason, and writes a mandatory audit row before purging. The facility's `audit_logs` and `patient_access_logs` are **kept** by the purge (retention).
 - **Patient File** — `GET /hospital/patients/{publicId}/file` (`PatientFileService`): every OPD visit, IPD stay, ICU stay, surgery, bill and document. Admin/doctor everything; receptionist no clinical detail; nurse / nurse in-charge only a patient currently in their care (`NurseAccessGuard`); bills follow `security/BillingAccessPolicy` (shared with `BillingController`). Admin can open a deleted patient's file. Frontend `pages/hospital/PatientFile.jsx` at `/patients/:publicId/file`; patient names link there via `components/records/PatientNameLink`.
 - **History lists** (server-filtered, paged, `view` + `from`/`to` ISO dates + `search`): `GET /hospital/ipd?view=CURRENT|DISCHARGED|CANCELLED|ALL` (doctor = own admissions), `GET /hospital/icu/history?view=CURRENT|CLOSED|ALL` (not for staff nurses), `GET /hospital/surgeries/history?view=ACTIVE|DONE|CANCELLED|ALL`. Frontend: `components/RecordsFilterBar` (view tabs, date quick-picks, search) + `components/records/{Ipd,Icu,Ot}HistoryView`.
 - **Access log (who opened which record)** — annotate every controller method that opens, prints or downloads a patient's record with `@PatientRecordAccess(record = Kind.X, action = …, label = "…")` (`com.hms.audit`); `PatientAccessAspect` writes a `patient_access_logs` row after a 2xx answer, tracing the method's **first `@PathVariable`** to the patient (hospital-scoped lookups in `PatientAccessLogRepository`). Same user + record + action within 10 min = one row. Append-only, retained on facility purge, kept apart from `audit_logs`. Admin reads it at `GET /hospital/patients/{publicId}/access-log` → Patient File "Access log" tab (`components/records/PatientAccessLog`).
-- **Backups** — nightly `db-backup.yml` → `scripts/db/backup.sh` (dump stays on the VPS) → `offsite-copy.sh` (age-encrypted copy to S3, `daily/` + `monthly/`; `OFFSITE=required` fails the run if it can't). Setup and restore: `docs/database/OFFSITE_BACKUPS.md`; disk encryption: `docs/security/DATA_AT_REST.md`.
+- **Backups** — nightly `db-backup.yml` → `scripts/db/backup.sh` (dump stays on the VPS) → `offsite-copy.sh` (age-encrypted copy to S3, `daily/` + `monthly/`; `OFFSITE=required` fails the run if it can't). Setup and restore: `docs/database/OFFSITE_BACKUPS.md`; disk encryption: `docs/security/DATA_AT_REST.md`. Point-in-time recovery: binlogs shipped every 5 min (`binlog-ship.sh`, systemd timer) + dumps with `PITR=1` + `pitr-restore.sh` — `docs/database/POINT_IN_TIME_RECOVERY.md`. A weekly `db-restore-drill.yml` restores the newest backup into a scratch DB and compares it with live (`restore-drill.sh`).
 
 ### Pharmacy money and stock rules
 
@@ -171,6 +189,22 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
   - `BedReservationService.claimFor` is called by admit and change-bed. Only the reserved patient may enter, matched by `patientId`, or by `reservationId` for a hold made by name.
   - Expired holds are ignored.
 - **Desk role:** reception, the admin, or a doctor in Solo/Both mode (`FrontDeskAccess`).
+- **Desk shortcuts (fewer screens):**
+  - The current-patients list is `components/ipd/CurrentAdmissionsTable`, shared by reception and the admin. Its row actions are checkout, admission form, advance/package, print bill and change bed. "Ready to go" shows `DISCHARGE_PLANNED`.
+  - Cases open in-app via `useOpenIpdCase`, and the list's sub-tab and filter live in the URL (`ipdView`, `ipdFilter`), so Back returns to the same list. Never use `window.location.href` for a case.
+  - `DischargeCheckoutModal` is the only discharge UI. It pays every outstanding bill (insurer share taken off the IPD bill), confirms, then prints `/{id}/discharge-pack/pdf` (summary + bill, merged by `PdfService.mergePdfs`) and offers "Mark bed cleaned".
+  - After a discharge the case page stays open.
+  - The admission form opens straight after Admit. "Save & Print" prints the form and the consent as one job (`combinePrintDocuments`).
+- **Doctor's round mode** (`/ipd/round/:id`, `pages/hospital/IpdRoundMode`; `first` = the first patient in ward/bed order):
+  - One screen per patient: latest vitals, running medicines (Stop), `InvestigationsPanel`, `DietCard`, the round note and any number of new medicines (`components/ipd/MedicineDraftRow`, prescription presets add several at once), then "Save & next".
+  - It saves through the existing `addIpdFollowup` and one `addIpdPrescription` per order. There is no batch endpoint: a refused order stays on screen to fix.
+  - Entry points: "Start ward round" and a per-row "Round" on the doctor's IPD list, plus "Round mode" on the case.
+- **ICU = IPD in a critical-care bed:**
+  - A stay opens and closes automatically when the admission's bed moves into or out of an `icu_wards` ward (`IcuStayService.onWardSettled`). There is no separate ICU admission or discharge.
+  - The IPD admitted list (`/hospital/ipd/admissions`) includes ICU patients, flagged `inIcu` + `icuUnitLabel`.
+  - The frontend has one **ICU** tab per role (`pages/hospital/icu/IcuWorkspace`) with Beds (`IcuBedBoard`: open case / Mark cleaned / Admit here), Patients (the shared `CurrentAdmissionsTable`, ICU rows via `toAdmissionRow`), Housekeeping (`IcuHousekeeping`: tasks tied to a real `bedId`) and History.
+  - The old `icu-dashboard` / `icu-beds` tab ids redirect via `LEGACY_ICU_TABS`. "ICU Wards & Beds" stays as admin setup under Rooms.
+  - An ICU patient leaves the hospital through the same `DischargeCheckoutModal`, after the doctor plans it. "Move to ICU" / "Move out of ICU" are bed moves (`changeBed`), offered to the desk roles only.
 
 ### Design docs
 

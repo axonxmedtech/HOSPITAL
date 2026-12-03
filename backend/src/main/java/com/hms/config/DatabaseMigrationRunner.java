@@ -30,6 +30,7 @@ public class DatabaseMigrationRunner {
 
     // Table names and column types repeated across the add-column-if-missing steps.
     private static final String BILLING_TABLE = "billing";
+    private static final String PATIENTS_TABLE = "patients";
     private static final String NOTE_PRESETS_TABLE = "consultation_note_presets";
     private static final String HOSPITALS_TABLE = "hospitals";
     private static final String PURCHASE_INVOICES_TABLE = "purchase_invoices";
@@ -279,6 +280,8 @@ public class DatabaseMigrationRunner {
         backfillPrintPaymentDefaults();
         widenVitalsDecimalColumns();
         backfillStrandedOpdStatuses();
+        backfillBillingForIpd(); // V46 — IPD includes BILLING
+        ensureLaunchReadinessColumns(); // V48 — payment idempotency key, audit client IP
         reconcileOtPermissionOrphanDefaults(); // OT-P0A — v2 defaults for already-configured hospitals
         ensureRecoveryBaysTable(); // OT-P0B — recovery admission needs a tenant-owned location
         addColumnIfMissing("ot_recovery_episodes", "recovery_bay_id", BIGINT_NULL);
@@ -319,6 +322,9 @@ public class DatabaseMigrationRunner {
         ensureIcuStayTable();          // ICU Phase 3
         migrateIcuWardsAndStays();
         ensurePatientDuplicatePhoneAckColumns(); // Patient duplicate prevention (Phase A)
+        ensureAppointmentActiveSlotUniqueness(); // V49 — one active booking per doctor slot
+        ensureRequestIdempotencyTable(); // V50 — idempotent IPD prescriptions / lab orders
+        ensureTenantNumberSequences(); // V51 — per-hospital PAT / BIL numbers
         
         // Bilingual consultation instructions & statements
         addColumnIfMissing(HOSPITAL_SETTINGS_TABLE, "default_consultation_language", "VARCHAR(10) NOT NULL DEFAULT 'EN'");
@@ -421,6 +427,32 @@ public class DatabaseMigrationRunner {
      * to the intended defaults (all pages on, LAST). Idempotent: only touches rows that were
      * never set intentionally — a brand-new install writes 1s directly and skips this.
      */
+    /**
+     * V46: IPD includes BILLING. Plans and hospitals saved before that rule may hold IPD without
+     * BILLING, which would leave them unable to settle a bill at discharge once billing changes
+     * are module-gated. Idempotent: adds BILLING only where IPD is present and BILLING is not.
+     */
+    private void backfillBillingForIpd() {
+        try {
+            int plans = jdbcTemplate.update(
+                    "INSERT INTO plan_modules (plan_id, module_name) SELECT ipd.plan_id, 'BILLING' "
+                    + "FROM (SELECT DISTINCT plan_id FROM plan_modules WHERE module_name = 'IPD') ipd "
+                    + "WHERE NOT EXISTS (SELECT 1 FROM (SELECT plan_id FROM plan_modules "
+                    + "WHERE module_name = 'BILLING') b WHERE b.plan_id = ipd.plan_id)");
+            int hospitals = jdbcTemplate.update(
+                    "INSERT INTO hospital_modules (hospital_id, module_name) SELECT ipd.hospital_id, 'BILLING' "
+                    + "FROM (SELECT DISTINCT hospital_id FROM hospital_modules WHERE module_name = 'IPD') ipd "
+                    + "WHERE NOT EXISTS (SELECT 1 FROM (SELECT hospital_id FROM hospital_modules "
+                    + "WHERE module_name = 'BILLING') b WHERE b.hospital_id = ipd.hospital_id)");
+            if (plans > 0 || hospitals > 0) {
+                log.info("DB migration applied: IPD includes BILLING — added to {} plan(s), {} hospital(s)",
+                        plans, hospitals);
+            }
+        } catch (Exception e) {
+            log.warn("Could not backfill BILLING for IPD plans/hospitals: {}", e.getMessage());
+        }
+    }
+
     private void backfillPrintPaymentDefaults() {
         try {
             // An invalid bill_payment_timing ('' / NULL) is the definitive signature of a row the
@@ -2005,6 +2037,102 @@ public class DatabaseMigrationRunner {
         }
     }
 
+    /**
+     * V49: one active booking per doctor slot, enforced by the database behind the application's
+     * lock. Strict like {@link #ensurePatientActivePhoneUniqueness}: a constraint that silently
+     * fails to exist is worse than none, so everything propagates, and an existing column or
+     * index is checked for shape rather than assumed. Fails (ER_DUP_ENTRY) if two active bookings
+     * already share a slot -- resolve them first: docs/operations/appointment-slot-preflight.sql.
+     */
+    /**
+     * V51: per-hospital counters for patient (PAT) and bill (BIL) numbers. Each existing hospital
+     * continues after its own highest plain number; INSERT IGNORE leaves an existing counter alone.
+     * A hospital missed here is seeded the same way by TenantCustomIdAllocator on first use.
+     */
+    private void ensureTenantNumberSequences() {
+        try {
+            jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS tenant_number_sequences ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " kind VARCHAR(20) NOT NULL,"
+                    + " next_value BIGINT NOT NULL,"
+                    + " updated_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_tenant_number_sequences (hospital_id, kind)"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+            seedNumberSequence("PATIENT", PATIENTS_TABLE, "PAT");
+            seedNumberSequence("BILLING", BILLING_TABLE, "BIL");
+        } catch (Exception e) {
+            log.warn("DB migration skipped (tenant_number_sequences): {}", e.getMessage());
+        }
+    }
+
+    private void seedNumberSequence(String kind, String table, String prefix) {
+        jdbcTemplate.execute("INSERT IGNORE INTO tenant_number_sequences (hospital_id, kind, next_value, updated_at)"
+                + " SELECT h.id, '" + kind + "', COALESCE((SELECT MAX(CAST(SUBSTRING(t.custom_id, 4) AS UNSIGNED))"
+                + " FROM " + table + " t WHERE t.hospital_id = h.id AND t.custom_id REGEXP '^" + prefix
+                + "[1-9][0-9]{0,17}$'), 0) + 1, CURRENT_TIMESTAMP(6) FROM hospitals h");
+    }
+
+    /** V50: one row per act of ordering, so a retried prescription / lab order is applied once. */
+    private void ensureRequestIdempotencyTable() {
+        try {
+            jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS request_idempotency ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " scope VARCHAR(40) NOT NULL,"
+                    + " idempotency_key VARCHAR(64) NOT NULL,"
+                    + " result_ids VARCHAR(500) NOT NULL,"
+                    + " created_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_request_idempotency (hospital_id, scope, idempotency_key)"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+        } catch (Exception e) {
+            log.warn("DB migration skipped (request_idempotency): {}", e.getMessage());
+        }
+    }
+
+    private void ensureAppointmentActiveSlotUniqueness() {
+        Integer keyColumn = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+                + "AND TABLE_NAME = 'appointments' AND COLUMN_NAME = 'active_slot_key'", Integer.class);
+        if (keyColumn == null || keyColumn == 0) {
+            jdbcTemplate.execute(
+                "ALTER TABLE appointments ADD COLUMN active_slot_key VARCHAR(64) GENERATED ALWAYS AS ("
+                    + "CASE WHEN is_active = 1 AND status <> 'CANCELLED' "
+                    + "THEN CONCAT(doctor_id, '|', appointment_date, '|', appointment_time) END) VIRTUAL");
+            log.info("DB migration applied: appointments.active_slot_key generated column added");
+        } else {
+            String expression = jdbcTemplate.queryForObject(
+                "SELECT COALESCE(GENERATION_EXPRESSION, '') FROM information_schema.COLUMNS "
+                    + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'appointments' "
+                    + "AND COLUMN_NAME = 'active_slot_key'", String.class);
+            if (expression == null || !expression.contains("CANCELLED") || !expression.contains("doctor_id")) {
+                throw new IllegalStateException(
+                    "appointments.active_slot_key exists but is not the active-slot expression; "
+                        + "resolve it before starting the application.");
+            }
+        }
+
+        Integer index = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() "
+                + "AND TABLE_NAME = 'appointments' AND INDEX_NAME = 'uq_appointment_active_slot'", Integer.class);
+        if (index == null || index == 0) {
+            jdbcTemplate.execute(
+                "ALTER TABLE appointments ADD UNIQUE KEY uq_appointment_active_slot (hospital_id, active_slot_key)");
+            log.info("DB migration applied: appointments.uq_appointment_active_slot unique index added");
+            return;
+        }
+        Integer nonUnique = jdbcTemplate.queryForObject(
+            "SELECT MAX(NON_UNIQUE) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() "
+                + "AND TABLE_NAME = 'appointments' AND INDEX_NAME = 'uq_appointment_active_slot'", Integer.class);
+        if (nonUnique != null && nonUnique == 1) {
+            throw new IllegalStateException(
+                "appointments.uq_appointment_active_slot exists but is NOT UNIQUE, so it enforces nothing. "
+                    + "Drop it and restart so the unique index can be created.");
+        }
+    }
+
     private void addIndexIfMissing(String table, String indexName, String column) {
         try {
             Integer count = jdbcTemplate.queryForObject(
@@ -2358,9 +2486,18 @@ public class DatabaseMigrationRunner {
     }
 
     private void ensurePerformedByNurseIdColumns() {
-        for (String t : new String[]{"vitals_records","nursing_notes",MAR_TABLE,"sugar_chart_entries",SURGERY_FORMS_TABLE}) {
+        for (String t : new String[]{"vitals_records","nursing_notes",MAR_TABLE,"sugar_chart_entries",SURGERY_FORMS_TABLE,
+                "initial_assessments","vulnerability_assessments"}) {
             addColumnIfMissing(t, "performed_by_nurse_id", BIGINT_NULL);
         }
+    }
+
+    /** V48: payment idempotency key (unique per bill) and the audit trail's client IP / role. */
+    private void ensureLaunchReadinessColumns() {
+        addColumnIfMissing(BILLING_PAYMENTS_TABLE, "idempotency_key", "VARCHAR(64) NULL");
+        addUniqueIndexIfMissing(BILLING_PAYMENTS_TABLE, "uk_billing_payments_idempotency", "billing_id, idempotency_key");
+        addColumnIfMissing("audit_logs", "client_ip", "VARCHAR(45) NULL");
+        addColumnIfMissing("audit_logs", "performed_by_role", VARCHAR_255_NULL);
     }
 
     /** Adds a column only if it does not already exist. Idempotent. */

@@ -1,5 +1,6 @@
 package com.hms.controller.hospital;
 
+import com.hms.security.RequireModule;
 import com.hms.audit.PatientRecordAccess;
 import com.hms.exception.ResourceNotFoundException;
 
@@ -80,7 +81,7 @@ public class BillingController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         validateBillingAccess();
-        Pageable pageable = PageRequest.of(page, size, org.springframework.data.domain.Sort.by("createdAt").descending());
+        Pageable pageable = PageRequest.of(page, com.hms.util.Pages.cap(size), org.springframework.data.domain.Sort.by("createdAt").descending());
         // Fetch page of Billing
         org.springframework.data.domain.Page<com.hms.entity.Billing> billsPage =
                 billingService.getAllBills(search, status, category, from, to, pageable);
@@ -182,6 +183,7 @@ public class BillingController {
         return ResponseEntity.ok(result);
     }
 
+    @RequireModule("BILLING")
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'DOCTOR')")
     public ResponseEntity<?> updateStatus(
@@ -204,6 +206,7 @@ public class BillingController {
      * accepted against a total that is mid-rewrite.
      */
     @org.springframework.transaction.annotation.Transactional
+    @RequireModule("BILLING")
     @PutMapping("/{id}/items")
     @PreAuthorize("hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'DOCTOR')")
     public ResponseEntity<?> updateBillItems(@PathVariable Long id, @RequestBody java.util.List<com.hms.dto.HospitalFeeDTO> items) {
@@ -426,6 +429,11 @@ public class BillingController {
         @Size(max = 100, message = "Payment reference is too long")
         @NoEmoji
         public String reference;
+
+        /** Optional: the same value on every retry of one act of paying (see BillingPayment). */
+        @Size(max = 64, message = "Idempotency key is too long")
+        @jakarta.validation.constraints.Pattern(regexp = "^[A-Za-z0-9_-]*$", message = "Invalid idempotency key")
+        public String idempotencyKey;
     }
 
     /**
@@ -438,6 +446,7 @@ public class BillingController {
      * balance, and both inserted. The patient was charged twice with no error shown.
      */
     @org.springframework.transaction.annotation.Transactional
+    @RequireModule("BILLING")
     @PostMapping("/{billingId}/pay")
     @PreAuthorize("hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'DOCTOR')")
     public ResponseEntity<?> payBilling(@PathVariable Long billingId, @Valid @RequestBody PayRequest req) {
@@ -450,7 +459,8 @@ public class BillingController {
         // Full or part payment, Cash / Card / UPI. The service scopes the bill to the caller's
         // hospital, locks it, checks the amount fits the (discount-aware) balance and records
         // who took the money.
-        return ResponseEntity.ok(billingService.recordPayment(billingId, req.amount, req.mode, req.reference));
+        return ResponseEntity.ok(billingService.recordPayment(billingId, req.amount, req.mode, req.reference,
+                req.idempotencyKey));
     }
 
     public static class DiscountRequest {
@@ -481,6 +491,7 @@ public class BillingController {
     }
 
     /** Discount / concession on a bill (any billing user; reason required and audited). */
+    @RequireModule("BILLING")
     @PostMapping("/{billingId}/discount")
     @PreAuthorize("hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'DOCTOR')")
     public ResponseEntity<?> discount(@PathVariable Long billingId, @Valid @RequestBody DiscountRequest req) {
@@ -489,6 +500,7 @@ public class BillingController {
     }
 
     /** Refund money on a bill. Hospital admin only. */
+    @RequireModule("BILLING")
     @PostMapping("/{billingId}/refund")
     @PreAuthorize("hasRole('HOSPITAL_ADMIN')")
     public ResponseEntity<?> refund(@PathVariable Long billingId, @Valid @RequestBody RefundRequest req) {
@@ -497,6 +509,7 @@ public class BillingController {
     }
 
     /** Cancel (void) a bill, refunding anything collected. Hospital admin only. */
+    @RequireModule("BILLING")
     @PostMapping("/{billingId}/cancel")
     @PreAuthorize("hasRole('HOSPITAL_ADMIN')")
     public ResponseEntity<?> cancel(@PathVariable Long billingId, @Valid @RequestBody CancelRequest req) {
@@ -582,6 +595,7 @@ public class BillingController {
         public BigDecimal amount;
     }
 
+    @RequireModule("BILLING")
     @PostMapping
     @PreAuthorize("hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'DOCTOR')")
     public ResponseEntity<?> createBill(@RequestBody CreateBillRequest req) {

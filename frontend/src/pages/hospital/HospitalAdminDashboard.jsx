@@ -31,7 +31,9 @@ import FollowUpPanel from '../../components/FollowUpPanel';
 import HistoryDrawer from '../../components/HistoryDrawer';
 import HospitalInventoryTab from '../../components/HospitalInventoryTab';
 import InClinicPresetsManager from '../../components/InClinicPresetsManager';
+import CurrentAdmissionsTable from '../../components/ipd/CurrentAdmissionsTable';
 import IpdAdmitModal from '../../components/IpdAdmitModal';
+import OpdLabResultsView from '../../components/lab/OpdLabResultsView';
 import LowStockBanner from '../../components/LowStockBanner';
 import MedicineInventoryTab from '../../components/MedicineInventoryTab';
 import Navbar from '../../components/Navbar';
@@ -80,7 +82,6 @@ import useOpdCreateError from '../../hooks/useOpdCreateError';
 import useWebSocket from '../../hooks/useWebSocket';
 import authService from '../../services/authService';
 import hospitalService from '../../services/hospitalService';
-import icuService from '../../services/icuService';
 import branchesApi from '../../services/pharmacy/branchesApi';
 import inventoryApi from '../../services/pharmacy/inventoryApi';
 import reportsApi from '../../services/pharmacy/reportsApi';
@@ -88,26 +89,28 @@ import salesApi from '../../services/pharmacy/salesApi';
 import timeSlotService from '../../services/timeSlotService';
 import wardService from '../../services/wardService';
 import { safeLoadMessage, extractApiError } from '../../utils/apiError';
-import { localIsoDate } from '../../utils/date';
+import { formatDay, formatWhen, localIsoDate } from '../../utils/date';
 import { rangeFor, rangeParams } from '../../utils/dateRange';
 import { extractPhoneConflicts } from '../../utils/duplicatePhone';
 import { backdropProps } from '../../utils/modalA11y';
 import { describeShift, isOnShiftNow } from '../../utils/nurseShift';
 import { createOptionalModuleFetcher } from '../../utils/optionalModule';
+import { pageMeta } from '../../utils/pageMeta';
 import { printHtml } from '../../utils/printHtml';
 import { printPdf, printBlob } from '../../utils/printPdf';
+import { LEGACY_ICU_TABS } from '../../utils/sidebarNavigation';
+import { humanizeCode } from '../../utils/text';
 import { validateForm } from '../../utils/validation';
 import AlertThresholdsCard from './AlertThresholdsCard';
 import BillingTable from './BillingTable';
 // BUG-028: single source-of-truth for base URL
 import FilesAndAccessCard from './FilesAndAccessCard';
 import HospitalCalendar from './HospitalCalendar';
-import IcuBedBoard from './icu/IcuBedBoard';
-import IcuDashboard from './icu/IcuDashboard';
 import IcuWardsAndBeds from './icu/IcuWardsAndBeds';
-import IcuDashboardView from './IcuDashboardView';
+import IcuWorkspace from './icu/IcuWorkspace';
 import IpdBillingSettingsCard from './IpdBillingSettingsCard';
 import IpdPackagesCard from './IpdPackagesCard';
+import AdmissionFormModal from './nurse/AdmissionFormModal';
 import OtAnalyticsCard from './OtAnalyticsCard';
 import OtPermissionsCard from './OtPermissionsCard';
 import OtPoliciesCard from './OtPoliciesCard';
@@ -203,17 +206,28 @@ const HospitalAdminDashboard = () => {
   const [createTaskModal, setCreateTaskModal] = useState(false);
   const [pharmacists, setPharmacists] = useState([]);
   const [doctorSubView, setDoctorSubView] = useState('Active');
-  const [adminIpdView, setAdminIpdView] = useState('current'); // 'current' | 'history'
+  // In the URL, so Back from an IPD case lands on the same IPD list.
+  const adminIpdView = searchParams.get('ipdView') === 'history' ? 'history' : 'current';
+  const setAdminIpdView = (view) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (view === 'history') next.set('ipdView', 'history');
+      else next.delete('ipdView');
+      next.delete('ipdFilter');
+      return next;
+    });
+  // The new admission whose form opens straight after Admit (one sitting, not two).
+  const [adminAdmitFormId, setAdminAdmitFormId] = useState(null);
   const [deletedDoctors, setDeletedDoctors] = useState([]);
   const [otIncharges, setOtIncharges] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const [billing, setBilling] = useState([]);
   const [ipds, setIpds] = useState([]);
-  const [icuPatients, setIcuPatients] = useState([]);
   const [opds, setOpds] = useState([]);
   const [billingStatus, setBillingStatus] = useState('PENDING');
   const [billingCategory, setBillingCategory] = useState(''); // '' = all, 'OPD', 'IPD'
   const [billingRange, setBillingRange] = useState(() => rangeFor('all')); // bill date window
+  const [auditRange, setAuditRange] = useState(() => rangeFor('all')); // audit entry date window
   const [auditLogs, setAuditLogs] = useState([]);
   const [stats, setStats] = useState({ today: 0, pending: 0, total: 0 });
   const [loading, setLoading] = useState(false);
@@ -683,6 +697,7 @@ const HospitalAdminDashboard = () => {
     billingStatus,
     billingCategory,
     billingRange,
+    auditRange,
     auditLogRoleFilter,
     patientTabView,
     patientDateFilter,
@@ -1332,7 +1347,7 @@ const HospitalAdminDashboard = () => {
           // load with it and left Overview completely empty.
           const [globalStatsData, docData] = await Promise.all([
             hospitalService.getGlobalStats(),
-            hospitalService.getDoctors('', 0, 100),
+            hospitalService.getDoctors('', 0, 1000),
           ]);
           const [statsData, todaysAppts] = await Promise.all([
             fetchAppointmentData(() => hospitalService.getAppointmentStats(), {}),
@@ -1430,7 +1445,7 @@ const HospitalAdminDashboard = () => {
           // list for the assign dropdown (fetch a large page = "all").
           const [overview, nurseList] = await Promise.all([
             hospitalService.getNurseAssignmentsOverview(),
-            hospitalService.getNurses('', 0, 500),
+            hospitalService.getNurses('', 0, 1000),
           ]);
           setNurseAssignments(Array.isArray(overview) ? overview : []);
           setNurseOptions(nurseList.content || nurseList || []);
@@ -1439,7 +1454,7 @@ const HospitalAdminDashboard = () => {
         } else if (activeTab === 'nurse-tasks') {
           const [tasks, nurseList, overview] = await Promise.all([
             hospitalService.getNurseTasks(),
-            hospitalService.getNurses('', 0, 500),
+            hospitalService.getNurses('', 0, 1000),
             hospitalService.getNurseAssignmentsOverview(),
           ]);
           setNurseTasks(Array.isArray(tasks) ? tasks : []);
@@ -1476,10 +1491,10 @@ const HospitalAdminDashboard = () => {
           // Fetch both appointments and doctors (for name lookup)
           // Note: getAppointments now supports page/size, getDoctors might not return all if paginated
           // For now, we fetch paginated appointments and maybe "all" doctors for lookup if possible or handle missing names
-          const [apptData, docData, patData] = await Promise.all([
+          // Patients are searched on the server by the booking form, not preloaded here.
+          const [apptData, docData] = await Promise.all([
             hospitalService.getAppointments(searchTerm, page, pageSize, appointmentsViewFilter),
-            hospitalService.getDoctors('', 0, 100), // Attempt to get more doctors for lookup
-            hospitalService.getPatients('', 0, 1000), // Fetch ALL patients for lookup
+            hospitalService.getDoctors('', 0, 1000), // every doctor, for the doctor dropdowns
           ]);
 
           if (apptData.content) {
@@ -1496,12 +1511,6 @@ const HospitalAdminDashboard = () => {
             setDoctors(docData.content);
           } else {
             setDoctors(docData);
-          }
-
-          if (patData.content) {
-            setPatients(patData.content);
-          } else {
-            setPatients(patData);
           }
         } else if (activeTab === 'billing') {
           const data = await hospitalService.getBills(
@@ -1548,32 +1557,6 @@ const HospitalAdminDashboard = () => {
             console.error('Failed to load IPD admissions', err);
             setLoadError(safeLoadMessage(err, "Couldn't load admitted patients."));
           }
-        } else if (activeTab === 'icu') {
-          try {
-            const arr = await icuService.getIcuPatients();
-            const filtered = (arr || []).filter((o) => {
-              if (!searchTerm) return true;
-              const q = searchTerm.toLowerCase();
-              const ipdNumber = (o.ipdNumber || '').toString().toLowerCase();
-              const patient = (o.patientName || '').toLowerCase();
-              const doctor = (o.doctorName || '').toLowerCase();
-              const intensivist = (o.intensivistName || '').toLowerCase();
-              const ward = (o.icuWardName || '').toLowerCase();
-              return (
-                ipdNumber.includes(q) ||
-                patient.includes(q) ||
-                doctor.includes(q) ||
-                intensivist.includes(q) ||
-                ward.includes(q)
-              );
-            });
-            setIcuPatients(filtered);
-            setTotalPages(1);
-            setTotalElements(filtered.length);
-          } catch (err) {
-            console.error('Failed to load ICU patients', err);
-            setLoadError(safeLoadMessage(err, "Couldn't load ICU patients."));
-          }
         } else if (activeTab === 'opd') {
           try {
             let dateParam = '';
@@ -1585,10 +1568,9 @@ const HospitalAdminDashboard = () => {
               dateParam = opdDateFilter;
               statusParam = ''; // show all statuses
             }
-            const [data, docData, patData] = await Promise.all([
+            const [data, docData] = await Promise.all([
               hospitalService.getOpds(searchTerm, page, pageSize, dateParam, statusParam),
-              hospitalService.getDoctors('', 0, 100),
-              hospitalService.getPatients('', 0, 1000),
+              hospitalService.getDoctors('', 0, 1000),
             ]);
             if (data.content) {
               setOpds(data.content);
@@ -1600,22 +1582,28 @@ const HospitalAdminDashboard = () => {
               setTotalPages(1);
               setTotalElements(arr.length);
             }
-            // Also set doctors and patients for the modal dropdowns
+            // Doctors for the modal dropdowns (patients are searched on the server).
             setDoctors(docData.content || (Array.isArray(docData) ? docData : []));
-            setPatients(patData.content || (Array.isArray(patData) ? patData : []));
           } catch (err) {
             console.error('Failed to load OPD cases', err);
             setLoadError(safeLoadMessage(err, "Couldn't load OPD cases."));
           }
         } else if (activeTab === 'audit-logs') {
+          // Server-side pages over the whole history (any period), not the newest 1000 in memory.
+          const role = auditLogRoleFilter === 'ALL' ? null : auditLogRoleFilter;
+          const range = rangeParams(auditRange);
           const data = isPharmacyTenant
-            ? await hospitalService.getPharmacyAuditLogs(
+            ? await hospitalService.getPharmacyAuditLogsPage(
                 searchTerm,
-                auditLogRoleFilter === 'ALL' ? null : auditLogRoleFilter
+                role,
+                page,
+                pageSize,
+                range
               )
-            : await hospitalService.getAuditLogs(searchTerm, auditLogRoleFilter);
-          setAuditLogs(data);
-          setTotalPages(1); // Audit logs don't have pagination yet
+            : await hospitalService.getAuditLogsPage(searchTerm, role, page, pageSize, range);
+          setAuditLogs(data?.content || []);
+          setTotalPages(data?.totalPages || 1);
+          setTotalElements(data?.totalElements || 0);
         } else if (activeTab === 'analytics') {
           const data = await hospitalService.getAnalyticsStats();
           setAnalyticsData(data);
@@ -2137,7 +2125,7 @@ const HospitalAdminDashboard = () => {
                 <div class="header">
                     <div>
                         <div class="hospital-name">${user?.hospitalName || 'Hospital'} Analytics Summary</div>
-                        <div style="font-size: 12px; color: #666; margin-top: 4px;">Run Date: ${new Date().toLocaleDateString()}</div>
+                        <div style="font-size: 12px; color: #666; margin-top: 4px;">Run Date: ${formatDay(new Date())}</div>
                     </div>
                     <div class="report-title">Executive Summary</div>
                 </div>
@@ -2280,12 +2268,11 @@ const HospitalAdminDashboard = () => {
     { id: 'appointments', label: 'Appointments', icon: null, requiredModule: 'APPOINTMENTS' },
     { id: 'opd', label: 'OPD', icon: null, requiredModule: 'OPD' },
     { id: 'follow-ups', label: 'Follow-ups', icon: null, requiredModule: 'OPD' },
+    { id: 'lab-results', label: 'Lab Results', icon: null, requiredModule: 'OPD' },
     { id: 'ipd', label: 'IPD', icon: null, requiredModule: 'IPD' },
     { id: 'icu', label: 'ICU', icon: null, requiredModule: 'ICU' },
     { id: 'wards', label: 'Wards & Beds', icon: null, requiredModule: 'IPD' },
     { id: 'icu-wards', label: 'ICU Wards', icon: null, requiredModule: 'ICU' },
-    { id: 'icu-dashboard', label: 'ICU Dashboard', icon: null, requiredModule: 'ICU' },
-    { id: 'icu-beds', label: 'ICU Bed Board', icon: null, requiredModule: 'ICU' },
     { id: 'ot', label: 'Operation Theatre', icon: null, requiredModule: 'OT' },
     { id: 'pathology', label: 'Pathology', icon: null, requiredModule: 'PATHOLOGY' },
     // Pharmacy & inventory
@@ -2375,7 +2362,9 @@ const HospitalAdminDashboard = () => {
   // If the active tab is no longer visible (e.g. In-Clinic just got disabled
   // while viewing Medicine Inventory), fall back to the overview tab.
   useEffect(() => {
-    if (!tabs.some((t) => t.id === activeTab)) {
+    if (LEGACY_ICU_TABS[activeTab]) {
+      setActiveTab(LEGACY_ICU_TABS[activeTab]);
+    } else if (!tabs.some((t) => t.id === activeTab)) {
       setActiveTab(defaultTab);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2396,14 +2385,9 @@ const HospitalAdminDashboard = () => {
     {
       id: 'group-patient-management',
       label: 'Patient Management',
-      tabIds: ['patients', 'appointments', 'opd', 'ipd', 'icu', 'ot', 'pathology'],
+      tabIds: ['patients', 'appointments', 'opd', 'lab-results', 'ipd', 'icu', 'ot', 'pathology'],
     },
     { id: 'group-rooms', label: 'Rooms', tabIds: ['wards', 'icu-wards'] },
-    {
-      id: 'group-critical-care',
-      label: 'Critical Care',
-      tabIds: ['icu-dashboard', 'icu-beds'],
-    },
     {
       id: 'group-staff',
       label: 'Staff',
@@ -3145,67 +3129,36 @@ const HospitalAdminDashboard = () => {
               <PageHeader
                 title={tabs.find((t) => t.id === activeTab)?.label}
                 subtitle={
-                  activeTab === 'settings'
-                    ? 'Configure operational settings and permissions'
-                    : activeTab === 'opd'
-                      ? 'Active patients currently in queue or being consulted'
-                      : activeTab === 'ipd'
-                        ? adminIpdView === 'history'
-                          ? 'Every admission — discharged, current and cancelled — kept for good'
-                          : 'Manage currently admitted patients in general wards'
-                        : activeTab === 'icu'
-                          ? 'Manage critical-care patients currently admitted to ICU'
-                          : `Manage ${isPharmacyTenant ? 'pharmacy' : user?.hospitalType === 'CLINIC' ? 'clinic' : 'hospital'} ${activeTab} records`
+                  activeTab === 'ipd' && adminIpdView === 'history'
+                    ? 'Every admission — discharged, current and cancelled — kept for good'
+                    : pageMeta(activeTab).subtitle
                 }
+                // Only where the list below filters by it (the IPD history view has its own).
                 onSearch={
-                  activeTab === 'fees' ||
-                  activeTab === 'settings' ||
-                  activeTab === 'icu' || // the ICU view has its own search (in ICU history)
-                  (activeTab === 'ipd' && adminIpdView === 'history')
-                    ? null
-                    : (e) => setSearchInput(e.target.value)
+                  pageMeta(activeTab).search && !(activeTab === 'ipd' && adminIpdView === 'history')
+                    ? (e) => setSearchInput(e.target.value)
+                    : null
                 }
-                searchValue={activeTab === 'fees' || activeTab === 'settings' ? '' : searchInput}
-                searchPlaceholder={
-                  activeTab === 'fees' || activeTab === 'settings' ? '' : `Search ${activeTab}...`
-                }
+                searchValue={searchInput}
+                searchPlaceholder={pageMeta(activeTab).search}
+                // Screens that add inside their own card (wards, presets, theatres…) have none here.
                 onAdd={
-                  activeTab === 'opd'
-                    ? () => setIsAdminOpdModalOpen(true)
-                    : activeTab === 'nurse-tasks'
-                      ? () => setCreateTaskModal(true)
-                      : activeTab === 'ipd'
-                        ? () => {
-                            setAdminIpdOpdForAdmit(null);
-                            setIsAdminIpdAdmitOpen(true);
-                          }
-                        : activeTab === 'icu'
-                          ? null
-                          : activeTab !== 'billing' &&
-                              activeTab !== 'audit-logs' &&
-                              activeTab !== 'fees' &&
-                              activeTab !== 'settings' &&
-                              activeTab !== 'ot' &&
-                              activeTab !== 'time-slots' &&
-                              activeTab !== 'calendar' &&
-                              activeTab !== 'icu-wards' &&
-                              activeTab !== 'icu-dashboard' &&
-                              activeTab !== 'icu-beds' &&
-                              user?.role === 'HOSPITAL_ADMIN'
+                  !pageMeta(activeTab).add
+                    ? null
+                    : activeTab === 'opd'
+                      ? () => setIsAdminOpdModalOpen(true)
+                      : activeTab === 'nurse-tasks'
+                        ? () => setCreateTaskModal(true)
+                        : activeTab === 'ipd'
+                          ? () => {
+                              setAdminIpdOpdForAdmit(null);
+                              setIsAdminIpdAdmitOpen(true);
+                            }
+                          : user?.role === 'HOSPITAL_ADMIN'
                             ? handleAdd
                             : null
                 }
-                addLabel={
-                  activeTab === 'opd'
-                    ? 'New OPD'
-                    : activeTab === 'ipd'
-                      ? 'Admit Patient'
-                      : activeTab === 'nurse-tasks'
-                        ? 'New Task'
-                        : activeTab === 'fees' || activeTab === 'settings'
-                          ? ''
-                          : `Add ${activeTab === 'patients' ? 'Patient' : activeTab === 'doctors' ? 'Doctor' : activeTab === 'receptionists' ? 'Receptionist' : activeTab === 'nurses' ? 'Nurse' : activeTab === 'pharmacists' ? 'Pharmacist' : activeTab === 'ot-incharges' ? 'OT Incharge' : activeTab === 'appointments' && hasAppointments ? 'Appointment' : activeTab === 'wards' ? 'Ward' : ''}`
-                }
+                addLabel={pageMeta(activeTab).add}
                 filter={
                   activeTab === 'ipd' ? (
                     <SubTabs
@@ -3388,7 +3341,7 @@ const HospitalAdminDashboard = () => {
                       />
                     </div>
                   ) : activeTab === 'audit-logs' ? (
-                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 gap-1">
+                    <div className="flex flex-wrap bg-gray-100 rounded-lg p-1 border border-gray-200 gap-1">
                       {(isPharmacyTenant
                         ? [
                             { id: 'ALL', label: 'All Pharmacy Users' },
@@ -3402,11 +3355,24 @@ const HospitalAdminDashboard = () => {
                             ...(operationsSettings.receptionMode !== 'SOLO'
                               ? [{ id: 'RECEPTIONIST', label: 'Reception' }]
                               : []),
+                            ...(modules.includes('PHARMACY')
+                              ? [{ id: 'PHARMACIST', label: 'Pharmacist' }]
+                              : []),
+                            ...(modules.includes('NURSING')
+                              ? [
+                                  { id: 'NURSE_INCHARGE', label: 'Nurse in-charge' },
+                                  { id: 'NURSE', label: 'Nurse' },
+                                ]
+                              : []),
+                            ...(modules.includes('OT') ? [{ id: 'OT_INCHARGE', label: 'OT' }] : []),
                           ]
                       ).map((item) => (
                         <button
                           key={item.id}
-                          onClick={() => setAuditLogRoleFilter(item.id)}
+                          onClick={() => {
+                            setAuditLogRoleFilter(item.id);
+                            setPage(0);
+                          }}
                           className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
                             auditLogRoleFilter === item.id
                               ? 'bg-white text-blue-600 shadow-sm border border-gray-100 font-semibold'
@@ -3416,6 +3382,14 @@ const HospitalAdminDashboard = () => {
                           {item.label}
                         </button>
                       ))}
+                      <DateRangeFilter
+                        range={auditRange}
+                        label="Entry date"
+                        onChange={(r) => {
+                          setAuditRange(r);
+                          setPage(0);
+                        }}
+                      />
                     </div>
                   ) : null
                 }
@@ -3446,8 +3420,6 @@ const HospitalAdminDashboard = () => {
                 activeTab === 'nurse-tasks' ||
                 activeTab === 'wards' ||
                 activeTab === 'icu-wards' ||
-                activeTab === 'icu-dashboard' ||
-                activeTab === 'icu-beds' ||
                 activeTab === 'billing' ||
                 activeTab === 'daily-collection' ||
                 activeTab === 'fees' ||
@@ -3678,19 +3650,6 @@ const HospitalAdminDashboard = () => {
                       <IcuWardsAndBeds />
                     </div>
                   )}
-                  {activeTab === 'icu-dashboard' && (
-                    <div className="p-6">
-                      <IcuDashboard
-                        refreshKey={icuRefreshKey}
-                        onOpenBedBoard={() => setActiveTab('icu-beds')}
-                      />
-                    </div>
-                  )}
-                  {activeTab === 'icu-beds' && (
-                    <div className="p-6">
-                      <IcuBedBoard refreshKey={icuRefreshKey} />
-                    </div>
-                  )}
                   {activeTab === 'billing' && billing.length === 0 && (
                     <EmptyState
                       icon={null}
@@ -3838,8 +3797,7 @@ const HospitalAdminDashboard = () => {
                                   Custom Charges
                                 </h3>
                                 <p className="text-xs text-gray-500">
-                                  Custom rates available for selection when editing hospital billing
-                                  items.
+                                  Custom rates you can pick when editing a bill items.
                                 </p>
                               </div>
                               {user?.role === 'HOSPITAL_ADMIN' && (
@@ -3931,6 +3889,7 @@ const HospitalAdminDashboard = () => {
                   )}
 
                   {activeTab === 'follow-ups' && <FollowUpPanel role="HOSPITAL_ADMIN" />}
+                  {activeTab === 'lab-results' && <OpdLabResultsView canCancel />}
 
                   {activeTab === 'opd' &&
                     (loadError ? (
@@ -5730,73 +5689,14 @@ const HospitalAdminDashboard = () => {
                 (loadError ? (
                   <LoadFailureNotice message={loadError} onRetry={() => loadData()} />
                 ) : ipds.length > 0 ? (
-                  <div className="p-4 overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                      <thead>
-                        <tr>
-                          <th className="px-4 py-2">S.No.</th>
-                          <th className="px-4 py-2">IPD No.</th>
-                          <th className="px-4 py-2">Patient</th>
-                          <th className="px-4 py-2">Doctor</th>
-                          <th className="px-4 py-2">Ward</th>
-                          <th className="px-4 py-2">Bed</th>
-                          <th className="px-4 py-2">Admitted</th>
-                          <th className="px-4 py-2">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {ipds.map((item, idx) => {
-                          const row = item.ipd || item;
-                          const ipdNumber = row.ipdNumber || row.ipd?.ipdNumber || row.ipdNumber;
-                          const patientName = row.patientName || row.patient?.name || '-';
-                          const doctorName = row.doctorName || row.doctor?.name || '-';
-                          const wardName = row.wardName || row.ward?.name || '-';
-                          const bedNumber =
-                            row.bedNumber ||
-                            row.bed?.bedNumber ||
-                            row.bed?.bedCode ||
-                            row.bed?.name ||
-                            '-';
-                          const admittedAt =
-                            row.admissionDateTime ||
-                            row.admissionDatetime ||
-                            row.ipd?.admissionDatetime;
-                          const status = row.status || row.ipd?.status || 'ADMITTED';
-                          const theId =
-                            row.ipdId || row.id || row.ipd?.id || row.ipd?.ipdId || null;
-                          return (
-                            <tr key={idx} className="border-t">
-                              <td className="px-4 py-3">{page * pageSize + idx + 1}</td>
-                              <td className="px-4 py-3">{ipdNumber || row.id}</td>
-                              <td className="px-4 py-3">
-                                {theId ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      window.location.href = `/ipd/${theId}`;
-                                    }}
-                                    className="font-medium text-blue-600 hover:text-blue-800 hover:underline text-left cursor-pointer"
-                                    title="View IPD details"
-                                  >
-                                    {patientName}
-                                  </button>
-                                ) : (
-                                  <span>{patientName}</span>
-                                )}
-                              </td>
-                              <td className="px-4 py-3">{doctorName}</td>
-                              <td className="px-4 py-3">{wardName}</td>
-                              <td className="px-4 py-3">{bedNumber}</td>
-                              <td className="px-4 py-3">
-                                {admittedAt ? new Date(admittedAt).toLocaleString() : '-'}
-                              </td>
-                              <td className="px-4 py-3">{status}</td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                  <CurrentAdmissionsTable
+                    rows={ipds}
+                    canDesk
+                    isAdmin
+                    hasBilling={modules.includes('BILLING')}
+                    hasIcu={modules.includes('ICU')}
+                    onChanged={() => loadData(page, pageSize, false)}
+                  />
                 ) : (
                   <EmptyState
                     icon={null}
@@ -5804,12 +5704,19 @@ const HospitalAdminDashboard = () => {
                     message="Use Admit Patient (top right) to admit a patient, or Admit to IPD on an OPD visit the doctor recommended."
                   />
                 ))}
-              {activeTab === 'icu' && <IcuDashboardView />}
+              {activeTab === 'icu' && (
+                <IcuWorkspace
+                  canDesk
+                  canHousekeep
+                  isAdmin
+                  hasBilling={modules.includes('BILLING')}
+                />
+              )}
               {activeTab === 'audit-logs' && (
                 <div className="space-y-6">
                   {renderBranchFilterBar()}
                   {auditLogs.length > 0 ? (
-                    <AuditLogsTable auditLogs={auditLogs} />
+                    <AuditLogsTable auditLogs={auditLogs} serverPagination={pagination} />
                   ) : (
                     <EmptyState
                       icon={null}
@@ -5927,10 +5834,12 @@ const HospitalAdminDashboard = () => {
                                 />
                               </svg>
                               <p className="text-sm font-medium text-gray-600">
-                                No matching FAQs found
+                                {faqSearch ? 'No matching FAQs found' : 'No FAQs yet'}
                               </p>
                               <p className="text-xs text-gray-400 mt-1">
-                                Try searching for other keywords
+                                {faqSearch
+                                  ? 'Try searching for other keywords'
+                                  : 'Use the ? at the top right for help on any screen, or raise a ticket below.'}
                               </p>
                             </div>
                           ) : (
@@ -6681,9 +6590,17 @@ const HospitalAdminDashboard = () => {
             setAdminIpdOpdForAdmit(null);
           }}
           opd={adminIpdOpdForAdmit}
-          onSuccess={() => {
-            loadData();
+          onSuccess={(admission) => {
+            loadData(page, pageSize, false);
+            if (admission?.id) setAdminAdmitFormId(admission.id);
           }}
+        />
+      )}
+      {adminAdmitFormId && (
+        <AdmissionFormModal
+          admissionId={Number(adminAdmitFormId)}
+          onClose={() => setAdminAdmitFormId(null)}
+          onConfirmed={() => loadData(page, pageSize, false)}
         />
       )}
 
@@ -7515,6 +7432,7 @@ const PatientsTable = ({
     }),
     columnHelper.accessor('gender', {
       header: 'Gender',
+      cell: (info) => humanizeCode(info.getValue()),
     }),
     columnHelper.accessor('phone', {
       header: 'Phone',
@@ -7811,7 +7729,7 @@ const DeletedDoctorsTable = ({ doctors, onRestore, onViewDetails, startIndex = 0
       cell: (info) => {
         const val = info.getValue();
         if (!val) return '-';
-        return new Date(val).toLocaleDateString();
+        return formatDay(val);
       },
     }),
     columnHelper.display({
@@ -8011,6 +7929,9 @@ const AddModal = ({
 }) => {
   const [formData, setFormData] = useState(initialData || {});
   const [errors, setErrors] = useState({}); // Changed to object for field-level errors
+  // The billing form's patient field searches the server (any patient in the hospital), rather
+  // than a <select> over the one page of patients the dashboard happened to load.
+  const [billPatientText, setBillPatientText] = useState('');
   const isEdit = !!initialData;
   const { error: toastError } = useToast(); // Use toast for backend errors
 
@@ -9160,22 +9081,13 @@ const AddModal = ({
             {type === 'billing' && (
               <>
                 <div>
-                  <label htmlFor="fld-62" className="block text-sm font-medium text-gray-700 mb-2">
-                    Patient
-                  </label>
-                  <select
-                    id="fld-62"
-                    value={formData.patientId || ''}
-                    onChange={(e) => handleChange('patientId', e.target.value)}
-                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${errors.patientId ? 'border-red-500' : 'border-gray-300'}`}
-                  >
-                    <option value="">Select Patient</option>
-                    {patients.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="block text-sm font-medium text-gray-700 mb-2">Patient</span>
+                  <PatientSearchPicker
+                    text={billPatientText}
+                    onTextChange={setBillPatientText}
+                    onSelect={(p) => handleChange('patientId', p ? p.id : '')}
+                    inputClassName={errors.patientId ? 'border-red-500' : ''}
+                  />
                   {errors.patientId && (
                     <p className="text-red-500 text-xs mt-1">{errors.patientId}</p>
                   )}
@@ -10158,7 +10070,9 @@ const CreateNurseTaskModal = ({ nurseOptions, activeAdmissions, onSubmit, onClos
 };
 
 // AuditLogsTable Component
-const AuditLogsTable = ({ auditLogs, startIndex = 0 }) => {
+// `serverPagination`: the rows are already one server page (the Audit tab); otherwise the table
+// pages the list it was given in the browser.
+const AuditLogsTable = ({ auditLogs, startIndex = 0, serverPagination }) => {
   const columnHelper = createColumnHelper();
   const [page, setPage] = useState(0);
   const pageSize = 10;
@@ -10193,7 +10107,12 @@ const AuditLogsTable = ({ auditLogs, startIndex = 0 }) => {
     columnHelper.display({
       id: 'sno',
       header: 'S.NO.',
-      cell: (info) => page * pageSize + info.row.index + 1,
+      cell: (info) =>
+        (serverPagination
+          ? serverPagination.pageIndex * serverPagination.pageSize
+          : page * pageSize) +
+        info.row.index +
+        1,
     }),
     columnHelper.accessor('timestamp', {
       header: 'TIMESTAMP',
@@ -10208,9 +10127,10 @@ const AuditLogsTable = ({ auditLogs, startIndex = 0 }) => {
       header: 'ACTION',
       cell: (info) => (
         <span
-          className={`px-2 py-1 rounded-full text-xs font-semibold ${getActionBadgeColor(info.getValue())}`}
+          title={info.getValue()}
+          className={`px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${getActionBadgeColor(info.getValue())}`}
         >
-          {info.getValue()}
+          {humanizeCode(info.getValue())}
         </span>
       ),
     }),
@@ -10225,7 +10145,7 @@ const AuditLogsTable = ({ auditLogs, startIndex = 0 }) => {
     columnHelper.accessor('entityType', {
       header: 'ENTITY TYPE',
       cell: (info) => (
-        <span className="text-xs text-gray-500 uppercase">{info.getValue() || 'N/A'}</span>
+        <span className="text-xs text-gray-500">{humanizeCode(info.getValue()) || '—'}</span>
       ),
     }),
     columnHelper.accessor('reason', {
@@ -10248,6 +10168,9 @@ const AuditLogsTable = ({ auditLogs, startIndex = 0 }) => {
     onPageChange: (newPage) => setPage(newPage),
   };
 
+  if (serverPagination) {
+    return <DataTable data={auditLogs} columns={columns} pagination={serverPagination} />;
+  }
   return <DataTable data={paginatedLogs} columns={columns} pagination={pagination} />;
 };
 
@@ -10803,7 +10726,7 @@ const AdminOpdTable = ({
     }),
     columnHelper.accessor('createdAt', {
       header: 'REGISTERED AT',
-      cell: (info) => new Date(info.getValue()).toLocaleString(),
+      cell: (info) => formatWhen(info.getValue()),
     }),
     columnHelper.display({
       id: 'bill',

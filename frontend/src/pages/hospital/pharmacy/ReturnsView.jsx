@@ -5,6 +5,7 @@ import inventoryApi from '../../../services/pharmacy/inventoryApi';
 import salesApi from '../../../services/pharmacy/salesApi';
 import suppliersApi from '../../../services/pharmacy/suppliersApi';
 import { extractApiError } from '../../../utils/apiError';
+import { formatWhen } from '../../../utils/date';
 import { paidPerUnit, roundMoney } from '../../../utils/pharmacyMoney';
 
 const ReturnsView = () => {
@@ -69,7 +70,7 @@ const ReturnsView = () => {
   useEffect(() => {
     const fetchSuppliers = async () => {
       try {
-        const res = await suppliersApi.getAll('', 0, 100);
+        const res = await suppliersApi.getAll('', 0, 1000);
         if (res && res.content) {
           setSuppliers(res.content);
         } else {
@@ -816,7 +817,7 @@ const ReturnsView = () => {
                       {historyData.map((tx) => (
                         <tr key={tx.id} className="hover:bg-gray-50/50 transition-colors">
                           <td className="px-4 py-3.5 text-gray-500 whitespace-nowrap">
-                            {tx.createdAt ? new Date(tx.createdAt).toLocaleString() : 'N/A'}
+                            {tx.createdAt ? formatWhen(tx.createdAt) : 'N/A'}
                           </td>
                           <td className="px-4 py-3.5">
                             <div className="flex flex-col">
