@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { API_BASE_URL } from '../services/apiService'; // BUG-028: central base URL
 import authService from '../services/authService';
+import { ticketedWsUrl } from '../services/wsTicket';
 import { announceDataChanged } from './useLiveRefresh';
 
 /** A tab away for longer than this reloads once when it is looked at again. */
@@ -32,7 +32,9 @@ export default function useWebSocket(user, setUser, loadData) {
     loadDataRef.current = loadData;
   });
 
-  const connect = () => {
+  const aliveRef = useRef(true);
+
+  const connect = async () => {
     const currentUser = userRef.current;
     if (!currentUser || !currentUser.hospitalId) return;
 
@@ -42,21 +44,17 @@ export default function useWebSocket(user, setUser, loadData) {
       wsRef.current = null;
     }
 
-    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-
-    const token = sessionStorage.getItem('token');
-    let wsUrl = '';
-    if (API_BASE_URL.startsWith('http://') || API_BASE_URL.startsWith('https://')) {
-      wsUrl = API_BASE_URL.replace(/^http/, 'ws') + `/ws/hospital/${currentUser.hospitalId}`;
-    } else {
-      // Relative base URL
-      const host = window.location.host;
-      wsUrl = `${wsProto}//${host}${API_BASE_URL.startsWith('/') ? '' : '/'}${API_BASE_URL}/ws/hospital/${currentUser.hospitalId}`;
+    // A one-time ticket, never the login token, goes into the URL (audit 2.7).
+    let wsUrl;
+    try {
+      wsUrl = await ticketedWsUrl(`/ws/hospital/${currentUser.hospitalId}`);
+    } catch {
+      // No ticket (offline, server restarting): try again on the usual back-off.
+      if (aliveRef.current) scheduleReconnect();
+      return;
     }
-
-    if (token) {
-      wsUrl += `?token=${encodeURIComponent(token)}`;
-    }
+    // Unmounted, logged out or switched facility while the ticket was on its way.
+    if (!aliveRef.current || userRef.current?.hospitalId !== currentUser.hospitalId) return;
 
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
@@ -124,7 +122,7 @@ export default function useWebSocket(user, setUser, loadData) {
 
     reconnectTimeoutRef.current = setTimeout(() => {
       reconnectTimeoutRef.current = null;
-      connect();
+      void connect(); // handles its own failures (retries on the back-off)
     }, delay);
   };
 
@@ -144,9 +142,11 @@ export default function useWebSocket(user, setUser, loadData) {
   }, []);
 
   useEffect(() => {
-    connect();
+    aliveRef.current = true;
+    void connect(); // handles its own failures (retries on the back-off)
 
     return () => {
+      aliveRef.current = false;
       if (wsRef.current) {
         // Remove onclose listener to prevent reconnect when deliberately unmounting
         wsRef.current.onclose = null;

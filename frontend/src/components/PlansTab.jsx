@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import platformService from '../services/platformService';
 import { extractApiError } from '../utils/apiError';
@@ -55,6 +56,7 @@ const emptyForm = {
 
 export default function PlansTab({ hospitalType = null }) {
   const { success } = useToast();
+  const confirm = useConfirm();
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -197,7 +199,14 @@ export default function PlansTab({ hospitalType = null }) {
   };
 
   const handleDelete = async (plan) => {
-    if (!window.confirm(`Delete plan "${plan.name}"? This cannot be undone.`)) return;
+    if (
+      !(await confirm({
+        title: `Delete plan ${plan.name}?`,
+        message: 'This cannot be undone.',
+        confirmLabel: 'Delete plan',
+      }))
+    )
+      return;
     try {
       await platformService.deletePlan(plan.publicId);
       success('Plan deleted');
@@ -237,9 +246,10 @@ export default function PlansTab({ hospitalType = null }) {
 
       <div className="flex items-center justify-end mb-4">
         <button
+          type="button"
           onClick={openCreate}
           disabled={Boolean(catalogError)}
-          className="px-4 py-2 bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 transition-colors"
+          className="px-4 py-2 bg-sky-700 text-white text-sm font-medium hover:bg-sky-800 transition-colors"
         >
           + Create Plan
         </button>
@@ -292,12 +302,14 @@ export default function PlansTab({ hospitalType = null }) {
                   <td className="px-4 py-3 text-sm text-gray-600">{limitsSummary(plan.limits)}</td>
                   <td className="px-4 py-3 text-right">
                     <button
+                      type="button"
                       onClick={() => openEdit(plan)}
                       className="mr-2 px-3 py-1 text-xs font-medium text-blue-600 border border-blue-200 rounded hover:bg-blue-50"
                     >
                       Edit
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleDelete(plan)}
                       className="px-3 py-1 text-xs font-medium text-red-600 border border-red-200 rounded hover:bg-red-50"
                     >
@@ -320,6 +332,7 @@ export default function PlansTab({ hospitalType = null }) {
                 {typeBadge(editingPlan ? form.type : planType)}
               </h3>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
                 className="text-gray-400 hover:text-gray-600 text-xl"
               >
@@ -422,7 +435,7 @@ export default function PlansTab({ hospitalType = null }) {
                         }
                         className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors ${
                           form.modules.includes(mod)
-                            ? 'bg-gray-900 text-white border-gray-900'
+                            ? 'bg-sky-700 text-white border-gray-900'
                             : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
                         }`}
                       >
@@ -534,7 +547,7 @@ export default function PlansTab({ hospitalType = null }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-700 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-medium text-white bg-sky-700 rounded-lg hover:bg-sky-800 disabled:opacity-50"
                 >
                   {submitting ? 'Saving...' : editingPlan ? 'Update Plan' : 'Create Plan'}
                 </button>

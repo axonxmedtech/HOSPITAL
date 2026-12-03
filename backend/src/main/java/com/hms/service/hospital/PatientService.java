@@ -1120,7 +1120,7 @@ public class PatientService {
         }
 
         if (itemsList.isEmpty()) {
-            com.hms.entity.Billing bill = billingRepository.findByOpdId(opdId).orElse(null);
+            com.hms.entity.Billing bill = billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdId).orElse(null);
             if (bill != null) {
                 java.util.List<com.hms.entity.BillingItem> items = billingItemRepository.findByBillingId(bill.getId());
                 for (com.hms.entity.BillingItem it : items) {

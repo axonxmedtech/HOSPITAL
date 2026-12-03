@@ -43,7 +43,7 @@ class MedicineStockConcurrencyTest {
         m.setName("Concurrency Test Medicine " + System.nanoTime());
         m.setHospitalId(HOSPITAL);
         m.setStockQuantity(stock);
-        m.setUnitPrice(5.0);
+        m.setUnitPrice(new java.math.BigDecimal("5.0"));
         m.setMinStockLevel(0);
         m.setIsActive(true);
         return medicineRepository.save(m);

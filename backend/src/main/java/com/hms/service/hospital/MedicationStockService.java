@@ -88,7 +88,7 @@ public class MedicationStockService {
         for (MedicineStockService.StockOption o : medicineStock.dispensableOptions(needle)) {
             Medicine m = medicineRepository.findByIdAndHospitalId(o.medicineId(), hospitalId).orElse(null);
             int min = m != null && m.getMinStockLevel() != null ? m.getMinStockLevel() : 0;
-            BigDecimal price = m != null && m.getUnitPrice() != null ? BigDecimal.valueOf(m.getUnitPrice()) : null;
+            BigDecimal price = m != null && m.getUnitPrice() != null ? m.getUnitPrice() : null;
             out.add(withStock(option(SOURCE_MEDICINE, o.medicineId(), o.name(), o.type()), o.availableQuantity(), min,
                     price, o.earliestExpiry()));
         }
@@ -120,7 +120,7 @@ public class MedicationStockService {
             int available = medicineStock.availableQuantityFor(medicineId, hospitalId);
             return withStock(option(SOURCE_MEDICINE, medicineId, m.getName(), m.getType()), available,
                     m.getMinStockLevel() == null ? 0 : m.getMinStockLevel(),
-                    m.getUnitPrice() == null ? null : BigDecimal.valueOf(m.getUnitPrice()),
+                    m.getUnitPrice() == null ? null : m.getUnitPrice(),
                     medicineStock.earliestUsableExpiry(medicineId, hospitalId));
         }
         if (SOURCE_HOSPITAL_ITEM.equals(source) && itemName != null) {
@@ -154,7 +154,7 @@ public class MedicationStockService {
         if (available < quantity) throw notEnough(m.getName(), available);
         medicineStock.consumeFefo(medicineId, quantity, MOVEMENT_TYPE, REFERENCE_TYPE, marId, key(marId),
                 "Given to IPD " + admission.getIpdNumber());
-        BigDecimal unit = m.getUnitPrice() == null ? BigDecimal.ZERO : BigDecimal.valueOf(m.getUnitPrice());
+        BigDecimal unit = m.getUnitPrice() == null ? BigDecimal.ZERO : m.getUnitPrice();
         BigDecimal charge = unit.multiply(BigDecimal.valueOf(quantity));
         Long billingMedicineId = null;
         Billing bill = ipdBill(admission, hospitalId);
@@ -211,7 +211,7 @@ public class MedicationStockService {
                 r.setStockQuantity(have - take);
                 inventoryRepository.save(r);
                 if (r.getUnitPrice() != null) {
-                    charge = charge.add(BigDecimal.valueOf(r.getUnitPrice()).multiply(BigDecimal.valueOf(take)));
+                    charge = charge.add(r.getUnitPrice().multiply(BigDecimal.valueOf(take)));
                 }
                 if (!detail.isEmpty()) detail.append(',');
                 detail.append(r.getId()).append(':').append(take);
@@ -321,7 +321,7 @@ public class MedicationStockService {
         int min = rows.stream().map(HospitalInventory::getMinStockLevel).filter(java.util.Objects::nonNull)
                 .max(Integer::compare).orElse(0);
         BigDecimal price = rows.stream().map(HospitalInventory::getUnitPrice).filter(java.util.Objects::nonNull)
-                .findFirst().map(BigDecimal::valueOf).orElse(null);
+                .findFirst().orElse(null);
         LocalDate expiry = rows.stream().filter(r -> r.getStockQuantity() != null && r.getStockQuantity() > 0)
                 .map(HospitalInventory::getExpiryDate).filter(java.util.Objects::nonNull).min(LocalDate::compareTo).orElse(null);
         String type = rows.stream().map(HospitalInventory::getType).filter(java.util.Objects::nonNull).findFirst().orElse("Item");

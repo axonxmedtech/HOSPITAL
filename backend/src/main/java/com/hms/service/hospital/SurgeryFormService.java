@@ -258,7 +258,7 @@ public class SurgeryFormService {
         Surgery s = surgeryRepository.findById(surgeryId)
                 .orElseThrow(() -> new IllegalArgumentException("Surgery not found"));
         if (!hospitalId.equals(s.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: surgery belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Surgery not found");
         }
         return s;
     }
@@ -267,7 +267,7 @@ public class SurgeryFormService {
         IpdAdmission a = ipdAdmissionRepository.findById(ipdAdmissionId)
                 .orElseThrow(() -> new IllegalArgumentException("IPD admission not found"));
         if (!hospitalId.equals(a.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: admission belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Admission not found");
         }
         return a;
     }

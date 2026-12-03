@@ -29,6 +29,8 @@ const ConfirmationModal = ({
   confirmLabel,
   cancelLabel = 'Cancel',
   confirmText,
+  inputLabel = 'Reason',
+  inputType = 'textarea',
 }) => {
   const [isLoading, setIsLoading] = React.useState(false);
   const [reason, setReason] = React.useState('');
@@ -141,22 +143,37 @@ const ConfirmationModal = ({
                 htmlFor="confirm-modal-reason"
                 className="block text-sm font-medium text-gray-700 mb-2"
               >
-                Reason{' '}
+                {inputLabel}{' '}
                 <span className="text-red-500" aria-hidden="true">
                   *
                 </span>
                 <span className="sr-only">(required)</span>
               </label>
-              <textarea
-                id="confirm-modal-reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder={inputPlaceholder}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 text-sm"
-                rows="3"
-                required
-                aria-required="true"
-              />
+              {inputType === 'textarea' ? (
+                <textarea
+                  id="confirm-modal-reason"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder={inputPlaceholder}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 text-sm"
+                  rows="3"
+                  required
+                  aria-required="true"
+                />
+              ) : (
+                // A single line: a name, a reference number, or a password (masked).
+                <input
+                  id="confirm-modal-reason"
+                  type={inputType}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder={inputPlaceholder}
+                  autoComplete={inputType === 'password' ? 'new-password' : 'off'}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 text-sm"
+                  required
+                  aria-required="true"
+                />
+              )}
             </div>
           )}
 
@@ -180,6 +197,7 @@ const ConfirmationModal = ({
 
           <div className="flex gap-3 justify-center">
             <button
+              type="button"
               ref={cancelBtnRef}
               onClick={onCancel}
               disabled={isLoading}
@@ -189,11 +207,12 @@ const ConfirmationModal = ({
               {cancelLabel}
             </button>
             <button
+              type="button"
               onClick={handleConfirm}
               disabled={isLoading || blocked}
               aria-label={isLoading ? 'Processing, please wait' : confirmLabel || 'Confirm action'}
               aria-busy={isLoading}
-              className={`bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 flex items-center gap-2 ${isLoading || blocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-800'}`}
+              className={`bg-sky-700 text-white px-4 py-2 rounded-lg font-medium transition shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 flex items-center gap-2 ${isLoading || blocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-sky-800'}`}
             >
               {isLoading && (
                 <svg

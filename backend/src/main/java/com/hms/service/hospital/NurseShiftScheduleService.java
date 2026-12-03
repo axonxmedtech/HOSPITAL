@@ -83,7 +83,7 @@ public class NurseShiftScheduleService {
         Long hospitalId = requireHospitalId();
         NurseShiftSchedule s = scheduleRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new IllegalArgumentException("Schedule not found"));
-        if (!hospitalId.equals(s.getHospitalId())) throw new UnauthorizedException("Belongs to another hospital");
+        if (!hospitalId.equals(s.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Not found");
         nurseInchargeGuard.assertWardAccess(s.getWardId());
         scheduleRepository.delete(s);
         audit("NURSE_SHIFT_REMOVED", publicId, hospitalId, s.getId());
@@ -179,12 +179,12 @@ public class NurseShiftScheduleService {
     private NurseProfile requireNurse(Long id, Long hospitalId) {
         if (id == null) throw new IllegalArgumentException("nurseProfileId is required");
         NurseProfile p = nurseProfileRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Nurse not found"));
-        if (!hospitalId.equals(p.getHospitalId())) throw new UnauthorizedException("Nurse belongs to another hospital");
+        if (!hospitalId.equals(p.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Nurse not found");
         return p;
     }
     private ShiftTemplate requireTemplate(String publicId, Long hospitalId) {
         ShiftTemplate t = shiftTemplateRepository.findByPublicId(publicId).orElseThrow(() -> new IllegalArgumentException("Shift template not found"));
-        if (!hospitalId.equals(t.getHospitalId())) throw new UnauthorizedException("Template belongs to another hospital");
+        if (!hospitalId.equals(t.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Template not found");
         return t;
     }
     private Long requireHospitalId() { Long h = securityHelper.getCurrentHospitalId(); if (h == null) throw new UnauthorizedException("Hospital ID not found"); return h; }

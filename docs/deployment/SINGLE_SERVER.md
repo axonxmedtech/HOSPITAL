@@ -29,3 +29,20 @@ these move.
 5. Load-test with two instances, then enable the load balancer.
 
 Until then: scale **up** (more CPU/RAM on the one VPS), not **out**.
+
+## Server time zone (audit 1.10)
+
+Much of the backend asks the JVM for "now" (`LocalDate.now()`), so the JVM must run in the business
+zone (`hms.business-timezone`, default `Asia/Kolkata`). Otherwise "today", bed-day charges and the
+daily collection are wrong between midnight and 05:30 IST. The app logs a WARN at startup when the
+zones differ ("Server time zone … differs from the business time zone …").
+
+**Check first:** `timedatectl` on the VPS and `grep "differs from the business time zone"` in the
+service log.
+
+- **Already Asia/Kolkata:** nothing to do.
+- **UTC (or anything else):** existing `DATETIME` rows were written in that zone's wall-clock time.
+  Decide with the owner before switching, because rows written after the switch are 5½ hours
+  "later" than the same moment written before. Then add `-Duser.timezone=Asia/Kolkata` to
+  `ExecStart` in the backend's systemd unit (and/or `sudo timedatectl set-timezone Asia/Kolkata`),
+  `sudo systemctl daemon-reload` and restart. The Docker image already sets it.

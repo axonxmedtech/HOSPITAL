@@ -141,7 +141,7 @@ public class NursingNoteService {
         NursingNote n = noteRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Nursing note not found"));
         if (!hospitalId.equals(n.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: note belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Note not found");
         }
         if (!n.getNurseUserId().equals(securityHelper.getCurrentUserId())) {
             throw new AccessDeniedException("Only the author can modify this note");
@@ -191,7 +191,7 @@ public class NursingNoteService {
         IpdAdmission admission = ipdAdmissionRepository.findById(ipdAdmissionId)
                 .orElseThrow(() -> new IllegalArgumentException("IPD admission not found"));
         if (!hospitalId.equals(admission.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: admission belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Admission not found");
         }
         return admission;
     }

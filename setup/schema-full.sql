@@ -250,6 +250,38 @@ CREATE TABLE `hospital_modules` (
 DROP TABLE IF EXISTS `hospitals`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+-- Hospital equipment & consumables (created by Hibernate; recorded here, audit 2.2).
+CREATE TABLE `hospital_inventory` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) DEFAULT NULL,
+  `expiry_date` date DEFAULT NULL,
+  `hospital_id` bigint NOT NULL,
+  `is_active` bit(1) NOT NULL,
+  `manufacturer` varchar(100) DEFAULT NULL,
+  `min_stock_level` int DEFAULT NULL,
+  `name` varchar(150) NOT NULL,
+  `stock_quantity` int NOT NULL,
+  `type` varchar(50) DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `hospital_inventory_chk_1` CHECK ((`min_stock_level` >= 0)),
+  CONSTRAINT `hospital_inventory_chk_2` CHECK ((`stock_quantity` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `hospital_inventory_purchase` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `expiry_date` date DEFAULT NULL,
+  `hospital_id` bigint NOT NULL,
+  `manufacturer` varchar(100) DEFAULT NULL,
+  `min_stock_level` int DEFAULT NULL,
+  `name` varchar(255) NOT NULL,
+  `purchase_date` datetime(6) NOT NULL,
+  `quantity` int NOT NULL,
+  `type` varchar(50) DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `hospitals` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `address` varchar(500) DEFAULT NULL,
@@ -551,7 +583,7 @@ CREATE TABLE `medicines` (
   `name` varchar(255) NOT NULL,
   `stock_quantity` int NOT NULL,
   `type` varchar(255) DEFAULT NULL,
-  `unit_price` double DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -565,6 +597,7 @@ DROP TABLE IF EXISTS `opd`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `opd` (
   `id` bigint NOT NULL AUTO_INCREMENT,
+  `hospital_id` bigint DEFAULT NULL,
   `bp` varchar(255) DEFAULT NULL,
   `case_id` varchar(255) DEFAULT NULL,
   `created_at` datetime(6) DEFAULT NULL,
@@ -586,7 +619,7 @@ CREATE TABLE `opd` (
   `patient_id` bigint DEFAULT NULL,
   `receptionist_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `UK_1hooemtjkcvad3j015rxyddlm` (`case_id`),
+  UNIQUE KEY `uk_opd_hospital_case_id` (`hospital_id`,`case_id`),
   KEY `FKkrh8ux3vbkckqx3tslhqa4wok` (`doctor_id`),
   KEY `FKjmn16oyjgbruv844ufcyolbjd` (`patient_id`),
   KEY `FKjlnk1jk30lio8g8wckvbnjrf9` (`receptionist_id`),
@@ -1771,6 +1804,8 @@ CREATE TABLE `surgeries` (
   `surgeon_doctor_id` bigint DEFAULT NULL,
   `surgeon_name` varchar(255) DEFAULT NULL,
   `anaesthetist_name` varchar(255) DEFAULT NULL,
+  `surgeon_fee` decimal(10,2) DEFAULT NULL,
+  `anaesthetist_fee` decimal(10,2) DEFAULT NULL,
   `scheduled_at` datetime(6) DEFAULT NULL,
   `ot_ward_id` bigint DEFAULT NULL,
   `ot_bed_id` bigint DEFAULT NULL,
@@ -1855,6 +1890,7 @@ CREATE TABLE `ot_rooms` (
   `current_surgery_id` bigint DEFAULT NULL,
   `turnover_minutes` int NOT NULL DEFAULT '15',
   `source_ward_id` bigint DEFAULT NULL,
+  `charge_per_hour` decimal(10,2) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` datetime(6) NOT NULL,
   PRIMARY KEY (`id`),
@@ -1963,7 +1999,7 @@ CREATE TABLE `medicine_stock_batches` (
   `expiry_date` date NOT NULL,
   `received_quantity` int NOT NULL DEFAULT '0',
   `current_quantity` int NOT NULL DEFAULT '0',
-  `unit_price` double DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `received_at` datetime(6) NOT NULL,
   `created_at` datetime(6) NOT NULL,
@@ -2399,7 +2435,7 @@ CREATE TABLE `medicine_purchase` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL,
   `quantity` int NOT NULL,
-  `unit_price` double DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
   `expiry_date` date DEFAULT NULL,
   `batch_number` varchar(100) DEFAULT NULL,
   `min_stock_level` int DEFAULT 10,
@@ -2675,16 +2711,6 @@ CREATE TABLE `request_idempotency` (
   UNIQUE KEY `uk_request_idempotency` (`hospital_id`,`scope`,`idempotency_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- V51: per-hospital counters for patient (PAT) and bill (BIL) numbers (TenantCustomIdAllocator).
-CREATE TABLE `tenant_number_sequences` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `hospital_id` bigint NOT NULL,
-  `kind` varchar(20) NOT NULL,
-  `next_value` bigint NOT NULL,
-  `updated_at` datetime(6) NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_tenant_number_sequences` (`hospital_id`,`kind`)
-
 -- V52: legal documents and acceptance evidence (platform-wide documents; append-only acceptances).
 -- a published row's text is frozen and identified by content_hash (SHA-256). legal_acceptances is
 -- append-only and retained when a facility is purged (TenantTables).
@@ -2728,6 +2754,148 @@ CREATE TABLE IF NOT EXISTS legal_acceptances (
   PRIMARY KEY (id),
   UNIQUE KEY uk_legal_acceptance_doc_user (document_id, user_id),
   KEY idx_legal_acceptance_hospital (hospital_id, document_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- V53: patient privacy notice, consent history and grievance officer (DPDP Phase 2).
+CREATE TABLE IF NOT EXISTS patient_privacy_notices (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hospital_id BIGINT NOT NULL,
+  version INT NOT NULL,
+  content_en LONGTEXT NOT NULL,
+  content_hi LONGTEXT NULL,
+  content_mr LONGTEXT NULL,
+  content_hash VARCHAR(64) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+  change_summary VARCHAR(500) NULL,
+  created_by VARCHAR(255) NULL,
+  created_at DATETIME(6) NOT NULL,
+  published_by VARCHAR(255) NULL,
+  published_at DATETIME(6) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_patient_notice_hospital_version (hospital_id, version),
+  KEY idx_patient_notice_hospital_status (hospital_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS patient_consents (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hospital_id BIGINT NOT NULL,
+  patient_id BIGINT NOT NULL,
+  notice_id BIGINT NULL,
+  notice_version INT NULL,
+  content_hash VARCHAR(64) NULL,
+  status VARCHAR(20) NOT NULL,
+  given_by VARCHAR(20) NULL,
+  guardian_name VARCHAR(120) NULL,
+  guardian_relation VARCHAR(60) NULL,
+  method VARCHAR(20) NULL,
+  language VARCHAR(5) NULL,
+  note VARCHAR(500) NULL,
+  recorded_by VARCHAR(255) NULL,
+  recorded_by_role VARCHAR(40) NULL,
+  ip_address VARCHAR(45) NULL,
+  recorded_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_patient_consents_patient (hospital_id, patient_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS hospital_privacy_settings (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hospital_id BIGINT NOT NULL,
+  grievance_officer_name VARCHAR(120) NULL,
+  grievance_officer_email VARCHAR(255) NULL,
+  grievance_officer_phone VARCHAR(30) NULL,
+  updated_by VARCHAR(255) NULL,
+  updated_at DATETIME(6) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_hospital_privacy_settings (hospital_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- V54: patients' rights requests and grievances (DPDP Phase 3).
+CREATE TABLE IF NOT EXISTS privacy_requests (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hospital_id BIGINT NOT NULL,
+  patient_id BIGINT NULL,
+  request_type VARCHAR(20) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+  requester_name VARCHAR(120) NOT NULL,
+  requester_relation VARCHAR(60) NULL,
+  requester_contact VARCHAR(120) NULL,
+  details VARCHAR(2000) NOT NULL,
+  nominee_name VARCHAR(120) NULL,
+  nominee_relation VARCHAR(60) NULL,
+  nominee_contact VARCHAR(120) NULL,
+  received_at DATETIME(6) NOT NULL,
+  due_at DATETIME(6) NOT NULL,
+  resolution VARCHAR(2000) NULL,
+  closed_by VARCHAR(255) NULL,
+  closed_at DATETIME(6) NULL,
+  created_by VARCHAR(255) NULL,
+  created_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_privacy_requests_hospital_status (hospital_id, status, due_at),
+  KEY idx_privacy_requests_patient (hospital_id, patient_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS privacy_request_events (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hospital_id BIGINT NOT NULL,
+  request_id BIGINT NOT NULL,
+  from_status VARCHAR(20) NULL,
+  to_status VARCHAR(20) NOT NULL,
+  note VARCHAR(2000) NULL,
+  performed_by VARCHAR(255) NULL,
+  performed_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_privacy_request_events_request (hospital_id, request_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- V55: breach register (DPDP Phase 4).
+CREATE TABLE IF NOT EXISTS security_incident_events (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  incident_id BIGINT NOT NULL,
+  hospital_id BIGINT NULL,
+  event_type VARCHAR(40) NOT NULL,
+  note VARCHAR(4000) NULL,
+  performed_by VARCHAR(255) NULL,
+  performed_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_security_incident_events (incident_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS incident_facility_notices (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  incident_id BIGINT NOT NULL,
+  hospital_id BIGINT NOT NULL,
+  message VARCHAR(4000) NOT NULL,
+  notified_by VARCHAR(255) NULL,
+  notified_at DATETIME(6) NOT NULL,
+  acknowledged_by VARCHAR(255) NULL,
+  acknowledged_at DATETIME(6) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_incident_facility (incident_id, hospital_id),
+  KEY idx_incident_notices_hospital (hospital_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS deadline_alerts (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hospital_id BIGINT NOT NULL,
+  kind VARCHAR(30) NOT NULL,
+  ref_id BIGINT NOT NULL,
+  stage VARCHAR(20) NOT NULL,
+  sent_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_deadline_alert (kind, ref_id, stage),
+  KEY idx_deadline_alerts_hospital (hospital_id)
+
+-- V51: per-hospital counters for patient (PAT) and bill (BIL) numbers (TenantCustomIdAllocator).
+CREATE TABLE `tenant_number_sequences` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `hospital_id` bigint NOT NULL,
+  `kind` varchar(20) NOT NULL,
+  `next_value` bigint NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_number_sequences` (`hospital_id`,`kind`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ─────────────────────────────────────────────────────────────────────────────

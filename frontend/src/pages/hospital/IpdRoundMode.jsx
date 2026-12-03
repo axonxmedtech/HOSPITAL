@@ -314,7 +314,7 @@ export default function IpdRoundMode() {
               onClick={() => !r.current && leave(r)}
               className={`shrink-0 px-2.5 py-1 rounded-full text-xs border ${
                 r.current
-                  ? 'bg-primary-600 text-white border-primary-600'
+                  ? 'bg-sky-700 text-white border-primary-600'
                   : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
               }`}
             >
@@ -542,7 +542,7 @@ export default function IpdRoundMode() {
                     type="button"
                     onClick={() => saveRound(true)}
                     disabled={saving}
-                    className="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    className="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                   >
                     {saving ? 'Saving…' : next ? 'Save & next ›' : 'Save round'}
                   </button>

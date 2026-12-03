@@ -113,7 +113,7 @@ const FollowUpPanel = ({ role, mine = false, refreshKey }) => {
             <button
               type="button"
               onClick={load}
-              className="mt-3 px-4 py-2 text-xs font-black uppercase tracking-widest bg-gray-900 text-white rounded"
+              className="mt-3 px-4 py-2 text-xs font-black uppercase tracking-widest bg-sky-700 text-white rounded"
             >
               Retry
             </button>
@@ -171,7 +171,7 @@ const FollowUpPanel = ({ role, mine = false, refreshKey }) => {
             <button
               type="button"
               onClick={() => setPending({ type: 'arrive', row })}
-              className="px-3 py-1.5 text-xs font-bold bg-gray-900 text-white rounded"
+              className="px-3 py-1.5 text-xs font-bold bg-sky-700 text-white rounded"
             >
               Patient Arrived
             </button>
@@ -219,7 +219,7 @@ const FollowUpPanel = ({ role, mine = false, refreshKey }) => {
                 setShowingOlder(false);
               }}
               className={`px-3 py-1.5 text-xs font-black uppercase tracking-widest rounded ${
-                bucket === b.id ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-50'
+                bucket === b.id ? 'bg-sky-700 text-white' : 'text-gray-500 hover:bg-gray-50'
               }`}
             >
               {b.label}
@@ -415,7 +415,7 @@ const RescheduleModal = ({ row, onCancel, onSubmit }) => {
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2 text-sm font-bold bg-gray-900 text-white rounded disabled:opacity-50"
+            className="px-4 py-2 text-sm font-bold bg-sky-700 text-white rounded disabled:opacity-50"
           >
             {submitting ? 'Rescheduling...' : 'Reschedule'}
           </button>

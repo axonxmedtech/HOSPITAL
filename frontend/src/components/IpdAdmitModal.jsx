@@ -4,6 +4,7 @@ import authService from '../services/authService';
 import hospitalService from '../services/hospitalService';
 import wardService from '../services/wardService';
 import { extractApiError } from '../utils/apiError';
+import ConsentReminder from './privacy/ConsentReminder';
 
 /**
  * `initialBed` ({ wardId, bedId }) pre-selects a free bed: "Admit here" on the reception Beds board.
@@ -277,7 +278,11 @@ const IpdAdmitModal = ({
           <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
             <span>🏥</span> Admit Patient
           </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 font-bold text-xl">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 font-bold text-xl"
+          >
             ✕
           </button>
         </div>
@@ -321,6 +326,13 @@ const IpdAdmitModal = ({
             <div className="bg-sky-50 p-3 rounded-xl border border-sky-100 text-xs text-sky-900">
               <span className="font-bold">Patient:</span> {opd.patient?.name || 'Selected Patient'}
             </div>
+          )}
+          {/* Privacy consent pending / not recorded: a nudge at admission, never a block. */}
+          {(opd ? opd.patient?.id : selectedPatientId) && (
+            <ConsentReminder
+              patientId={opd ? opd.patient?.id : selectedPatientId}
+              dateOfBirth={opd ? opd.patient?.dateOfBirth : undefined}
+            />
           )}
 
           {/* Doctor Selector */}

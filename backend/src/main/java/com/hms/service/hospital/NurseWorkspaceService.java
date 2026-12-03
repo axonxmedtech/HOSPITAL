@@ -173,7 +173,7 @@ public class NurseWorkspaceService {
         IpdAdmission ipd = ipdAdmissionRepository.findById(ipdAdmissionId)
                 .orElseThrow(() -> new IllegalArgumentException("IPD admission not found"));
         if (!hospitalId.equals(ipd.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: admission belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Admission not found");
         }
 
         NursePatientDetailDTO dto = new NursePatientDetailDTO();

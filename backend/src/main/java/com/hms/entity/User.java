@@ -1,5 +1,6 @@
 package com.hms.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -137,6 +138,7 @@ public class User {
      * <p>Bumped by {@link #invalidateSessionsOnCredentialChange()} — never by hand. See that
      * method for why.
      */
+    @JsonIgnore // session bookkeeping: never part of an API response
     @Column(name = "token_version", nullable = false)
     @ColumnDefault("0") // same DEFAULT as V25: inserts that omit the column (e.g. a rolled-back build) still work
     private Integer tokenVersion = 0;
@@ -160,13 +162,16 @@ public class User {
     // code path that changes a password hash or a role invalidates that user's sessions, whether
     // or not its author knew this mechanism existed.
 
+    @JsonIgnore
     @Transient
     private String loadedPassword;
 
+    @JsonIgnore
     @Transient
     private String loadedRole;
 
     /** True only for an instance that came from the database, so inserts are not treated as changes. */
+    @JsonIgnore
     @Transient
     private boolean loadedFromDatabase;
 

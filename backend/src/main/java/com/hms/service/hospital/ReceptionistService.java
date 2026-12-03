@@ -38,6 +38,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
  */
 @Service
 public class ReceptionistService {
+    // Per-facility record numbers (PAT1, OPD-1, DOC1 …): see TenantNumberService.
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hms.service.hospital.TenantNumberService tenantNumbers;
+
 
     // Setter-injected so every existing construction of this service keeps working; absent in
     // plain unit tests, where no plan limit applies.
@@ -105,13 +109,9 @@ public class ReceptionistService {
         receptionist.setHospitalId(hospitalId);
         receptionist.setIsActive(true);
 
+        // REC1, REC2 … counted within this facility.
+        receptionist.setCustomId(tenantNumbers.next(hospitalId, com.hms.service.hospital.TenantNumberService.Kind.RECEPTIONIST));
         User saved = userRepository.save(receptionist);
-
-        // Set sequential customId: REC1, REC2, REC3...
-        Integer maxSeq = userRepository.findMaxReceptionistSequence();
-        int nextSeq = (maxSeq != null ? maxSeq : 0) + 1;
-        saved.setCustomId("REC" + nextSeq);
-        saved = userRepository.save(saved);
 
         // Create receptionist profile record. The phone the admin typed is stored here (the
         // `receptionists` row is the single source of truth for it — the self-service profile
@@ -202,10 +202,10 @@ public class ReceptionistService {
                 .orElseThrow(() -> new ResourceNotFoundException("Receptionist not found"));
 
         if (!user.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: User belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("User not found");
         }
         if (!"RECEPTIONIST".equals(user.getRole())) {
-            throw new UnauthorizedException("Target user is not a receptionist");
+            throw new com.hms.exception.ResourceNotFoundException("Receptionist not found");
         }
 
         user.setIsActive(false);
@@ -239,10 +239,10 @@ public class ReceptionistService {
                 .orElseThrow(() -> new ResourceNotFoundException("Receptionist not found"));
 
         if (!user.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: User belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("User not found");
         }
         if (!"RECEPTIONIST".equals(user.getRole())) {
-            throw new UnauthorizedException("Target user is not a receptionist");
+            throw new com.hms.exception.ResourceNotFoundException("Receptionist not found");
         }
         return user;
     }
@@ -267,10 +267,10 @@ public class ReceptionistService {
                 .orElseThrow(() -> new ResourceNotFoundException("Receptionist not found"));
 
         if (!user.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: User belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("User not found");
         }
         if (!"RECEPTIONIST".equals(user.getRole())) {
-            throw new UnauthorizedException("Target user is not a receptionist");
+            throw new com.hms.exception.ResourceNotFoundException("Receptionist not found");
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -303,10 +303,10 @@ public class ReceptionistService {
                 .orElseThrow(() -> new ResourceNotFoundException("Receptionist not found"));
 
         if (!user.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: User belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("User not found");
         }
         if (!"RECEPTIONIST".equals(user.getRole())) {
-            throw new UnauthorizedException("Target user is not a receptionist");
+            throw new com.hms.exception.ResourceNotFoundException("Receptionist not found");
         }
 
         user.setName(name);

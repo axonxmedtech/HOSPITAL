@@ -49,6 +49,10 @@ import java.util.Map;
  */
 @Service
 public class PlatformHospitalService {
+    // Per-facility record numbers (PAT1, OPD-1, DOC1 …): see TenantNumberService.
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hms.service.hospital.TenantNumberService tenantNumbers;
+
 
     private PlatformSubscriptionService subscriptionAdmin;
 
@@ -195,8 +199,7 @@ public class PlatformHospitalService {
             doctor.setSpecialization("General Physician");
             doctor.setPhone("0000000055");
             doctor.setIsActive(true);
-            doctor = doctorRepository.save(doctor);
-            doctor.setCustomId("DOC" + doctor.getId());
+            doctor.setCustomId(tenantNumbers.next(doctor.getHospitalId(), com.hms.service.hospital.TenantNumberService.Kind.DOCTOR));
             doctorRepository.save(doctor);
         }
 
@@ -504,8 +507,7 @@ public class PlatformHospitalService {
                     doctor.setSpecialization("General Physician");
                     doctor.setPhone("0000000055");
                     doctor.setIsActive(true);
-                    doctor = doctorRepository.save(doctor);
-                    doctor.setCustomId("DOC" + doctor.getId());
+                    doctor.setCustomId(tenantNumbers.next(doctor.getHospitalId(), com.hms.service.hospital.TenantNumberService.Kind.DOCTOR));
                     doctorRepository.save(doctor);
                 }
             }

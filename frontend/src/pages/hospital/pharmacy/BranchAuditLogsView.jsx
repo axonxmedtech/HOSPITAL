@@ -208,6 +208,7 @@ const BranchAuditLogsView = ({ refreshKey = 0 }) => {
           </span>
           <div className="flex items-center gap-1">
             <button
+              type="button"
               disabled={page === 0}
               onClick={() => setPage((p) => p - 1)}
               className="p-1.5 border border-gray-300 rounded-lg hover:bg-white disabled:opacity-50 disabled:hover:bg-transparent transition-all cursor-pointer"
@@ -228,11 +229,12 @@ const BranchAuditLogsView = ({ refreshKey = 0 }) => {
             </button>
             {pageButtons.map((i) => (
               <button
+                type="button"
                 key={i}
                 onClick={() => setPage(i)}
                 className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                   page === i
-                    ? 'bg-gray-900 text-white shadow-sm'
+                    ? 'bg-sky-700 text-white shadow-sm'
                     : 'border border-gray-300 hover:bg-white text-gray-600'
                 }`}
               >
@@ -240,6 +242,7 @@ const BranchAuditLogsView = ({ refreshKey = 0 }) => {
               </button>
             ))}
             <button
+              type="button"
               disabled={page >= totalPages - 1}
               onClick={() => setPage((p) => p + 1)}
               className="p-1.5 border border-gray-300 rounded-lg hover:bg-white disabled:opacity-50 disabled:hover:bg-transparent transition-all cursor-pointer"

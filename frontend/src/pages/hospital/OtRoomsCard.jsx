@@ -3,6 +3,8 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import otService from '../../services/otService';
 import { extractApiError } from '../../utils/apiError';
+import { labelFor } from '../../utils/labels';
+import { formatMoney } from '../../utils/money';
 
 /**
  * OtRoomsCard - manage operation theatres.
@@ -96,6 +98,7 @@ const OtRoomsCard = () => {
       const updated = await otService.updateRoom(editing.publicId, {
         name: editing.name.trim(),
         turnoverMinutes: Number(editing.turnover) || 15,
+        chargePerHour: editing.rate === '' ? null : Number(editing.rate),
       });
       setRooms((prev) => prev.map((room) => (room.publicId === updated.publicId ? updated : room)));
       setEditing(null);
@@ -118,7 +121,8 @@ const OtRoomsCard = () => {
         <h3 className="text-lg font-semibold text-gray-900">OT Theatres</h3>
         <p className="text-xs text-gray-500 mt-1">
           The operation theatres reception can schedule into. Turnover is the cleaning and set-up
-          time enforced between two cases in the same theatre.
+          time enforced between two cases in the same theatre. A charge per hour is added to the
+          patient&apos;s IPD bill when a surgery in that theatre is completed.
         </p>
       </div>
 
@@ -152,7 +156,7 @@ const OtRoomsCard = () => {
           type="button"
           disabled={busy}
           onClick={() => add(name)}
-          className="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300"
+          className="px-4 py-2 rounded-lg text-sm font-semibold border border-transparent bg-sky-700 text-white hover:bg-sky-800 disabled:bg-gray-300"
         >
           + Add
         </button>
@@ -189,6 +193,19 @@ const OtRoomsCard = () => {
                       className="mt-1 w-full px-2 py-1 border border-gray-300 rounded"
                     />
                   </label>
+                  <label className="w-36 text-xs font-medium text-gray-600">
+                    Charge per hour (₹)
+                    <input
+                      aria-label="Edit theatre charge per hour"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="No charge"
+                      value={editing.rate}
+                      onChange={(e) => setEditing((prev) => ({ ...prev, rate: e.target.value }))}
+                      className="mt-1 w-full px-2 py-1 border border-gray-300 rounded"
+                    />
+                  </label>
                   <button
                     type="button"
                     disabled={busy}
@@ -211,11 +228,14 @@ const OtRoomsCard = () => {
                   <span className="font-semibold text-gray-800">{r.name}</span>
                   <span className="ml-2 text-xs text-gray-400">
                     turnover {r.turnoverMinutes} min
+                    {r.chargePerHour
+                      ? ` · ${formatMoney(r.chargePerHour)}/hour`
+                      : ' · no theatre charge'}
                   </span>
                   <span
                     className={`ml-2 text-xs px-2 py-0.5 rounded-full ${r.status === 'AVAILABLE' ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}
                   >
-                    {r.status}
+                    {labelFor(r.status)}
                   </span>
                 </div>
               )}
@@ -229,6 +249,7 @@ const OtRoomsCard = () => {
                         publicId: r.publicId,
                         name: r.name,
                         turnover: String(r.turnoverMinutes),
+                        rate: r.chargePerHour != null ? String(r.chargePerHour) : '',
                       })
                     }
                     className="text-xs text-primary-600 hover:text-primary-800"
@@ -257,8 +278,8 @@ const OtRoomsCard = () => {
       {suggestions.length > 0 && (
         <div className="bg-amber-50 border border-amber-100 rounded-lg p-3">
           <p className="text-xs font-semibold text-amber-800 mb-2">
-            Wards that look like theatres — confirm each (some, like &quot;FOOT WARD&quot;, only
-            match by chance):
+            These wards may be theatres. Add each one that is a theatre, so it stops counting as
+            inpatient beds:
           </p>
           <div className="flex flex-wrap gap-2">
             {suggestions.map((w) => (

@@ -97,7 +97,9 @@ public class LegalAcceptanceGuardFilter extends OncePerRequestFilter {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", false);
         body.put("error", "Please read and accept the updated terms to continue.");
+        body.put("message", "Please read and accept the updated terms to continue."); // same fields as every other error (audit 2.4)
         body.put("code", CODE);
+        body.put("requestId", com.hms.filter.CorrelationIdFilter.currentId());
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");

@@ -37,6 +37,7 @@ import { DateRangeFilter } from '../../components/RecordsFilterBar';
 import Sidebar from '../../components/Sidebar';
 import { SkeletonStatsGrid, SkeletonOverviewDual, SkeletonTable } from '../../components/Skeleton';
 import StatusBadge from '../../components/StatusBadge';
+import { usePrompt } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import useDebounce from '../../hooks/useDebounce'; // BUG-017: standardised debounce hook
 import useEnabledVitals from '../../hooks/useEnabledVitals';
@@ -163,6 +164,7 @@ const DoctorDashboard = () => {
   const searchTerm = useDebounce(searchInput, 500); // BUG-017: debounce search input
 
   const { success, error: toastError, info } = useToast();
+  const prompt = usePrompt();
   const navigate = useNavigate();
   const showOpdCreateError = useOpdCreateError();
 
@@ -916,7 +918,12 @@ const DoctorDashboard = () => {
       const pm = method === 'Online' ? 'UPI' : 'CASH';
       let reference = null;
       if (pm === 'UPI') {
-        reference = window.prompt('Enter UTR / transaction reference (required for UPI):');
+        reference = await prompt({
+          title: 'UPI payment',
+          label: 'UTR / transaction reference',
+          placeholder: 'e.g. 412345678901',
+          confirmLabel: 'Record payment',
+        });
         if (!reference || !reference.trim()) {
           toastError('UTR / reference is required for UPI payments');
           setDocPaymentProcessing(false);
@@ -1251,6 +1258,7 @@ const DoctorDashboard = () => {
                 {
                   <div className="flex items-center gap-3">
                     <button
+                      type="button"
                       onClick={() => setIsAddPatientModalOpen(true)}
                       className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
                     >
@@ -1349,8 +1357,9 @@ const DoctorDashboard = () => {
                       </div>
                       {canDoctorManageReception && (
                         <button
+                          type="button"
                           onClick={() => setIsAddModalOpen(true)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
                         >
                           <svg
                             className="w-4 h-4"
@@ -1396,9 +1405,10 @@ const DoctorDashboard = () => {
                           className="w-full pl-9 pr-4 py-1.5 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all"
                         />
                       </div>
-                      <div className="flex bg-gray-100 rounded-xl p-1 border border-gray-200">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['today', 'upcoming', 'history'].map((view) => (
                           <button
+                            type="button"
                             key={view}
                             onClick={() => setViewFilter(view)}
                             className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
@@ -1479,6 +1489,7 @@ const DoctorDashboard = () => {
                     </div>
                     {
                       <button
+                        type="button"
                         onClick={() => setIsOpdModalOpen(true)}
                         className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
                       >
@@ -1550,9 +1561,10 @@ const DoctorDashboard = () => {
                                   <td className="px-4 py-3.5 text-xs">
                                     {q.opd?.status === 'QUEUED' ? (
                                       <button
+                                        type="button"
                                         onClick={() => handleStartOpdConsultation(q.opd)}
                                         disabled={!!startingConsultationId}
-                                        className={`px-3 py-1 font-semibold rounded-lg transition-colors cursor-pointer ${startingConsultationId ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800 text-white'}`}
+                                        className={`px-3 py-1 font-semibold rounded-lg transition-colors cursor-pointer ${startingConsultationId ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800 text-white'}`}
                                       >
                                         Consult
                                       </button>
@@ -1623,9 +1635,10 @@ const DoctorDashboard = () => {
                   activeTab === 'appointments' && hasAppointments ? (
                     <div className="flex items-center gap-4">
                       {/* View Filter Buttons */}
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['today', 'upcoming', 'history'].map((view) => (
                           <button
+                            type="button"
                             key={view}
                             onClick={() => setViewFilter(view)}
                             className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
@@ -1641,9 +1654,10 @@ const DoctorDashboard = () => {
                     </div>
                   ) : activeTab === 'billing' ? (
                     <div className="flex flex-wrap items-center gap-3">
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['PENDING', 'PARTIAL', 'PAID', 'CANCELLED'].map((status) => (
                           <button
+                            type="button"
                             key={status}
                             onClick={() => {
                               setBillingStatus(status);
@@ -1683,7 +1697,7 @@ const DoctorDashboard = () => {
                     </div>
                   ) : activeTab === 'patients' ? (
                     <div className="flex items-center gap-2">
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['All', 'Date'].map((view) => (
                           <button
                             key={view}
@@ -1729,7 +1743,7 @@ const DoctorDashboard = () => {
                     </div>
                   ) : activeTab === 'opd' ? (
                     <div className="flex items-center gap-2">
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['Live', 'Date'].map((view) => (
                           <button
                             key={view}
@@ -1774,7 +1788,7 @@ const DoctorDashboard = () => {
                       />
                     </div>
                   ) : activeTab === 'ipd' ? (
-                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                       {[
                         { value: 'current', label: 'Current Patients' },
                         ...(canDoctorManageReception
@@ -1954,7 +1968,7 @@ const DoctorDashboard = () => {
                       <button
                         type="button"
                         onClick={() => startRound()}
-                        className="px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold"
+                        className="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold"
                       >
                         Start ward round ({opds.length})
                       </button>
@@ -2184,6 +2198,7 @@ const DoctorDashboard = () => {
 
             <div className="flex justify-end gap-3">
               <button
+                type="button"
                 onClick={() =>
                   setEditModal({ isOpen: false, appointment: null, status: '', notes: '' })
                 }
@@ -2192,8 +2207,9 @@ const DoctorDashboard = () => {
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleUpdateAppointment}
-                className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition"
+                className="px-4 py-2 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition"
               >
                 Save Changes
               </button>
@@ -2323,6 +2339,7 @@ const DoctorDashboard = () => {
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setIsOpdModalOpen(false)}
                     className="w-10 h-10 rounded-xl bg-white/80 hover:bg-white flex items-center justify-center text-neutral-400 hover:text-neutral-600 cursor-pointer border-0"
                   >
@@ -2725,6 +2742,7 @@ const DoctorDashboard = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <button
+                      type="button"
                       onClick={() => handleProcessPayment('Cash')}
                       disabled={!!docPaymentProcessing}
                       className={`px-4 py-3 rounded-xl border transition-all font-bold text-sm flex flex-col items-center gap-1.5 ${docPaymentProcessing ? 'opacity-50 cursor-not-allowed border-gray-200' : 'border-gray-300 hover:bg-gray-50 text-gray-800'}`}
@@ -2732,6 +2750,7 @@ const DoctorDashboard = () => {
                       {docPaymentProcessing === 'Cash' ? '⏳ Processing...' : '💵 Pay Cash'}
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleProcessPayment('Online')}
                       disabled={!!docPaymentProcessing}
                       className={`px-4 py-3 rounded-xl text-white font-bold text-sm transition-all flex flex-col items-center gap-1.5 ${docPaymentProcessing ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
@@ -2783,6 +2802,7 @@ const DoctorDashboard = () => {
                 </p>
                 <div className="flex gap-4">
                   <button
+                    type="button"
                     onClick={() => {
                       setPaymentSuccessModal({
                         isOpen: false,
@@ -2796,6 +2816,7 @@ const DoctorDashboard = () => {
                     Close
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       handlePrintReceipt(paymentSuccessModal.billId);
                       setPaymentSuccessModal({
@@ -2997,7 +3018,7 @@ const DoctorDashboard = () => {
                     type="button"
                     onClick={handleSaveBillItems}
                     disabled={editBillItemsSubmitting}
-                    className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition disabled:opacity-50"
+                    className="px-4 py-2 bg-sky-700 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition disabled:opacity-50"
                   >
                     {editBillItemsSubmitting ? 'Saving...' : 'Save Changes'}
                   </button>

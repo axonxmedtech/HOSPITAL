@@ -134,7 +134,7 @@ public class DoctorController {
                 response.put("opd", opdMap);
 
                 // Fetch generated bill ID (by opdId or by appointmentId fallback)
-                java.util.Optional<com.hms.entity.Billing> billOpt = billingRepository.findFirstByOpdIdOrderByIdDesc(opd.getId());
+                java.util.Optional<com.hms.entity.Billing> billOpt = billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opd.getId());
                 if (billOpt.isEmpty() && request.getAppointmentId() != null) {
                     billOpt = billingRepository.findFirstByAppointmentIdOrderByIdDesc(request.getAppointmentId());
                 }
@@ -150,11 +150,12 @@ public class DoctorController {
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException | com.hms.exception.ResourceNotFoundException | com.hms.exception.UnauthorizedException | com.hms.exception.ConflictException e) {
             throw e;
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
+            // Everything else goes to GlobalExceptionHandler: a role refusal stays 403, and an
+            // unexpected failure answers with the generic message -- never the raw exception text,
+            // which could carry SQL or internal detail (audit 2.4).
             logger.error("Error submitting consultation", e);
-            String message = e.getMessage() != null && !e.getMessage().isBlank() ? e.getMessage() : "Failed to submit consultation";
-            return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(com.hms.dto.ApiResponse.error(message));
+            throw e;
         }
     }
 

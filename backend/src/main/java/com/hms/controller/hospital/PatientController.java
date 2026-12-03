@@ -42,6 +42,9 @@ public class PatientController {
     @Autowired
     private com.hms.service.hospital.PatientTimelineService patientTimelineService;
 
+    @Autowired
+    private com.hms.service.hospital.privacy.PatientConsentService patientConsentService;
+
     /**
      * The acknowledgement is a query parameter and not a body field on purpose: the body IS the
      * Patient entity, so a field there would be settable by any caller and would turn the
@@ -58,17 +61,26 @@ public class PatientController {
     public ResponseEntity<?> addPatient(@Valid @RequestBody com.hms.dto.PatientRequest patient,
             @RequestParam(name = "acknowledgeDuplicatePhone", defaultValue = "false")
             boolean acknowledgeDuplicatePhone) {
+        // Privacy consent (DPDP): checked before the patient exists, so a bad choice never leaves a
+        // patient behind without a record; recorded right after the insert.
+        com.hms.service.hospital.privacy.ConsentChoice consent =
+                patientConsentService.validateForRegistration(patient.getPrivacyConsent(), patient.getDateOfBirth());
         Patient createdPatient = patientService.addPatient(patient.toEntity(), acknowledgeDuplicatePhone);
+        patientConsentService.recordAtRegistration(createdPatient, consent);
         return ResponseEntity.ok(createdPatient);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'DOCTOR')")
-    public ResponseEntity<?> updatePatient(@PathVariable Long id,
+    public ResponseEntity<?> updatePatient(@PathVariable("id") String idOrPublicId,
             @Valid @RequestBody com.hms.dto.PatientRequest patient,
             @RequestParam(name = "acknowledgeDuplicatePhone", defaultValue = "false")
             boolean acknowledgeDuplicatePhone) {
         frontDeskAccessGuard.require();
+        // The numeric id or the public id, like GET /{id}: both are scoped to the caller's hospital.
+        Long id = idOrPublicId.chars().allMatch(Character::isDigit)
+                ? Long.valueOf(idOrPublicId)
+                : patientService.getPatientByPublicId(idOrPublicId).getId();
         Patient updatedPatient = patientService.updatePatient(id, patient.toEntity(),
                 acknowledgeDuplicatePhone);
         return ResponseEntity.ok(updatedPatient);

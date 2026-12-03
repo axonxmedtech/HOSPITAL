@@ -39,7 +39,7 @@ export default function WelcomeOffer({ firstName }) {
         <button
           type="button"
           onClick={start}
-          className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800"
+          className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800"
         >
           Take the tour
         </button>

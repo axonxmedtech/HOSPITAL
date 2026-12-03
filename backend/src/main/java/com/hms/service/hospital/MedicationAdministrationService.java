@@ -239,7 +239,7 @@ public class MedicationAdministrationService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Prescription is not an active order for this admission"));
         if (!hospitalId.equals(prescription.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: prescription belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Prescription not found");
         }
 
         LocalDateTime administeredTime = req.getAdministeredTime();
@@ -500,7 +500,7 @@ public class MedicationAdministrationService {
         IpdAdmission admission = ipdAdmissionRepository.findById(ipdAdmissionId)
                 .orElseThrow(() -> new IllegalArgumentException("IPD admission not found"));
         if (!hospitalId.equals(admission.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: admission belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Admission not found");
         }
         return admission;
     }

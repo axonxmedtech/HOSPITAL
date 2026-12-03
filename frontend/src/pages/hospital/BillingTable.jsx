@@ -10,8 +10,8 @@ import {
 import DataTable from '../../components/DataTable';
 import StatusBadge from '../../components/StatusBadge';
 import authService from '../../services/authService';
-
 import { formatDay } from '../../utils/date';
+import { formatMoney } from '../../utils/money';
 const BillingTable = ({
   billing,
   startIndex = 0,
@@ -47,6 +47,7 @@ const BillingTable = ({
       header: '',
       cell: (info) => (
         <button
+          type="button"
           onClick={() => toggleExpand(info.row.original.id)}
           className="p-1 rounded-md hover:bg-neutral-100"
           aria-label="Toggle items"
@@ -106,15 +107,17 @@ const BillingTable = ({
           <div className="text-xs leading-tight">
             {discount > 0 && (
               <>
-                <div className="text-gray-400 line-through">₹{gross}</div>
-                <div className="text-emerald-700">− ₹{discount} discount</div>
+                <div className="text-gray-400 line-through">{formatMoney(gross)}</div>
+                <div className="text-emerald-700">− {formatMoney(discount)} discount</div>
               </>
             )}
-            <div className="text-gray-700 font-semibold">₹{net}</div>
-            {paid > 0 && bal > 0 && <div className="text-emerald-600">Paid: ₹{paid}</div>}
+            <div className="text-gray-700 font-semibold">{formatMoney(net)}</div>
+            {paid > 0 && bal > 0 && (
+              <div className="text-emerald-600">Paid: {formatMoney(paid)}</div>
+            )}
             {bal > 0 && row.paymentStatus !== 'CANCELLED' && (
               <div className="font-bold text-red-700 mt-0.5 border-t border-dashed border-gray-200 pt-0.5">
-                Bal: ₹{bal}
+                Bal: {formatMoney(bal)}
               </div>
             )}
           </div>
@@ -171,6 +174,7 @@ const BillingTable = ({
           <div className="flex justify-end items-center gap-2">
             {open && (
               <button
+                type="button"
                 onClick={() => setAction({ type: 'pay', bill })}
                 className="px-3 py-1 rounded-md text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
               >
@@ -179,6 +183,7 @@ const BillingTable = ({
             )}
             {(paid > 0 || st === 'PAID' || st === 'CLOSED' || st === 'CANCELLED') && (
               <button
+                type="button"
                 onClick={() => onPrint(bill.id)}
                 disabled={!!printingBillId}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors flex items-center gap-1 ${printingBillId === bill.id ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : printingBillId ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
@@ -221,7 +226,9 @@ const BillingTable = ({
                 {items.map((it) => (
                   <tr key={it.id} className="border-b border-gray-100 last:border-0">
                     <td className="py-1.5 text-sm text-slate-700">{it.description}</td>
-                    <td className="py-1.5 text-sm text-right text-slate-700">₹{it.amount}</td>
+                    <td className="py-1.5 text-sm text-right text-slate-700">
+                      {formatMoney(it.amount)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

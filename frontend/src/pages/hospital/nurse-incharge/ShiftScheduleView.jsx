@@ -205,18 +205,21 @@ const ShiftScheduleView = () => {
             <span className="block text-xs font-medium text-gray-500 mb-1">Week</span>
             <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={() => setWeekStart((w) => addDays(w, -7))}
                 className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-50"
               >
                 &larr; Prev
               </button>
               <button
+                type="button"
                 onClick={() => setWeekStart(getMonday(new Date()))}
                 className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-50"
               >
                 This week
               </button>
               <button
+                type="button"
                 onClick={() => setWeekStart((w) => addDays(w, 7))}
                 className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-50"
               >
@@ -228,8 +231,9 @@ const ShiftScheduleView = () => {
         </div>
 
         <button
+          type="button"
           onClick={() => setRangeFillOpen(true)}
-          className="px-4 py-2 text-sm font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800"
+          className="px-4 py-2 text-sm font-semibold rounded-lg bg-sky-700 text-white hover:bg-sky-800"
         >
           Range Fill
         </button>
@@ -296,6 +300,7 @@ const ShiftScheduleView = () => {
                           </select>
                         ) : (
                           <button
+                            type="button"
                             onClick={() => setEditingCell({ nurseProfileId: n.id, dateStr })}
                             className="w-full px-2 py-1.5 text-xs rounded-lg hover:bg-gray-100 text-gray-700"
                           >
@@ -459,6 +464,7 @@ const RangeFillModal = ({ nurses, templates, onClose, onDone }) => {
 
         <div className="mt-6 flex justify-end gap-3">
           <button
+            type="button"
             onClick={onClose}
             disabled={submitting}
             className="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
@@ -466,9 +472,10 @@ const RangeFillModal = ({ nurses, templates, onClose, onDone }) => {
             Cancel
           </button>
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+            className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
           >
             {submitting ? 'Filling…' : 'Fill Schedule'}
           </button>

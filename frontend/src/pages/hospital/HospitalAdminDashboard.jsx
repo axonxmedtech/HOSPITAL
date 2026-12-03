@@ -30,6 +30,7 @@ import EmptyState from '../../components/EmptyState';
 import FollowUpPanel from '../../components/FollowUpPanel';
 import HistoryDrawer from '../../components/HistoryDrawer';
 import HospitalInventoryTab from '../../components/HospitalInventoryTab';
+import FacilityIncidentsCard from '../../components/incidents/FacilityIncidentsCard';
 import InClinicPresetsManager from '../../components/InClinicPresetsManager';
 import CurrentAdmissionsTable from '../../components/ipd/CurrentAdmissionsTable';
 import IpdAdmitModal from '../../components/IpdAdmitModal';
@@ -47,6 +48,7 @@ import OpdPaymentFields, {
 import PageHeader from '../../components/PageHeader';
 import PatientDetailsModal from '../../components/PatientDetailsModal';
 import PatientFormFields, {
+  consentErrors,
   patientFormRules,
   stripPatientPayload,
 } from '../../components/PatientFormFields';
@@ -54,6 +56,7 @@ import PatientModal from '../../components/PatientModal';
 import PatientSearchPicker from '../../components/PatientSearchPicker';
 import PlanUsage from '../../components/plan/PlanUsage';
 import PrescriptionPresetsManager from '../../components/PrescriptionPresetsManager';
+import ConsentReminder from '../../components/privacy/ConsentReminder';
 import ProfileModal from '../../components/ProfileModal';
 import IpdHistoryView from '../../components/records/IpdHistoryView';
 import { patientFilePath } from '../../components/records/patientFile';
@@ -74,7 +77,7 @@ import StaffDetailsModal from '../../components/StaffDetailsModal';
 import StatusBadge from '../../components/StatusBadge';
 import MedicationAccessCard from '../../components/stock/MedicationAccessCard';
 import WardModal from '../../components/WardModal';
-import { useConfirm } from '../../context/ConfirmContext';
+import { useConfirm, usePrompt } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import useDebounce from '../../hooks/useDebounce'; // BUG-017: standardised debounce hook
 import useEnabledVitals from '../../hooks/useEnabledVitals';
@@ -116,10 +119,12 @@ import OtAnalyticsCard from './OtAnalyticsCard';
 import OtPermissionsCard from './OtPermissionsCard';
 import OtPoliciesCard from './OtPoliciesCard';
 import OtRoomsCard from './OtRoomsCard';
+import PatientPrivacyCard from './PatientPrivacyCard';
 import BillingHistoryView from './pharmacy/BillingHistoryView';
 import SuppliersView from './pharmacy/SuppliersView';
 import PharmacyInvoiceDetailsCard from './PharmacyInvoiceDetailsCard';
 import PrintPaymentSettingsCard from './PrintPaymentSettingsCard';
+import PrivacyRequestsCard from './PrivacyRequestsCard';
 import ScoreSettingsCard from './ScoreSettingsCard';
 import SidebarSettingsCard from './SidebarSettingsCard';
 import TimeSlotsView from './TimeSlotsView';
@@ -153,12 +158,51 @@ const LoadFailureNotice = ({ message, onRetry }) => (
     <button
       type="button"
       onClick={onRetry}
-      className="mt-4 px-4 py-2 text-xs font-black uppercase tracking-widest bg-gray-900 text-white rounded"
+      className="mt-4 px-4 py-2 text-xs font-black uppercase tracking-widest bg-sky-700 text-white rounded"
     >
       Retry
     </button>
   </div>
 );
+
+/** One icon per Settings card, so the cards are told apart at a glance (audit 3.7). */
+const SETTINGS_ICONS = {
+  operations:
+    'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
+  sidebar: 'M4 6h16M4 12h16M4 18h7',
+  vitals:
+    'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
+  ventilator:
+    'M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z',
+  scores:
+    'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+  alerts:
+    'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
+  medication:
+    'M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z',
+  'ipd-billing':
+    'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z',
+  'patient-privacy':
+    'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z',
+  'privacy-requests':
+    'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4',
+  'security-incidents':
+    'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
+  legal:
+    'M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3',
+  'print-payment':
+    'M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z',
+  nursing:
+    'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
+  'ipd-forms':
+    'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
+  'ot-forms':
+    'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
+  permissions:
+    'M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z',
+  policies:
+    'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
+};
 
 const HospitalAdminDashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -443,7 +487,10 @@ const HospitalAdminDashboard = () => {
     // Every check runs before any request, so a bad vitals value can never leave a
     // patient created with no OPD behind it.
     if (isAdminNewOpdPatient && !existingPatientId) {
-      const patientErrors = validateForm(adminNewPatientForm, patientFormRules);
+      const patientErrors = {
+        ...validateForm(adminNewPatientForm, patientFormRules),
+        ...consentErrors(adminNewPatientForm),
+      };
       setAdminNewPatientErrors(patientErrors);
       if (Object.keys(patientErrors).length > 0) {
         toastError('Please correct the highlighted patient details');
@@ -2311,7 +2358,8 @@ const HospitalAdminDashboard = () => {
     { id: 'audit-logs', label: 'Audit Logs', icon: null, requiredModule: null },
     { id: 'settings', label: 'Settings', icon: null, requiredModule: null },
     { id: 'plan-usage', label: 'Plan & Usage', icon: null, requiredModule: null },
-    { id: 'support', label: 'Support', icon: null, requiredModule: null },
+    // The ticket desk; "Help & Support" at the bottom opens the help drawer.
+    { id: 'support', label: 'Support tickets', icon: null, requiredModule: null },
     { id: 'quick-notes', label: 'Quick Notes', icon: null, requiredModule: null },
     { id: 'symptom-presets', label: 'Symptom Presets', icon: null, requiredModule: null },
     { id: 'diagnosis-presets', label: 'Diagnosis Presets', icon: null, requiredModule: null },
@@ -2386,7 +2434,19 @@ const HospitalAdminDashboard = () => {
     {
       id: 'group-patient-management',
       label: 'Patient Management',
-      tabIds: ['patients', 'appointments', 'opd', 'lab-results', 'ipd', 'icu', 'ot', 'pathology'],
+      // The calendar holds surgeries, events and shifts for the whole facility, so it sits with
+      // the daily patient work rather than under Nursing (audit 4).
+      tabIds: [
+        'patients',
+        'appointments',
+        'opd',
+        'lab-results',
+        'ipd',
+        'icu',
+        'ot',
+        'pathology',
+        'calendar',
+      ],
     },
     { id: 'group-rooms', label: 'Rooms', tabIds: ['wards', 'icu-wards'] },
     {
@@ -2397,7 +2457,7 @@ const HospitalAdminDashboard = () => {
     {
       id: 'group-nursing',
       label: 'Nursing',
-      tabIds: ['nurses', 'nurse-assignments', 'nurse-tasks', 'time-slots', 'calendar'],
+      tabIds: ['nurses', 'nurse-assignments', 'nurse-tasks', 'time-slots'],
     },
     { id: 'group-pharmacy', label: 'Pharmacy', tabIds: ['pharmacy'] },
     { id: 'group-inventory', label: 'Inventory', tabIds: ['inventory', 'hospital-inventory'] },
@@ -2763,6 +2823,7 @@ const HospitalAdminDashboard = () => {
                   <div className="px-6 py-4 border-b border-neutral-100 bg-neutral-50/50 flex flex-row justify-between items-center">
                     <div className="flex bg-gray-100 rounded-lg p-0.5 border border-gray-200 items-center">
                       <button
+                        type="button"
                         onClick={() => setPharmacyRightTab('low-stock')}
                         className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
                           pharmacyRightTab === 'low-stock'
@@ -2773,6 +2834,7 @@ const HospitalAdminDashboard = () => {
                         Low Stock Alerts
                       </button>
                       <button
+                        type="button"
                         onClick={() => setPharmacyRightTab('fast-movers')}
                         className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
                           pharmacyRightTab === 'fast-movers'
@@ -2939,11 +3001,12 @@ const HospitalAdminDashboard = () => {
                           <div>
                             <h3 className="text-lg font-bold text-slate-800">Patients</h3>
                             <p className="text-xs text-slate-500 mt-0.5">
-                              Manage registered hospital patients
+                              Everyone registered here
                             </p>
                           </div>
                           {user?.role === 'HOSPITAL_ADMIN' && (
                             <button
+                              type="button"
                               onClick={() => handleAdd('patients')}
                               className="bg-sky-700 hover:bg-sky-800 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transform hover:-translate-y-0.5 transition-all flex items-center gap-1.5"
                             >
@@ -3037,6 +3100,7 @@ const HospitalAdminDashboard = () => {
                         </div>
                         {user?.role === 'HOSPITAL_ADMIN' && (
                           <button
+                            type="button"
                             onClick={() => handleAdd('appointments')}
                             className="bg-sky-700 hover:bg-sky-800 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transform hover:-translate-y-0.5 transition-all flex items-center gap-1.5"
                           >
@@ -3174,7 +3238,7 @@ const HospitalAdminDashboard = () => {
                       }}
                     />
                   ) : activeTab === 'doctors' && user?.role === 'HOSPITAL_ADMIN' ? (
-                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                       {['Active', 'Deleted'].map((subView) => (
                         <button
                           key={subView}
@@ -3196,7 +3260,7 @@ const HospitalAdminDashboard = () => {
                     </div>
                   ) : activeTab === 'patients' ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['All', 'Date'].map((view) => (
                           <button
                             key={view}
@@ -3240,7 +3304,7 @@ const HospitalAdminDashboard = () => {
                     </div>
                   ) : activeTab === 'opd' ? (
                     <div className="flex items-center gap-2">
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['Live', 'Date'].map((view) => (
                           <button
                             key={view}
@@ -3283,7 +3347,7 @@ const HospitalAdminDashboard = () => {
                       />
                     </div>
                   ) : activeTab === 'appointments' && hasAppointments ? (
-                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                       {['today', 'upcoming'].map((view) => (
                         <button
                           key={view}
@@ -3304,9 +3368,10 @@ const HospitalAdminDashboard = () => {
                     </div>
                   ) : activeTab === 'billing' ? (
                     <div className="flex flex-wrap items-center gap-3">
-                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['PENDING', 'PARTIAL', 'PAID', 'CANCELLED'].map((status) => (
                           <button
+                            type="button"
                             key={status}
                             onClick={() => setBillingStatus(status)}
                             className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
@@ -3369,6 +3434,7 @@ const HospitalAdminDashboard = () => {
                           ]
                       ).map((item) => (
                         <button
+                          type="button"
                           key={item.id}
                           onClick={() => {
                             setAuditLogRoleFilter(item.id);
@@ -3449,7 +3515,7 @@ const HospitalAdminDashboard = () => {
                         message={
                           patientTabView === 'Date'
                             ? `No patients registered on ${patientDateFilter}.`
-                            : 'Add patients to start scheduling appointments.'
+                            : 'Register a patient to start an OPD visit or book an appointment.'
                         }
                         actionLabel={
                           patientTabView === 'Date'
@@ -3525,7 +3591,11 @@ const HospitalAdminDashboard = () => {
                       <EmptyState
                         icon={null}
                         title="No Appointments Found"
-                        message="No appointment records match your search."
+                        message={
+                          searchInput
+                            ? 'No appointments match your search.'
+                            : 'No appointments booked for this day.'
+                        }
                         actionLabel="Schedule Appointment"
                         onAction={
                           user?.role === 'HOSPITAL_ADMIN' ? () => handleAdd('appointments') : null
@@ -3655,7 +3725,7 @@ const HospitalAdminDashboard = () => {
                     <EmptyState
                       icon={null}
                       title="No Billing Records"
-                      message="Billing module is active. Records will appear here."
+                      message="Bills appear here once a visit or an admission is billed."
                     />
                   )}
                   {activeTab === 'billing' && billing.length > 0 && (
@@ -3726,9 +3796,15 @@ const HospitalAdminDashboard = () => {
                                     }))
                                   }
                                   className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${!feesEditing ? 'bg-gray-50 text-gray-600' : ''}`}
-                                  placeholder="0.00"
+                                  placeholder="500.00"
                                   disabled={!feesEditing}
+                                  aria-describedby="fees-consult-hint"
                                 />
+                                {(fees.consultationFee === '' || fees.consultationFee == null) && (
+                                  <p id="fees-consult-hint" className="mt-1 text-xs text-amber-700">
+                                    Not set yet — bills use the default ₹500.
+                                  </p>
+                                )}
                               </div>
                               <div>
                                 <label
@@ -3746,16 +3822,26 @@ const HospitalAdminDashboard = () => {
                                     setFees((prev) => ({ ...prev, casePaperFee: e.target.value }))
                                   }
                                   className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${!feesEditing ? 'bg-gray-50 text-gray-600' : ''}`}
-                                  placeholder="0.00"
+                                  placeholder="100.00"
                                   disabled={!feesEditing}
+                                  aria-describedby="fees-casepaper-hint"
                                 />
+                                {(fees.casePaperFee === '' || fees.casePaperFee == null) && (
+                                  <p
+                                    id="fees-casepaper-hint"
+                                    className="mt-1 text-xs text-amber-700"
+                                  >
+                                    Not set yet — bills use the default ₹100.
+                                  </p>
+                                )}
                               </div>
                               <div className="flex gap-3 pt-4">
                                 {!feesEditing ? (
                                   user?.role === 'HOSPITAL_ADMIN' ? (
                                     <button
+                                      type="button"
                                       onClick={() => setFeesEditing(true)}
-                                      className="flex-1 bg-gray-950 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-800 transition"
+                                      className="flex-1 bg-sky-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-sky-800 transition"
                                     >
                                       Edit Standard Fees
                                     </button>
@@ -3767,6 +3853,7 @@ const HospitalAdminDashboard = () => {
                                 ) : (
                                   <>
                                     <button
+                                      type="button"
                                       onClick={() => {
                                         setFees(
                                           origFees || { consultationFee: '', casePaperFee: '' }
@@ -3778,9 +3865,10 @@ const HospitalAdminDashboard = () => {
                                       Cancel
                                     </button>
                                     <button
+                                      type="button"
                                       onClick={handleSaveFees}
                                       disabled={feesLoading}
-                                      className="flex-1 bg-gray-950 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-800 transition"
+                                      className="flex-1 bg-sky-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-sky-800 transition"
                                     >
                                       Save Changes
                                     </button>
@@ -3803,6 +3891,7 @@ const HospitalAdminDashboard = () => {
                               </div>
                               {user?.role === 'HOSPITAL_ADMIN' && (
                                 <button
+                                  type="button"
                                   onClick={() =>
                                     setCustomFeeModal({
                                       isOpen: true,
@@ -3812,7 +3901,7 @@ const HospitalAdminDashboard = () => {
                                       defaultAmount: '',
                                     })
                                   }
-                                  className="bg-gray-950 text-white text-xs font-semibold px-3 py-2 rounded-lg hover:bg-gray-800 transition"
+                                  className="bg-sky-700 text-white text-xs font-semibold px-3 py-2 rounded-lg hover:bg-sky-800 transition"
                                 >
                                   + Add Fee
                                 </button>
@@ -3856,6 +3945,7 @@ const HospitalAdminDashboard = () => {
                                         {user?.role === 'HOSPITAL_ADMIN' && (
                                           <td className="px-4 py-3 text-right text-sm space-x-2">
                                             <button
+                                              type="button"
                                               onClick={() =>
                                                 setCustomFeeModal({
                                                   isOpen: true,
@@ -3870,6 +3960,7 @@ const HospitalAdminDashboard = () => {
                                               Edit
                                             </button>
                                             <button
+                                              type="button"
                                               onClick={() => handleDeleteCustomFee(fee.id)}
                                               className="text-red-600 hover:text-red-900 font-medium"
                                             >
@@ -3940,25 +4031,25 @@ const HospitalAdminDashboard = () => {
               {activeTab === 'hospital-inventory' && <HospitalInventoryTab />}
 
               {activeTab === 'quick-notes' && (
-                <div className="max-w-2xl mx-auto my-4">
+                <div className="max-w-3xl my-4">
                   <NotePresetsManager fieldType="TREATMENT_NOTES" isAdmin />
                 </div>
               )}
 
               {activeTab === 'ot-theatres' && (
-                <div className="max-w-3xl mx-auto my-4">
+                <div className="max-w-3xl my-4">
                   <OtRoomsCard />
                 </div>
               )}
 
               {activeTab === 'ot-analytics' && (
-                <div className="max-w-4xl mx-auto my-4">
+                <div className="max-w-4xl my-4">
                   <OtAnalyticsCard />
                 </div>
               )}
 
               {activeTab === 'symptom-presets' && (
-                <div className="max-w-2xl mx-auto my-4">
+                <div className="max-w-3xl my-4">
                   <NotePresetsManager
                     fieldType="SYMPTOMS"
                     isAdmin
@@ -3971,7 +4062,7 @@ const HospitalAdminDashboard = () => {
               )}
 
               {activeTab === 'diagnosis-presets' && (
-                <div className="max-w-2xl mx-auto my-4">
+                <div className="max-w-3xl my-4">
                   <NotePresetsManager
                     fieldType="DIAGNOSIS"
                     isAdmin
@@ -3984,13 +4075,13 @@ const HospitalAdminDashboard = () => {
               )}
 
               {activeTab === 'prescription-presets' && (
-                <div className="max-w-3xl mx-auto my-4">
+                <div className="max-w-3xl my-4">
                   <PrescriptionPresetsManager isAdmin />
                 </div>
               )}
 
               {activeTab === 'in-clinic-presets' && (
-                <div className="max-w-3xl mx-auto my-4">
+                <div className="max-w-3xl my-4">
                   <InClinicPresetsManager />
                 </div>
               )}
@@ -3998,7 +4089,7 @@ const HospitalAdminDashboard = () => {
                 <>
                   {/* Non-pharmacy: Settings is a grid of boxes; each opens its section on click. */}
                   {!isPharmacyTenant && !settingsView && (
-                    <div className="max-w-4xl mx-auto my-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="max-w-5xl my-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                       {[
                         {
                           view: 'operations',
@@ -4061,6 +4152,24 @@ const HospitalAdminDashboard = () => {
                             ]
                           : []),
                         {
+                          view: 'patient-privacy',
+                          title: 'Patient Privacy',
+                          desc: 'Grievance officer and the privacy notice shown to patients at registration (English, Hindi, Marathi).',
+                          iconClass: 'bg-emerald-50 text-emerald-700',
+                        },
+                        {
+                          view: 'privacy-requests',
+                          title: 'Privacy Requests',
+                          desc: "Patients' requests to see, correct or erase their data, nominations and grievances — answer within 90 days.",
+                          iconClass: 'bg-amber-50 text-amber-700',
+                        },
+                        {
+                          view: 'security-incidents',
+                          title: 'Security Incidents',
+                          desc: 'Security notices from AxonX and your own breach register (Data Protection Board within 72 hours).',
+                          iconClass: 'bg-red-50 text-red-700',
+                        },
+                        {
                           view: 'legal',
                           title: 'Legal & Agreements',
                           desc: 'The Terms, Data Processing Agreement and Privacy Policy your facility and staff accepted.',
@@ -4119,9 +4228,10 @@ const HospitalAdminDashboard = () => {
                           : []),
                       ].map((b) => (
                         <button
+                          type="button"
                           key={b.view}
                           onClick={() => setSettingsView(b.view)}
-                          className="text-left bg-slate-50/50 rounded-2xl border border-gray-200 p-6 hover:shadow-md transition-all duration-300"
+                          className="flex flex-col items-start justify-start h-full text-left bg-slate-50/50 rounded-2xl border border-gray-200 p-6 hover:shadow-md transition-all duration-300"
                         >
                           <div className={`p-3 rounded-xl w-fit mb-4 ${b.iconClass}`}>
                             <svg
@@ -4130,18 +4240,13 @@ const HospitalAdminDashboard = () => {
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor"
+                              aria-hidden="true"
                             >
                               <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                                 strokeWidth={2}
-                                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-                              />
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                d={SETTINGS_ICONS[b.view] || SETTINGS_ICONS.operations}
                               />
                             </svg>
                           </div>
@@ -4152,8 +4257,9 @@ const HospitalAdminDashboard = () => {
                     </div>
                   )}
                   {!isPharmacyTenant && settingsView && (
-                    <div className="max-w-4xl mx-auto mt-4">
+                    <div className="max-w-4xl mt-4">
                       <button
+                        type="button"
                         onClick={() => setSettingsView(null)}
                         className="inline-flex items-center gap-1 text-sm font-semibold text-gray-600 hover:text-gray-900"
                       >
@@ -4162,7 +4268,7 @@ const HospitalAdminDashboard = () => {
                     </div>
                   )}
                   {(isPharmacyTenant || settingsView === 'operations') && (
-                    <div className="p-6 bg-white rounded-2xl border border-gray-200/80 shadow-sm max-w-4xl mx-auto my-4">
+                    <div className="p-6 bg-white rounded-2xl border border-gray-200/80 shadow-sm max-w-4xl my-4">
                       <h2 className="text-xl font-bold mb-1 text-gray-900">
                         {isPharmacyTenant ? 'Pharmacy Settings' : 'Operations Settings'}
                       </h2>
@@ -4221,6 +4327,7 @@ const HospitalAdminDashboard = () => {
                                     : 'Barcode Off'}
                                 </span>
                                 <button
+                                  type="button"
                                   onClick={toggleBarcode}
                                   className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
                                     operationsSettings.barcodeEnabled !== false
@@ -4425,6 +4532,7 @@ const HospitalAdminDashboard = () => {
                                         : 'In-Clinic Flow Halted'}
                                     </span>
                                     <button
+                                      type="button"
                                       onClick={toggleInClinic}
                                       className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
                                         operationsSettings.inClinic !== false
@@ -4490,6 +4598,7 @@ const HospitalAdminDashboard = () => {
                                         : 'Using Shared Login'}
                                     </span>
                                     <button
+                                      type="button"
                                       onClick={toggleSeparateNurseLogin}
                                       className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
                                         operationsSettings.separateNurseLogin === true
@@ -4554,6 +4663,7 @@ const HospitalAdminDashboard = () => {
                                         : 'OT Incharge Tab Hidden'}
                                     </span>
                                     <button
+                                      type="button"
                                       onClick={toggleOtIncharge}
                                       className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
                                         operationsSettings.otInchargeEnabled === true
@@ -4583,51 +4693,71 @@ const HospitalAdminDashboard = () => {
                     (settingsView === 'operations' && user?.modules?.includes('PHARMACY'))) && (
                     <PharmacyInvoiceDetailsCard />
                   )}
+                  {isPharmacyTenant && (
+                    <div className="max-w-4xl my-4">
+                      <PatientPrivacyCard officerOnly />
+                    </div>
+                  )}
                   {!isPharmacyTenant && settingsView === 'sidebar' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <SidebarSettingsCard user={user} adminTabs={tabs} />
                     </div>
                   )}
                   {!isPharmacyTenant && settingsView === 'ipd-billing' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <IpdBillingSettingsCard />
                       <IpdPackagesCard />
                     </div>
                   )}
                   {!isPharmacyTenant && settingsView === 'vitals' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <VitalsSettingsCard />
                     </div>
                   )}
                   {!isPharmacyTenant && settingsView === 'ventilator' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <VentilatorSettingsCard refreshKey={icuRefreshKey} />
                     </div>
                   )}
                   {!isPharmacyTenant && settingsView === 'scores' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <ScoreSettingsCard refreshKey={icuRefreshKey} />
                     </div>
                   )}
                   {!isPharmacyTenant && settingsView === 'alerts' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <AlertThresholdsCard refreshKey={icuRefreshKey} />
                     </div>
                   )}
+                  {!isPharmacyTenant && settingsView === 'patient-privacy' && (
+                    <div className="max-w-4xl my-4">
+                      <PatientPrivacyCard />
+                    </div>
+                  )}
+                  {!isPharmacyTenant && settingsView === 'privacy-requests' && (
+                    <div className="max-w-4xl my-4">
+                      <PrivacyRequestsCard />
+                    </div>
+                  )}
+                  {(isPharmacyTenant || settingsView === 'security-incidents') && (
+                    <div className="max-w-4xl my-4">
+                      <FacilityIncidentsCard />
+                    </div>
+                  )}
                   {(isPharmacyTenant || settingsView === 'legal') && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <LegalAgreementsCard />
                     </div>
                   )}
                   {!isPharmacyTenant && settingsView === 'print-payment' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <PrintPaymentSettingsCard />
                     </div>
                   )}
                   {!isPharmacyTenant &&
                     modules.includes('NURSING') &&
                     settingsView === 'nursing' && (
-                      <div className="max-w-4xl mx-auto my-4">
+                      <div className="max-w-4xl my-4">
                         <FilesAndAccessCard
                           category="NURSING"
                           title="Nursing Records"
@@ -4641,7 +4771,7 @@ const HospitalAdminDashboard = () => {
                     modules.includes('IPD') &&
                     !modules.includes('NURSING') &&
                     settingsView === 'ipd-forms' && (
-                      <div className="max-w-4xl mx-auto my-4">
+                      <div className="max-w-4xl my-4">
                         <FilesAndAccessCard
                           category="NURSING"
                           title="IPD Forms"
@@ -4651,7 +4781,7 @@ const HospitalAdminDashboard = () => {
                       </div>
                     )}
                   {!isPharmacyTenant && modules.includes('OT') && settingsView === 'ot-forms' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <FilesAndAccessCard
                         category="OT"
                         title="OT / Surgery Forms"
@@ -4660,17 +4790,17 @@ const HospitalAdminDashboard = () => {
                     </div>
                   )}
                   {modules.includes('OT') && settingsView === 'permissions' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <OtPermissionsCard />
                     </div>
                   )}
                   {modules.includes('IPD') && settingsView === 'medication' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <MedicationAccessCard />
                     </div>
                   )}
                   {modules.includes('OT') && settingsView === 'policies' && (
-                    <div className="max-w-4xl mx-auto my-4">
+                    <div className="max-w-4xl my-4">
                       <OtPoliciesCard />
                     </div>
                   )}
@@ -4693,20 +4823,19 @@ const HospitalAdminDashboard = () => {
                 <div className="space-y-6 animate-in fade-in duration-300">
                   {renderBranchFilterBar()}
 
-                  {/* Header Controls Panel */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-emerald-600 to-teal-600 p-6 rounded-2xl text-white shadow-lg relative overflow-hidden">
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_107%,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0)_50%)]"></div>
-                    <div className="relative z-10">
-                      <h2 className="text-2xl font-bold tracking-tight">Pharmacy Command Center</h2>
-                      <p className="text-emerald-100 text-sm mt-1">
-                        A centralized financial, tax, and inventory risk control panel for
-                        administrators.
+                  {/* Page header: the same light style as every other screen (audit 4). */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h2 className="text-2xl font-bold text-slate-800">Pharmacy overview</h2>
+                      <p className="text-slate-500 text-sm mt-1">
+                        Sales, GST, stock value and medicines about to expire.
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-3 relative z-10">
+                    <div className="flex flex-wrap gap-3">
                       <button
+                        type="button"
                         onClick={handleExportLedger}
-                        className="px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 active:scale-95 shadow-inner"
+                        className="h-10 px-4 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 whitespace-nowrap"
                       >
                         <svg
                           className="w-4 h-4"
@@ -4721,7 +4850,7 @@ const HospitalAdminDashboard = () => {
                             d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                           />
                         </svg>
-                        <span>Export Tax Ledger CSV</span>
+                        <span>Export GST ledger (CSV)</span>
                       </button>
                     </div>
                   </div>
@@ -4869,9 +4998,9 @@ const HospitalAdminDashboard = () => {
                       </div>
 
                       {/* GST Tax Ledger Summary */}
-                      <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl border border-slate-950 shadow-md text-white">
+                      <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
                         <div className="flex items-center gap-3 mb-6">
-                          <span className="p-2 bg-slate-800 text-emerald-400 rounded-xl">
+                          <span className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
                             <svg
                               className="w-5 h-5"
                               fill="none"
@@ -4887,43 +5016,41 @@ const HospitalAdminDashboard = () => {
                             </svg>
                           </span>
                           <div>
-                            <h3 className="font-bold text-base">Enterprise Tax & GST Summary</h3>
-                            <p className="text-slate-400 text-xs mt-0.5">
+                            <h3 className="font-bold text-base text-slate-800">GST summary</h3>
+                            <p className="text-slate-500 text-xs mt-0.5">
                               Summary of input credit vs output tax liabilities.
                             </p>
                           </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                          <div className="bg-slate-800/40 p-4 border border-slate-700/50 rounded-xl">
-                            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                          <div className="bg-slate-50 p-4 border border-gray-200 rounded-xl">
+                            <div className="text-xs uppercase font-semibold text-slate-500 tracking-wider">
                               Input GST (On Purchases)
                             </div>
-                            <div className="text-2xl font-black text-slate-100 mt-1">
+                            <div className="text-2xl font-bold text-slate-800 mt-1">
                               ₹{(pharmacyStats?.taxSummary?.inputGst || 0).toLocaleString()}
                             </div>
-                            <p className="text-[10px] text-emerald-400 font-semibold mt-1">
+                            <p className="text-xs text-emerald-700 font-medium mt-1">
                               Claimable Input Credit
                             </p>
                           </div>
-                          <div className="bg-slate-800/40 p-4 border border-slate-700/50 rounded-xl">
-                            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                          <div className="bg-slate-50 p-4 border border-gray-200 rounded-xl">
+                            <div className="text-xs uppercase font-semibold text-slate-500 tracking-wider">
                               Output GST (Collected on Sales)
                             </div>
-                            <div className="text-2xl font-black text-slate-100 mt-1">
+                            <div className="text-2xl font-bold text-slate-800 mt-1">
                               ₹{(pharmacyStats?.taxSummary?.outputGst || 0).toLocaleString()}
                             </div>
-                            <p className="text-[10px] text-slate-400 mt-1">
-                              Collected tax liabilities
-                            </p>
+                            <p className="text-xs text-slate-500 mt-1">Collected tax liabilities</p>
                           </div>
-                          <div className="bg-slate-800/40 p-4 border border-slate-700/50 rounded-xl relative overflow-hidden group">
-                            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                          <div className="bg-slate-50 p-4 border border-gray-200 rounded-xl relative overflow-hidden group">
+                            <div className="text-xs uppercase font-semibold text-slate-500 tracking-wider">
                               Net Tax Payable
                             </div>
-                            <div className="text-2xl font-black text-emerald-400 mt-1">
+                            <div className="text-2xl font-bold text-emerald-700 mt-1">
                               ₹{(pharmacyStats?.taxSummary?.netGstPayable || 0).toLocaleString()}
                             </div>
-                            <p className="text-[10px] text-slate-400 mt-1">
+                            <p className="text-xs text-slate-500 mt-1">
                               Output tax minus Input credits
                             </p>
                           </div>
@@ -4953,7 +5080,7 @@ const HospitalAdminDashboard = () => {
                                   </svg>
                                 </span>
                                 <h4 className="font-bold text-sm text-slate-800">
-                                  Expiry Risk Analysis (FEFO Risk Profile)
+                                  Stock expiring soon
                                 </h4>
                               </div>
                             </div>
@@ -5048,7 +5175,7 @@ const HospitalAdminDashboard = () => {
                                   </svg>
                                 </span>
                                 <h4 className="font-bold text-sm text-slate-800">
-                                  Fast-Moving Medicines (Demand Leaderboard)
+                                  Best-selling medicines
                                 </h4>
                               </div>
                             </div>
@@ -5174,7 +5301,7 @@ const HospitalAdminDashboard = () => {
                 </div>
               )}
               {activeTab === 'ot' && (
-                <div className="max-w-3xl mx-auto my-4">
+                <div className="max-w-3xl my-4">
                   <OtRoomsCard />
                 </div>
               )}
@@ -5192,6 +5319,7 @@ const HospitalAdminDashboard = () => {
                     </div>
                     <div className="flex items-center gap-3">
                       <button
+                        type="button"
                         onClick={handleExportCSV}
                         className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer shadow-sm gap-2"
                       >
@@ -5212,8 +5340,9 @@ const HospitalAdminDashboard = () => {
                       </button>
 
                       <button
+                        type="button"
                         onClick={handleExportPDF}
-                        className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer shadow-sm gap-2"
+                        className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-sky-700 hover:bg-sky-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer shadow-sm gap-2"
                       >
                         <svg
                           className="w-4 h-4"
@@ -5713,7 +5842,7 @@ const HospitalAdminDashboard = () => {
                   <EmptyState
                     icon={null}
                     title="No IPD Admissions"
-                    message="Use Admit Patient (top right) to admit a patient, or Admit to IPD on an OPD visit the doctor recommended."
+                    message="Use Admit Patient to admit a patient, or Admit to IPD on an OPD visit the doctor recommended."
                   />
                 ))}
               {activeTab === 'icu' && (
@@ -5795,9 +5924,11 @@ const HospitalAdminDashboard = () => {
                               </svg>
                               Frequently Asked Questions
                             </h3>
-                            <span className="text-xs text-gray-400 font-medium">
-                              {faqs.length} articles
-                            </span>
+                            {faqs.length > 0 && (
+                              <span className="text-xs text-gray-400 font-medium">
+                                {faqs.length} {faqs.length === 1 ? 'article' : 'articles'}
+                              </span>
+                            )}
                           </div>
 
                           {/* Local search bar for FAQs */}
@@ -5846,12 +5977,12 @@ const HospitalAdminDashboard = () => {
                                 />
                               </svg>
                               <p className="text-sm font-medium text-gray-600">
-                                {faqSearch ? 'No matching FAQs found' : 'No FAQs yet'}
+                                {faqSearch ? 'No matching FAQs found' : 'No FAQs from AxonX yet'}
                               </p>
                               <p className="text-xs text-gray-400 mt-1">
                                 {faqSearch
                                   ? 'Try searching for other keywords'
-                                  : 'Use the ? at the top right for help on any screen, or raise a ticket below.'}
+                                  : 'The ? at the top right answers questions about every screen. Still stuck? Raise a ticket.'}
                               </p>
                             </div>
                           ) : (
@@ -5874,6 +6005,7 @@ const HospitalAdminDashboard = () => {
                                       }`}
                                     >
                                       <button
+                                        type="button"
                                         onClick={() => setExpandedFaqId(isExpanded ? null : faq.id)}
                                         className="w-full text-left px-5 py-4 flex items-center justify-between gap-4 focus:outline-none"
                                       >
@@ -5976,7 +6108,7 @@ const HospitalAdminDashboard = () => {
                                       }
                                       className={`py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-all duration-200 focus:outline-none ${
                                         isSelected
-                                          ? `${p === 'LOW' ? 'bg-sky-600 border-sky-600 text-white shadow-sm' : p === 'MEDIUM' ? 'bg-amber-500 border-amber-500 text-white shadow-sm' : 'bg-rose-600 border-rose-600 text-white shadow-sm'}`
+                                          ? `${p === 'LOW' ? 'bg-sky-700 border-sky-600 text-white shadow-sm' : p === 'MEDIUM' ? 'bg-amber-500 border-amber-500 text-white shadow-sm' : 'bg-rose-600 border-rose-600 text-white shadow-sm'}`
                                           : 'bg-white hover:bg-neutral-50 text-neutral-600 border-neutral-200'
                                       }`}
                                     >
@@ -6010,7 +6142,7 @@ const HospitalAdminDashboard = () => {
                             <button
                               type="submit"
                               disabled={supportSubmitting}
-                              className="w-full py-2.5 bg-gray-900 hover:bg-gray-800 text-white font-semibold text-sm rounded-xl transition-all duration-300 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 disabled:opacity-50"
+                              className="w-full py-2.5 bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm rounded-xl transition-all duration-300 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 disabled:opacity-50"
                             >
                               {supportSubmitting ? (
                                 <>
@@ -6216,6 +6348,7 @@ const HospitalAdminDashboard = () => {
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => {
                     setIsAdminOpdModalOpen(false);
                     setAdminOpdPatientSearch('');
@@ -6299,6 +6432,7 @@ const HospitalAdminDashboard = () => {
                   <PatientFormFields
                     values={adminNewPatientForm}
                     errors={adminNewPatientErrors}
+                    withConsent
                     onChange={handleAdminNewPatientChange}
                   />
                 </div>
@@ -6324,6 +6458,11 @@ const HospitalAdminDashboard = () => {
                         }));
                       }}
                     />
+                    {adminOpdForm.patientId && (
+                      <div className="mt-2">
+                        <ConsentReminder patientId={adminOpdForm.patientId} />
+                      </div>
+                    )}
                   </div>
                 )}
                 {/* Doctor Select */}
@@ -6716,6 +6855,7 @@ const HospitalAdminDashboard = () => {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setResetPasswordModal({ isOpen: false, staff: null, role: '' })}
                 className="text-gray-400 hover:text-gray-600 transition"
               >
@@ -6861,6 +7001,7 @@ const HospitalAdminDashboard = () => {
             </div>
             <div className="p-4 bg-neutral-50/50 border-t border-neutral-100 flex justify-end gap-3">
               <button
+                type="button"
                 onClick={() => setResetPasswordModal({ isOpen: false, staff: null, role: '' })}
                 disabled={resetPasswordForm.submitting}
                 className="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition"
@@ -6868,6 +7009,7 @@ const HospitalAdminDashboard = () => {
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleResetPasswordSubmit}
                 disabled={resetPasswordForm.submitting}
                 className="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-semibold shadow-md active:scale-95 transition-all disabled:opacity-60"
@@ -6932,6 +7074,7 @@ const HospitalAdminDashboard = () => {
                       />
                       <div className="grid grid-cols-2 gap-4">
                         <button
+                          type="button"
                           onClick={() => handleProcessPayment('Cash')}
                           disabled={!!paymentProcessing}
                           className={`flex flex-col items-center justify-center gap-2 p-4 border rounded-xl transition-all duration-200 group ${paymentProcessing ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'bg-white hover:bg-neutral-50 hover:border-neutral-300 active:scale-95'}`}
@@ -6939,6 +7082,7 @@ const HospitalAdminDashboard = () => {
                           <span className="font-semibold text-neutral-800 text-sm">Cash</span>
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleProcessPayment('Online')}
                           disabled={!!paymentProcessing}
                           className={`flex flex-col items-center justify-center gap-2 p-4 border rounded-xl transition-all duration-200 group ${paymentProcessing ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'bg-white hover:bg-neutral-50 hover:border-neutral-300 active:scale-95'}`}
@@ -7001,8 +7145,9 @@ const HospitalAdminDashboard = () => {
                         </span>
                       </div>
                       <button
+                        type="button"
                         onClick={() => handlePrintReceipt(paymentSuccessModal.billId)}
-                        className="w-full flex items-center justify-center gap-2 p-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors mb-2 text-sm font-semibold"
+                        className="w-full flex items-center justify-center gap-2 p-3 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition-colors mb-2 text-sm font-semibold"
                       >
                         <span>Print Receipt</span>
                       </button>
@@ -7096,7 +7241,7 @@ const HospitalAdminDashboard = () => {
                 <button
                   type="submit"
                   disabled={customFeeSubmitting}
-                  className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition disabled:opacity-50"
+                  className="px-4 py-2 bg-sky-700 text-white rounded-xl text-sm font-semibold hover:bg-sky-800 transition disabled:opacity-50"
                 >
                   {customFeeSubmitting ? 'Saving...' : 'Save Fee'}
                 </button>
@@ -7293,7 +7438,7 @@ const HospitalAdminDashboard = () => {
                   type="button"
                   onClick={handleSaveBillItems}
                   disabled={editBillItemsSubmitting}
-                  className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition disabled:opacity-50"
+                  className="px-4 py-2 bg-sky-700 text-white rounded-xl text-sm font-semibold hover:bg-sky-800 transition disabled:opacity-50"
                 >
                   {editBillItemsSubmitting ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -8873,7 +9018,7 @@ const AddModal = ({
                                   type="button"
                                   key={dow}
                                   onClick={() => toggleShiftDay(dow)}
-                                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg border ${checked ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-300'}`}
+                                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg border ${checked ? 'bg-sky-700 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-300'}`}
                                 >
                                   {label}
                                 </button>
@@ -9171,7 +9316,7 @@ const AddModal = ({
               </button>
               <button
                 type="submit"
-                className="flex-1 bg-gray-900 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-800 transition"
+                className="flex-1 bg-sky-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-sky-800 transition"
               >
                 Add
               </button>
@@ -9711,13 +9856,15 @@ const NurseAssignmentsTable = ({ rows, isAdmin, onAssign, onUnassign }) => {
               {isAdmin && (
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   <button
+                    type="button"
                     onClick={() => onAssign(r)}
-                    className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800"
+                    className="px-3 py-1 text-xs font-semibold rounded-lg bg-sky-700 text-white hover:bg-sky-800"
                   >
                     {r.assignmentPublicId ? 'Reassign' : 'Assign'}
                   </button>
                   {r.assignmentPublicId && (
                     <button
+                      type="button"
                       onClick={() => onUnassign(r.assignmentPublicId)}
                       className="ml-2 px-3 py-1 text-xs font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
                     >
@@ -9801,15 +9948,17 @@ const AssignNurseModal = ({ row, nurseOptions, onSubmit, onClose }) => {
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <button
+              type="button"
               onClick={onClose}
               className="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={!nurseUserId || submitting}
-              className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${!nurseUserId || submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+              className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${!nurseUserId || submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
             >
               {submitting ? 'Saving…' : row?.assignmentPublicId ? 'Reassign' : 'Assign'}
             </button>
@@ -9918,6 +10067,7 @@ const NurseTasksTable = ({ rows, nurseOptions, onCancel, isAdmin }) => {
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   {(r.status === 'PENDING' || r.status === 'IN_PROGRESS') && (
                     <button
+                      type="button"
                       onClick={() => onCancel(r.publicId)}
                       className="px-3 py-1 text-xs font-semibold rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
                     >
@@ -10062,15 +10212,17 @@ const CreateNurseTaskModal = ({ nurseOptions, activeAdmissions, onSubmit, onClos
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <button
+              type="button"
               onClick={onClose}
               className="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={!title.trim() || !assignedToNurseUserId || submitting}
-              className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${!title.trim() || !assignedToNurseUserId || submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+              className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${!title.trim() || !assignedToNurseUserId || submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
             >
               {submitting ? 'Creating…' : 'Create Task'}
             </button>
@@ -10191,6 +10343,7 @@ const PharmaciesTab = () => {
   const navigate = useNavigate();
   const { success, error: toastError } = useToast();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [branchesError, setBranchesError] = useState(null);
@@ -10273,7 +10426,13 @@ const PharmaciesTab = () => {
   };
 
   const handleResetPassword = async (branch) => {
-    const pw = window.prompt(`Enter a new login password for "${branch.name}":`);
+    const pw = await prompt({
+      title: `New password for ${branch.name}`,
+      message: 'The branch logs in with this password from now on.',
+      label: 'New password',
+      type: 'password',
+      confirmLabel: 'Reset password',
+    });
     if (!pw) return;
     try {
       await branchesApi.resetPassword(branch.id, pw);
@@ -10311,8 +10470,9 @@ const PharmaciesTab = () => {
           </p>
         </div>
         <button
+          type="button"
           onClick={openCreate}
-          className="px-4 py-2 bg-gray-900 text-white text-sm font-bold rounded-lg hover:bg-gray-800 transition-all shadow-md"
+          className="px-4 py-2 bg-sky-700 text-white text-sm font-bold rounded-lg hover:bg-sky-800 transition-all shadow-md"
         >
           + Create Branch
         </button>
@@ -10345,7 +10505,7 @@ const PharmaciesTab = () => {
                     <button
                       type="button"
                       onClick={load}
-                      className="mt-4 px-4 py-2 text-xs font-black uppercase tracking-widest bg-gray-900 text-white rounded"
+                      className="mt-4 px-4 py-2 text-xs font-black uppercase tracking-widest bg-sky-700 text-white rounded"
                     >
                       Retry
                     </button>
@@ -10367,6 +10527,7 @@ const PharmaciesTab = () => {
                   </td>
                   <td className="px-6 py-3 text-center">
                     <button
+                      type="button"
                       onClick={() => {
                         sessionStorage.setItem('selectedBranchId', b.id);
                         sessionStorage.setItem('selectedBranchName', b.name);
@@ -10420,6 +10581,7 @@ const PharmaciesTab = () => {
                 {editing ? 'Edit Branch' : 'Create Branch'}
               </h3>
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600"
               >
@@ -10518,6 +10680,7 @@ const PharmaciesTab = () => {
             </div>
             <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-gray-100">
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
                 disabled={submitting}
                 className="px-4 py-2 border border-gray-300 text-gray-700 text-xs font-bold rounded-lg hover:bg-gray-50 disabled:opacity-50"
@@ -10525,9 +10688,10 @@ const PharmaciesTab = () => {
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleSubmit}
                 disabled={submitting}
-                className={`px-4 py-2 text-white text-xs font-bold rounded-lg ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+                className={`px-4 py-2 text-white text-xs font-bold rounded-lg ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
               >
                 {submitting ? 'Saving...' : editing ? 'Save' : 'Create Branch'}
               </button>
@@ -10753,6 +10917,7 @@ const AdminOpdTable = ({
       cell: (info) => (
         <div className="text-right flex items-center justify-end gap-2">
           <button
+            type="button"
             onClick={() => onPrintOpd(info.row.original)}
             className="bg-sky-50 text-sky-700 hover:bg-sky-100 px-3 py-1 rounded-md text-xs font-semibold shadow-sm transition-all inline-flex items-center gap-1"
           >
@@ -10773,6 +10938,7 @@ const AdminOpdTable = ({
           <OpdVisitActions opd={info.row.original} isAdmin onChanged={onBillChanged} />
           {info.row.original.status !== 'IN_IPD' && info.row.original.ipdAdmitRecommended && (
             <button
+              type="button"
               onClick={() => onAdmitToIpd && onAdmitToIpd(info.row.original)}
               className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-1 rounded-md text-xs font-semibold shadow-sm transition-all inline-flex items-center gap-1"
             >

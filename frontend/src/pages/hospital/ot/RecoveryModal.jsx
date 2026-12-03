@@ -122,6 +122,7 @@ const RecoveryModal = ({ surgery, onClose }) => {
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="text-gray-400 hover:text-gray-700 text-2xl leading-none"
           >
@@ -180,10 +181,11 @@ const RecoveryModal = ({ surgery, onClose }) => {
                     )}
                   </div>
                   <button
+                    type="button"
                     disabled={busy || !selectedBay}
                     onClick={admit}
                     title={!selectedBay ? 'Select a recovery bay first' : undefined}
-                    className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Admit to recovery
                   </button>
@@ -224,6 +226,7 @@ const RecoveryModal = ({ surgery, onClose }) => {
                         />
                       </div>
                       <button
+                        type="button"
                         disabled={busy}
                         onClick={observe}
                         className="px-4 py-2 rounded-lg text-sm font-semibold border border-gray-300 text-gray-700 hover:bg-gray-50"
@@ -256,9 +259,10 @@ const RecoveryModal = ({ surgery, onClose }) => {
                         </select>
                       </div>
                       <button
+                        type="button"
                         disabled={busy}
                         onClick={discharge}
-                        className="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800"
+                        className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800"
                       >
                         Discharge
                       </button>

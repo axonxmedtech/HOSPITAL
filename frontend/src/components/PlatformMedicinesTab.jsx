@@ -202,6 +202,7 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
             onChange={handleCsvUpload}
           />
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={csvImporting}
             className="flex-1 sm:flex-none px-4 py-2 border border-gray-300 text-gray-700 bg-white rounded-lg hover:bg-gray-50 transition text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-1.5"
@@ -217,8 +218,9 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
             <span>{csvImporting ? 'Importing...' : 'Import CSV'}</span>
           </button>
           <button
+            type="button"
             onClick={openCreate}
-            className="flex-1 sm:flex-none px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition text-sm font-semibold flex items-center justify-center gap-1"
+            className="flex-1 sm:flex-none px-4 py-2 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition text-sm font-semibold flex items-center justify-center gap-1"
           >
             + Add Medicine
           </button>
@@ -294,12 +296,14 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
                     </td>
                     <td className="px-6 py-4 text-right space-x-3">
                       <button
+                        type="button"
                         onClick={() => openEdit(med)}
                         className="text-blue-600 hover:text-blue-800 font-semibold transition"
                       >
                         Edit
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDelete(med)}
                         className="text-red-500 hover:text-red-700 font-semibold transition"
                       >
@@ -326,6 +330,7 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
             </div>
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
                 className="px-3 py-1.5 border border-gray-300 text-gray-600 bg-white rounded-lg hover:bg-gray-50 transition text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
@@ -336,6 +341,7 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
                 Page {page + 1} of {totalPages}
               </span>
               <button
+                type="button"
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                 disabled={page >= totalPages - 1}
                 className="px-3 py-1.5 border border-gray-300 text-gray-600 bg-white rounded-lg hover:bg-gray-50 transition text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
@@ -356,6 +362,7 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
                 {editingMedicine ? 'Edit Medicine details' : 'Register global medicine'}
               </h3>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
                 className="text-gray-400 hover:text-gray-600 transition text-xl"
               >
@@ -420,7 +427,7 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition text-sm font-semibold disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition text-sm font-semibold disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {submitting && (
                     <svg

@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useConfirm } from '../context/ConfirmContext';
+import { useConfirm, usePrompt } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import authService from '../services/authService';
 import hospitalService from '../services/hospitalService';
 import vitalsService from '../services/vitalsService';
 import { extractApiError } from '../utils/apiError';
+import { formatDate } from '../utils/date';
 import { describeFoodTiming, FOOD_TIMING_OPTIONS } from '../utils/foodTiming';
 import { doseProblem, parseDose, strengthFromName } from '../utils/medicineDose';
 import CharCountInput from './CharCountInput';
@@ -529,6 +530,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
 
   const { success, error: toastError } = useToast();
   const confirm = useConfirm();
+  const prompt = usePrompt();
 
   useEffect(() => {
     const fetchPatientDetails = async () => {
@@ -657,7 +659,12 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
       toastError('Add at least one medicine before saving a preset');
       return;
     }
-    const name = window.prompt('Name this preset (e.g. "Fever Protocol"):');
+    const name = await prompt({
+      title: 'Save as prescription preset',
+      label: 'Preset name',
+      placeholder: 'e.g. Fever Protocol',
+      confirmLabel: 'Save preset',
+    });
     if (!name || !name.trim()) return;
     try {
       await hospitalService.createPrescriptionPreset({
@@ -678,7 +685,12 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
       toastError('Add at least one in-clinic medicine before saving a preset');
       return;
     }
-    const name = window.prompt('Name this in-clinic preset (e.g. "Dressing Kit"):');
+    const name = await prompt({
+      title: 'Save as in-clinic preset',
+      label: 'Preset name',
+      placeholder: 'e.g. Dressing Kit',
+      confirmLabel: 'Save preset',
+    });
     if (!name || !name.trim()) return;
     try {
       await hospitalService.createInClinicPreset({
@@ -1058,11 +1070,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
                           className="bg-white rounded-lg p-3 shadow-sm border border-gray-200"
                         >
                           <div className="text-xs text-gray-500 mb-1">
-                            {new Date(record.date).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                            })}
+                            {formatDate(record.date)}
                           </div>
                           {record.symptoms && (
                             <div className="text-sm mb-1">
@@ -1982,7 +1990,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
                         type="button"
                         onClick={handleAddMedicine}
                         disabled={!newMedicine.medicineName}
-                        className="flex-1 bg-primary-600 text-white py-2 rounded-lg hover:bg-primary-700 transition disabled:bg-gray-300 disabled:cursor-not-allowed text-sm font-semibold"
+                        className="flex-1 bg-sky-700 text-white py-2 rounded-lg hover:bg-sky-800 transition disabled:bg-gray-300 disabled:cursor-not-allowed text-sm font-semibold"
                       >
                         {editingMedicineIndex !== null ? 'Save Changes' : '+ Add Medicine'}
                       </button>
@@ -2017,7 +2025,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
                     type="button"
                     onClick={handleAdmitToIpdClick}
                     disabled={submitting}
-                    className={`px-6 py-2.5 bg-blue-600 text-white rounded-lg transition font-semibold shadow-md ${submitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-700'}`}
+                    className={`px-6 py-2.5 bg-sky-700 text-white rounded-lg transition font-semibold shadow-md ${submitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-sky-800'}`}
                   >
                     Admit to IPD
                   </button>

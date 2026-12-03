@@ -248,7 +248,7 @@ export const ChecklistRow = ({ it, data, set }) => {
             key={val}
             type="button"
             onClick={() => set(`${it.k}_s`, s === val ? '' : val)}
-            className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${s === val ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-300 text-gray-600'}`}
+            className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${s === val ? 'bg-sky-700 text-white border-gray-900' : 'border-gray-300 text-gray-600'}`}
           >
             {lbl}
           </button>

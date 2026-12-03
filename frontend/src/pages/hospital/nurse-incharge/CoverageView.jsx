@@ -205,6 +205,7 @@ const CoverageView = () => {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
+                          type="button"
                           onClick={() => removeTemp(a.publicId)}
                           className="px-3 py-1 text-xs font-semibold rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
                         >
@@ -282,6 +283,7 @@ const CoverageView = () => {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
+                          type="button"
                           onClick={() => removeSub(s.publicId)}
                           className="px-3 py-1 text-xs font-semibold rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
                         >
@@ -407,7 +409,7 @@ const TempAssignmentForm = ({ nurses, wards, onDone, onError }) => {
       <button
         type="submit"
         disabled={saving}
-        className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
+        className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${saving ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
       >
         {saving ? 'Adding…' : 'Add'}
       </button>
@@ -523,7 +525,7 @@ const SubstitutionForm = ({ nurses, onDone, onError }) => {
       <button
         type="submit"
         disabled={saving}
-        className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
+        className={`px-4 py-2 text-sm font-semibold rounded-lg text-white ${saving ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
       >
         {saving ? 'Adding…' : 'Add'}
       </button>

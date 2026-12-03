@@ -184,6 +184,7 @@ const StatusBadge = ({ status, options = [], onUpdate, type = 'default', showIco
           const optionConfig = getStatusConfig(option);
           return (
             <button
+              type="button"
               key={option}
               onClick={(e) => {
                 e.stopPropagation();

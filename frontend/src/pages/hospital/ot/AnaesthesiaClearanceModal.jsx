@@ -66,7 +66,12 @@ const AnaesthesiaClearanceModal = ({ surgery, onClose, onRecorded }) => {
       className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center z-50 p-4 overflow-y-auto"
       {...backdropProps(onClose)}
     >
-      <div role="dialog" aria-modal="true" aria-label="Anaesthesia clearance" className="bg-white rounded-2xl w-full max-w-md my-8">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Anaesthesia clearance"
+        className="bg-white rounded-2xl w-full max-w-md my-8"
+      >
         <div className="px-6 py-4 border-b border-gray-100">
           <h2 className="text-lg font-bold text-gray-900">Anaesthesia Clearance</h2>
           <p className="text-xs text-gray-400">
@@ -95,7 +100,10 @@ const AnaesthesiaClearanceModal = ({ surgery, onClose, onRecorded }) => {
           </fieldset>
 
           <div>
-            <label htmlFor="clearance-conditions" className="block text-xs font-semibold text-gray-700">
+            <label
+              htmlFor="clearance-conditions"
+              className="block text-xs font-semibold text-gray-700"
+            >
               Conditions / comments
               {needsConditions ? <span className="text-red-600"> *</span> : null}
             </label>
@@ -138,7 +146,7 @@ const AnaesthesiaClearanceModal = ({ surgery, onClose, onRecorded }) => {
             <button
               type="submit"
               disabled={!canSubmit}
-              className="px-4 py-2 text-sm rounded-lg font-semibold bg-gray-900 text-white disabled:bg-gray-300 disabled:cursor-not-allowed"
+              className="px-4 py-2 text-sm rounded-lg font-semibold bg-sky-700 text-white disabled:bg-gray-300 disabled:cursor-not-allowed"
             >
               {saving ? 'Recording…' : 'Record clearance'}
             </button>

@@ -130,7 +130,7 @@ class ConsultationRealPayloadTest {
         assertThat(opds.findById(opdId).orElseThrow().getStatus()).isEqualTo(Opd.Status.COMPLETED);
         assertThat(latestRecord().getAdministeredItemsJson())
                 .as("what was given is recorded on the case").contains(med.getName());
-        assertThat(billings.findByOpdId(opdId)).as("and it reaches a bill").isPresent();
+        assertThat(billings.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdId)).as("and it reaches a bill").isPresent();
     }
 
     @Test
@@ -213,7 +213,7 @@ class ConsultationRealPayloadTest {
         theirs.setName("Their Paracetamol");
         theirs.setHospitalId(other.getId());
         theirs.setStockQuantity(100);
-        theirs.setUnitPrice(2.0);
+        theirs.setUnitPrice(new java.math.BigDecimal("2.0"));
         theirs.setIsActive(true);
         theirs = medicines.save(theirs);
         Long opdId = startOpdVisit();
@@ -286,6 +286,23 @@ class ConsultationRealPayloadTest {
 
     // -- fixtures ----------------------------------------------------------------
 
+    /**
+     * Audit 2.9: an admin's direct consultation (no visit, no appointment) used to be recorded
+     * under "the first active doctor". With one doctor that is unambiguous; with several it is a
+     * guess, so it is refused rather than written under a doctor who never saw the patient.
+     */
+    @Test
+    void aDirectConsultationIsNeverGuessedOntoOneOfSeveralDoctors() {
+        String adminToken = tokenFor(hospital, "HOSPITAL_ADMIN", "adm." + uniq() + "@payload.test");
+        ok(post("/hospital/doctors/consultation", adminToken, uiPayload(null)));
+        assertThat(latestRecord().getDoctorId()).as("the only doctor").isEqualTo(doctor.getId());
+
+        doctorIn(hospital, "doc2." + uniq() + "@payload.test");
+        ResponseEntity<String> guessed = post("/hospital/doctors/consultation", adminToken, uiPayload(null));
+        assertThat(guessed.getStatusCode().value()).as(guessed.getBody()).isEqualTo(400);
+        assertThat(guessed.getBody()).contains("which doctor");
+    }
+
     /** The payload ConsultationModal builds, with the parts under test substituted in. */
     private String uiPayload(Long opdId, String... extras) {
         StringBuilder b = new StringBuilder("{\"appointmentId\":null")
@@ -320,7 +337,7 @@ class ConsultationRealPayloadTest {
         m.setName(name + " " + uniq());
         m.setHospitalId(hospital.getId());
         m.setStockQuantity(stock);
-        m.setUnitPrice(price);
+        m.setUnitPrice(price == null ? null : java.math.BigDecimal.valueOf(price));
         m.setIsActive(true);
         return medicines.save(m);
     }

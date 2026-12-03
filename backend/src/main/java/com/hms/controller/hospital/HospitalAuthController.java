@@ -54,6 +54,23 @@ public class HospitalAuthController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * A one-time, 30-second ticket for opening the live-update connection, so the login token
+     * never travels in a WebSocket URL (audit 2.7). The caller is already authenticated by the
+     * Authorization header; the ticket stands for that same login.
+     */
+    @org.springframework.web.bind.annotation.PostMapping("/auth/ws-ticket")
+    public ResponseEntity<?> wsTicket(jakarta.servlet.http.HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ")) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        return ResponseEntity.ok(java.util.Map.of("ticket", wsTicketService.issue(header.substring(7))));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hms.security.WsTicketService wsTicketService;
+
     @GetMapping("/auth/me")
     public ResponseEntity<?> getProfile(java.security.Principal principal) {
         if (principal == null) {

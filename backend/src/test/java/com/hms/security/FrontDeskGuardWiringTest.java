@@ -36,6 +36,9 @@ class FrontDeskGuardWiringTest {
     private PatientController patientController(PatientService service) {
         PatientController c = new PatientController();
         ReflectionTestUtils.setField(c, "patientService", service);
+        // Registration also records privacy consent (DPDP); not what this test is about.
+        ReflectionTestUtils.setField(c, "patientConsentService",
+                org.mockito.Mockito.mock(com.hms.service.hospital.privacy.PatientConsentService.class));
         ReflectionTestUtils.setField(c, "frontDeskAccessGuard", guard);
         return c;
     }
@@ -63,7 +66,7 @@ class FrontDeskGuardWiringTest {
         PatientService service = mock(PatientService.class);
         doThrow(new AccessDeniedException("denied")).when(guard).require();
 
-        assertThatThrownBy(() -> patientController(service).updatePatient(1L, new com.hms.dto.PatientRequest(), false))
+        assertThatThrownBy(() -> patientController(service).updatePatient("1", new com.hms.dto.PatientRequest(), false))
                 .isInstanceOf(AccessDeniedException.class);
         verify(service, never()).updatePatient(anyLong(), any(), anyBoolean());
     }

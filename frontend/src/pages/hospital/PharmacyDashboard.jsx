@@ -180,6 +180,7 @@ const PharmacyDashboard = () => {
                 </span>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   sessionStorage.removeItem('selectedBranchId');
                   sessionStorage.removeItem('selectedBranchName');
@@ -196,13 +197,10 @@ const PharmacyDashboard = () => {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
               <div className="w-1 h-6 bg-gray-900 rounded-full"></div>
-              <h2 className="text-lg font-bold text-gray-800 capitalize flex items-center gap-2">
-                {activeTab.replace('-', ' ')}
+              <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                {/* The menu's own label ("Billing Counter"), not the tab id ("billing"). */}
+                {sidebarTabs.find((t) => t.id === activeTab)?.label || activeTab}
               </h2>
-            </div>
-            <div className="flex items-center gap-2 text-xs font-medium text-gray-500 bg-white px-3 py-1.5 rounded border border-gray-200">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-              Live Status
             </div>
           </div>
 

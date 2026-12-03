@@ -301,6 +301,7 @@ const ExpiryView = () => {
             </svg>
           </div>
           <button
+            type="button"
             onClick={fetchExpiryAlerts}
             className="p-2 text-gray-600 border border-gray-300 rounded bg-white hover:bg-gray-50"
             title="Refresh lists"
@@ -386,6 +387,7 @@ const ExpiryView = () => {
       {/* Smart Tab Selectors */}
       <div className="flex border-b border-gray-200 bg-white px-4 pt-3 rounded-lg border">
         <button
+          type="button"
           onClick={() => setActiveFilter('ALL')}
           className={`pb-3 px-4 text-xs font-bold transition-all border-b-2 ${
             activeFilter === 'ALL'
@@ -396,6 +398,7 @@ const ExpiryView = () => {
           All Alerts ({batches.length})
         </button>
         <button
+          type="button"
           onClick={() => setActiveFilter('EXPIRED')}
           className={`pb-3 px-4 text-xs font-bold transition-all border-b-2 ${
             activeFilter === 'EXPIRED'
@@ -406,6 +409,7 @@ const ExpiryView = () => {
           Already Expired ({stats.expiredCount})
         </button>
         <button
+          type="button"
           onClick={() => setActiveFilter('CRITICAL')}
           className={`pb-3 px-4 text-xs font-bold transition-all border-b-2 ${
             activeFilter === 'CRITICAL'
@@ -416,6 +420,7 @@ const ExpiryView = () => {
           Critical Expiring ({stats.criticalCount})
         </button>
         <button
+          type="button"
           onClick={() => setActiveFilter('NEAR')}
           className={`pb-3 px-4 text-xs font-bold transition-all border-b-2 ${
             activeFilter === 'NEAR'
@@ -509,6 +514,7 @@ const ExpiryView = () => {
                         <div className="flex justify-end gap-2">
                           {b.status !== 'BLOCKED' && b.status !== 'DISPOSED' && (
                             <button
+                              type="button"
                               onClick={() => handleBlockBatch(b.id)}
                               disabled={!!blockingId}
                               className={`px-2.5 py-1.5 border rounded font-bold text-[10px] uppercase tracking-wide active:scale-95 transition-all ${blockingId === b.id ? 'bg-gray-200 text-gray-400 border-gray-200 cursor-not-allowed' : blockingId ? 'opacity-50 cursor-not-allowed bg-amber-50 text-amber-700 border-amber-200' : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border-amber-200'}`}
@@ -519,6 +525,7 @@ const ExpiryView = () => {
                           )}
                           {b.status === 'BLOCKED' && (
                             <button
+                              type="button"
                               onClick={() => handleUnblockBatch(b)}
                               disabled={!!blockingId}
                               className="px-2.5 py-1.5 border rounded font-bold text-[10px] uppercase tracking-wide active:scale-95 transition-all bg-green-50 text-green-700 hover:bg-green-100 border-green-200 disabled:opacity-50"
@@ -532,6 +539,7 @@ const ExpiryView = () => {
                             b.supplierId &&
                             parseFloat(b.currentQuantity) > 0 && (
                               <button
+                                type="button"
                                 onClick={() => openReturnModal(b)}
                                 className="px-2.5 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded font-bold text-[10px] uppercase tracking-wide active:scale-95 transition-all"
                                 title="Dispatch expired stock back to supplier at a lower rate"
@@ -541,6 +549,7 @@ const ExpiryView = () => {
                             )}
                           {b.status !== 'DISPOSED' && (
                             <button
+                              type="button"
                               onClick={() => {
                                 setSelectedBatch(b);
                                 setIsDisposalModalOpen(true);
@@ -595,6 +604,7 @@ const ExpiryView = () => {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setIsReturnModalOpen(false);
                   setReturnBatch(null);
@@ -663,6 +673,7 @@ const ExpiryView = () => {
             </div>
             <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-gray-100">
               <button
+                type="button"
                 onClick={() => {
                   setIsReturnModalOpen(false);
                   setReturnBatch(null);
@@ -673,9 +684,10 @@ const ExpiryView = () => {
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleReturnToSupplier}
                 disabled={processingReturn}
-                className={`px-4 py-2 text-white text-xs font-bold rounded-lg shadow-md shadow-indigo-200 ${processingReturn ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}
+                className={`px-4 py-2 text-white text-xs font-bold rounded-lg shadow-md shadow-indigo-200 ${processingReturn ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
               >
                 {processingReturn ? 'Dispatching...' : 'Dispatch Return'}
               </button>
@@ -696,6 +708,7 @@ const ExpiryView = () => {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setIsDisposalModalOpen(false);
                   setSelectedBatch(null);
@@ -738,6 +751,7 @@ const ExpiryView = () => {
             </div>
             <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-gray-100">
               <button
+                type="button"
                 onClick={() => {
                   setIsDisposalModalOpen(false);
                   setSelectedBatch(null);
@@ -748,6 +762,7 @@ const ExpiryView = () => {
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleDisposeBatch}
                 disabled={disposingBatch}
                 className={`px-4 py-2 text-white text-xs font-bold rounded-lg shadow-md shadow-red-200 flex items-center gap-2 ${disposingBatch ? 'bg-gray-400 cursor-not-allowed' : 'bg-red-600 hover:bg-red-700'}`}

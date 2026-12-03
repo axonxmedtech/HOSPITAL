@@ -21,10 +21,16 @@ vi.mock('../../services/hospitalService', () => ({
 vi.mock('../../services/nurseService', () => ({
   default: { getVitals: vi.fn(), searchStock: vi.fn() },
 }));
-vi.mock('../../components/ipd/InvestigationsPanel', () => ({ default: () => <div>tests panel</div> }));
+vi.mock('../../components/ipd/InvestigationsPanel', () => ({
+  default: () => <div>tests panel</div>,
+}));
 vi.mock('../../components/ipd/DietCard', () => ({ default: () => <div>diet card</div> }));
-vi.mock('../../components/ipd/DoctorRoundsTimeline', () => ({ default: () => <div>timeline</div> }));
-vi.mock('../../components/ipd/DischargeSummaryModal', () => ({ default: () => <div>plan form</div> }));
+vi.mock('../../components/ipd/DoctorRoundsTimeline', () => ({
+  default: () => <div>timeline</div>,
+}));
+vi.mock('../../components/ipd/DischargeSummaryModal', () => ({
+  default: () => <div>plan form</div>,
+}));
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 vi.mock('../../context/ToastContext', () => ({ useToast: () => toast }));
 vi.mock('../../context/ConfirmContext', () => ({ useConfirm: () => async () => true }));
@@ -50,7 +56,11 @@ function Where() {
 
 const renderAt = (id) =>
   render(
-    <MemoryRouter initialEntries={[{ pathname: `/ipd/round/${id}`, state: { from: '/hospital/doctor?tab=ipd' } }]}>
+    <MemoryRouter
+      initialEntries={[
+        { pathname: `/ipd/round/${id}`, state: { from: '/hospital/doctor?tab=ipd' } },
+      ]}
+    >
       <Routes>
         <Route
           path="/ipd/round/:id"
@@ -74,7 +84,12 @@ beforeEach(() => {
       id: 1,
       name: 'Fever set',
       items: [
-        { medicineName: 'Paracetamol 650', dosage: '1 tab', frequency: '1-1-1', duration: '3 days' },
+        {
+          medicineName: 'Paracetamol 650',
+          dosage: '1 tab',
+          frequency: '1-1-1',
+          duration: '3 days',
+        },
         { medicineName: 'ORS', dosage: '1 sachet', frequency: '1-0-1', duration: '2 days' },
       ],
     },
@@ -132,7 +147,12 @@ describe('IpdRoundMode', () => {
     expect(hospitalService.addIpdPrescription).toHaveBeenCalledTimes(2);
     expect(hospitalService.addIpdPrescription).toHaveBeenCalledWith(
       '4',
-      expect.objectContaining({ medicineName: 'Paracetamol 650', dose: '1 tab', frequency: '1-1-1', durationDays: 3 })
+      expect.objectContaining({
+        medicineName: 'Paracetamol 650',
+        dose: '1 tab',
+        frequency: '1-1-1',
+        durationDays: 3,
+      })
     );
     expect(toast.success).toHaveBeenCalledWith('Round saved · 2 medicines ordered');
   });

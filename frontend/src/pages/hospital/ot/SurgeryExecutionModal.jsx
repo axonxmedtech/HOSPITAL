@@ -124,6 +124,7 @@ const SurgeryExecutionModal = ({ surgery, onClose }) => {
         <span className="text-xs text-gray-500">Signed by the theatre team</span>
       ) : (
         <button
+          type="button"
           disabled={busy || !enabled}
           onClick={() => signPhase(phase, payload)}
           className={`px-3 py-1 rounded-lg text-xs font-semibold text-white ${enabled ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-300 cursor-not-allowed'}`}
@@ -148,6 +149,7 @@ const SurgeryExecutionModal = ({ surgery, onClose }) => {
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="text-gray-400 hover:text-gray-700 text-2xl leading-none"
           >
@@ -195,6 +197,7 @@ const SurgeryExecutionModal = ({ surgery, onClose }) => {
                   const d = done(code);
                   return (
                     <button
+                      type="button"
                       key={code}
                       disabled={busy || !!d || !canRecordMilestone}
                       title={canRecordMilestone ? undefined : 'Recorded by the theatre team'}
@@ -225,9 +228,10 @@ const SurgeryExecutionModal = ({ surgery, onClose }) => {
               {canWriteNote && (
                 <div className="flex justify-end mt-2">
                   <button
+                    type="button"
                     disabled={busy || !note.trim()}
                     onClick={saveNote}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300"
+                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:bg-gray-300"
                   >
                     Save note
                   </button>

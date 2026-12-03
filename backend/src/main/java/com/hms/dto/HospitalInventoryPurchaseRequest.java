@@ -10,7 +10,7 @@ import java.time.LocalDate;
 public class HospitalInventoryPurchaseRequest {
     private String name;
     private Integer quantity;
-    private Double unitPrice;
+    private java.math.BigDecimal unitPrice;
     private LocalDate expiryDate;
     private Integer minStockLevel;
     private String type;

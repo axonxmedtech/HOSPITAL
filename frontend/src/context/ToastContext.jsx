@@ -88,6 +88,7 @@ export const ToastProvider = ({ children }) => {
             </svg>
             {toast.message}
             <button
+              type="button"
               onClick={() => removeToast(toast.id)}
               className="ml-auto text-white hover:text-gray-200"
             >

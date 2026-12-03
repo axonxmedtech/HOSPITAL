@@ -56,7 +56,7 @@ public class IcuCleaningController {
     public ResponseEntity<?> createTask(@RequestBody IcuCleaningTask task) {
         Long hospitalId = securityHelper.getCurrentHospitalId();
         if (task.getTaskDescription() == null || task.getTaskDescription().trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Task description is required"));
+            throw new IllegalArgumentException("Task description is required");
         }
         // The body is the entity itself, so the client could send any field. A create never
         // updates: a client-sent id would make save() merge into an existing task -- another

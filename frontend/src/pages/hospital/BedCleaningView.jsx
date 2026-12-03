@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Button from '../../components/Button';
 import IcuAdmitModal from '../../components/IcuAdmitModal';
-import IpdAdmitModal from '../../components/IpdAdmitModal';
 import { ReservationsList, ReserveBedModal, holdLabel } from '../../components/ipd/BedReservations';
+import IpdAdmitModal from '../../components/IpdAdmitModal';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import useLiveRefresh from '../../hooks/useLiveRefresh';
@@ -73,11 +73,14 @@ export default function BedCleaningView() {
           icuWardService.getIcuWards().catch(() => []),
         ]);
         const list = [
-          ...(general || []).map((w) => ({
-            id: w.wardId || w.id,
-            name: w.wardName,
-            type: w.wardType,
-          })),
+          // A ward converted into an operation theatre holds no inpatient beds.
+          ...(general || [])
+            .filter((w) => !w.theatre)
+            .map((w) => ({
+              id: w.wardId || w.id,
+              name: w.wardName,
+              type: w.wardType,
+            })),
           ...(icu || []).map((w) => ({
             id: w.wardId,
             name: w.wardName,
@@ -211,7 +214,10 @@ export default function BedCleaningView() {
       )}
 
       {visible.map((w) => (
-        <section key={w.id} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <section
+          key={w.id}
+          className="bg-white border border-slate-200 rounded-2xl overflow-hidden"
+        >
           <h3 className="px-4 py-3 bg-slate-50 border-b border-slate-200 font-semibold text-slate-900 text-sm">
             {w.name}
             {w.type ? (

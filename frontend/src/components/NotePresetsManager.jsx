@@ -16,7 +16,7 @@ const NotePresetsManager = ({
   // (defaults preserve the original Quick Notes wording).
   title = 'Quick Notes',
   noun = 'quick note',
-  placeholder = 'Search platform notes or enter new note...',
+  placeholder = 'Search notes or type a new one…',
   description = 'Common phrases that appear as one-click buttons under Treatment Notes during a consultation.',
 }) => {
   const nounCap = noun.charAt(0).toUpperCase() + noun.slice(1);
@@ -290,7 +290,7 @@ const NotePresetsManager = ({
         <button
           type="submit"
           disabled={adding || !newText.trim()}
-          className="bg-gray-950 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-gray-800 transition disabled:opacity-50 whitespace-nowrap"
+          className="bg-sky-700 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-sky-800 transition disabled:opacity-50 whitespace-nowrap"
         >
           + Add
         </button>
@@ -377,12 +377,14 @@ const NotePresetsManager = ({
                 {editingId === preset.id ? (
                   <>
                     <button
+                      type="button"
                       onClick={() => handleSaveEdit(preset.id)}
                       className="text-emerald-600 hover:text-emerald-800 font-medium"
                     >
                       Save
                     </button>
                     <button
+                      type="button"
                       onClick={() => setEditingId(null)}
                       className="text-gray-500 hover:text-gray-700 font-medium"
                     >
@@ -392,12 +394,14 @@ const NotePresetsManager = ({
                 ) : (
                   <>
                     <button
+                      type="button"
                       onClick={() => handleStartEdit(preset)}
                       className="text-indigo-600 hover:text-indigo-900 font-medium"
                     >
                       Edit
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleDelete(preset.id)}
                       className="text-red-600 hover:text-red-900 font-medium"
                     >

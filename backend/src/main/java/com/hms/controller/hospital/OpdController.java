@@ -170,10 +170,10 @@ public class OpdController {
                 opdId = Long.parseLong(id);
             }
         } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
+            throw new IllegalArgumentException("Invalid OPD id");
         }
         Opd opd = opdService.getOpdById(opdId);
-        if (opd == null) return ResponseEntity.notFound().build();
+        if (opd == null) throw new com.hms.exception.ResourceNotFoundException("OPD visit not found");
 
         com.hms.entity.Patient patient = opd.getPatient();
         Doctor doctor = opd.getDoctor();
@@ -215,10 +215,10 @@ public class OpdController {
         try {
             opdId = Long.parseLong(id.startsWith("OPD-") ? id.substring(4) : id);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
+            throw new IllegalArgumentException("Invalid OPD id");
         }
         Opd opd = opdService.getOpdById(opdId);
-        if (opd == null) return ResponseEntity.notFound().build();
+        if (opd == null) throw new com.hms.exception.ResourceNotFoundException("OPD visit not found");
 
         com.hms.entity.Patient patient = opd.getPatient();
         Doctor doctor = opd.getDoctor();
@@ -258,7 +258,7 @@ public class OpdController {
 
             // 2. Bill (when one exists for this OPD).
             if (incBill) {
-                com.hms.entity.Billing bill = billingRepository.findByOpdId(opdId).orElse(null);
+                com.hms.entity.Billing bill = billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdId).orElse(null);
                 if (bill != null) {
                     parts.add(pdfService.generateBillingReceiptPdf(hospital, patient, bill).readAllBytes());
                 }
@@ -427,10 +427,10 @@ public class OpdController {
                 opdId = Long.parseLong(id);
             }
         } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
+            throw new IllegalArgumentException("Invalid OPD id");
         }
         Opd opd = opdService.getOpdById(opdId);
-        if (opd == null) return ResponseEntity.notFound().build();
+        if (opd == null) throw new com.hms.exception.ResourceNotFoundException("OPD visit not found");
         return ResponseEntity.ok(opd);
     }
 

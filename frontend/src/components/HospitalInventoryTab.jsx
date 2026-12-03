@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useToast } from '../context/ToastContext';
 import hospitalService from '../services/hospitalService';
 import { extractApiError } from '../utils/apiError';
+import { formatDay, formatWhen } from '../utils/date';
 import ConfirmationModal from './ConfirmationModal';
 import DateSelect from './DateSelect';
 
-import { formatDay, formatWhen } from '../utils/date';
 const HospitalInventoryTab = () => {
   const [subTab, setSubTab] = useState('inventory'); // 'inventory', 'purchase', or 'catalog' (Services)
 
@@ -246,12 +246,9 @@ const HospitalInventoryTab = () => {
       {/* Header and Toggle Controls */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 border-b border-gray-100 pb-4">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">
-            Hospital Equipment & Service Inventory
-          </h2>
-          <p className="text-sm text-gray-500">
-            Configure global item mappings to services and manage active physical stock levels for
-            non-medicine procedures.
+          <h2 className="text-2xl font-bold text-slate-800">Equipment &amp; consumables</h2>
+          <p className="text-sm text-slate-500">
+            Stock of non-medicine items, their purchases, and which services use them.
           </p>
         </div>
 
@@ -285,7 +282,7 @@ const HospitalInventoryTab = () => {
       <div className="flex justify-between items-center bg-teal-50/40 p-4 rounded-xl border border-teal-100/60">
         <div className="text-sm text-teal-800 font-medium">
           {subTab === 'inventory' &&
-            `Displaying ${inventoryList.filter((x) => x.isActive !== false).length} active stock items in-clinic`}
+            `Displaying ${inventoryList.filter((x) => x.isActive !== false).length} active stock items`}
           {subTab === 'purchase' && `Displaying ${purchaseList.length} purchase ledger entries`}
           {subTab === 'catalog' && `Displaying ${servicesList.length} services configured`}
         </div>

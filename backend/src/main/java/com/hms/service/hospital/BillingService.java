@@ -34,6 +34,12 @@ public class BillingService {
     public static final String KIND_ADVANCE = "ADVANCE";
     /** Money from an insurer / TPA settling a claim. */
     public static final String KIND_INSURANCE = "INSURANCE";
+    /**
+     * Money moved from one of the patient's bills to another (an unused IPD advance paying the
+     * OPD bill): a negative row on the source and a positive row on the target. No cash changes
+     * hands, so the daily collection leaves these out.
+     */
+    public static final String KIND_TRANSFER = "TRANSFER";
     private static final String BILL_LABEL = "Bill ";
     private static final String BILLING_MODULE = "BILLING";
 
@@ -794,7 +800,7 @@ public class BillingService {
     @Transactional
     public String settleForCancelledOpd(Long opdId, String reason, String refundMode) {
         Long hospitalId = securityHelper.getCurrentHospitalId();
-        Billing found = billingRepository.findFirstByOpdIdOrderByIdDesc(opdId).orElse(null);
+        Billing found = billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdId).orElse(null);
         if (found == null || !java.util.Objects.equals(found.getHospitalId(), hospitalId)) return null;
         Billing bill = billingRepository.findByIdAndHospitalIdForUpdate(found.getId(), hospitalId).orElse(null);
         if (bill == null) return null;
@@ -950,6 +956,56 @@ public class BillingService {
     }
 
     /**
+     * Uses the unused credit on {@code fromId} (an advance beyond the patient's share) to pay what
+     * is owing on {@code toId}, recorded as a TRANSFER pair so both bills keep their history.
+     * Both rows are locked in id order, so two checkouts can never cross-lock.
+     *
+     * @return the amount moved (zero when there was no credit or nothing owing)
+     */
+    @Transactional
+    public BigDecimal applyCreditToBill(Long fromId, BigDecimal fromInsurerShare, Long toId) {
+        if (java.util.Objects.equals(fromId, toId)) return BigDecimal.ZERO;
+        Billing first = lockedBill(Math.min(fromId, toId));
+        Billing second = lockedBill(Math.max(fromId, toId));
+        Billing from = first.getId().equals(fromId) ? first : second;
+        Billing to = from == first ? second : first;
+        if (STATUS_CANCELLED.equalsIgnoreCase(from.getPaymentStatus()) || STATUS_CANCELLED.equalsIgnoreCase(to.getPaymentStatus())
+                || !java.util.Objects.equals(from.getPatientId(), to.getPatientId())) {
+            return BigDecimal.ZERO;
+        }
+        BillMoney src = moneyFor(from);
+        BigDecimal patientShare = src.net().subtract(fromInsurerShare == null ? BigDecimal.ZERO : fromInsurerShare)
+                .max(BigDecimal.ZERO);
+        BigDecimal credit = src.paid().subtract(patientShare);
+        BigDecimal owing = moneyFor(to).balance();
+        BigDecimal amount = credit.min(owing);
+        if (amount.signum() <= 0) return BigDecimal.ZERO;
+        amount = amount.setScale(2, java.math.RoundingMode.HALF_UP);
+
+        writeTransfer(from, amount.negate(), "Advance applied to bill " + to.getCustomId());
+        writeTransfer(to, amount, "Paid from the advance on bill " + from.getCustomId());
+        for (Billing b : java.util.List.of(from, to)) {
+            syncLiveStatus(b, moneyFor(b));
+            billingRepository.save(b);
+        }
+        afterMoneyChange(to, "BILLING_ADVANCE_APPLIED",
+                "Applied " + amount + " of the advance on bill " + from.getCustomId() + " to bill " + to.getCustomId() + ".");
+        return amount;
+    }
+
+    private void writeTransfer(Billing bill, BigDecimal amount, String note) {
+        com.hms.entity.BillingPayment r = new com.hms.entity.BillingPayment();
+        r.setBillingId(bill.getId());
+        r.setHospitalId(bill.getHospitalId());
+        r.setAmount(amount);
+        r.setMode(KIND_TRANSFER);
+        r.setKind(KIND_TRANSFER);
+        r.setNote(note.length() > 255 ? note.substring(0, 255) : note);
+        r.setRecordedBy(currentActor());
+        billingPaymentRepository.save(r);
+    }
+
+    /**
      * Posts an insurer's settlement to an IPD bill (kind and mode INSURANCE). The bill is kept
      * open at discharge while a claim is pending, so this is normally a live bill; once the
      * patient has left and nothing is owed, it is closed.
@@ -994,7 +1050,7 @@ public class BillingService {
     @Transactional
     public void moveOpdBillToDoctor(Long opdId, Long doctorId) {
         Long hospitalId = securityHelper.getCurrentHospitalId();
-        billingRepository.findFirstByOpdIdOrderByIdDesc(opdId)
+        billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdId)
                 .filter(b -> java.util.Objects.equals(b.getHospitalId(), hospitalId))
                 .filter(b -> !STATUS_CANCELLED.equalsIgnoreCase(b.getPaymentStatus()))
                 .ifPresent(b -> { b.setDoctorId(doctorId); billingRepository.save(b); });
@@ -1116,7 +1172,8 @@ public class BillingService {
         java.util.List<Map<String, Object>> txns = new java.util.ArrayList<>();
         for (com.hms.entity.BillingPayment p : rows) {
             Billing b = bills.get(p.getBillingId());
-            if (b != null && p.getAmount() != null) {
+            // A transfer moves an advance between the patient's own bills: no cash in or out.
+            if (b != null && p.getAmount() != null && !KIND_TRANSFER.equals(p.getKind())) {
                 txns.add(tally.add(p, b, names.getOrDefault(b.getPatientId(), "—")));
             }
         }
@@ -1286,7 +1343,9 @@ public class BillingService {
         if ("PAID".equals(status)) {
             try {
                 bill.setMarkedPaidBy(securityHelper.getCurrentUserRole() + " (" + securityHelper.getCurrentUserEmail() + ")");
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                logger.warn("Could not record who marked bill {} paid: {}", bill.getId(), e.getMessage());
+            }
         }
 
         Billing saved = saveBillWithCollisionRetry(bill);

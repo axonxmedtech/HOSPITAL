@@ -159,7 +159,7 @@ public final class TenantTables {
         retain("patients", Ownership.DIRECT);
         retain("appointments", Ownership.DIRECT);
         retain("ipd_admission", Ownership.DIRECT);
-        add("opd", Ownership.INDIRECT, Retention.RETAIN_DECISION_REQUIRED, NOT_PURGED, "");
+        retain("opd", Ownership.DIRECT); // carries hospital_id since V57 (per-facility case numbers)
         add("queue_entry", Ownership.INDIRECT, Retention.RETAIN_DECISION_REQUIRED, NOT_PURGED, "");
         add("discharge_summary", Ownership.INDIRECT, Retention.RETAIN_DECISION_REQUIRED,
                 NOT_PURGED, "");
@@ -220,8 +220,11 @@ public final class TenantTables {
         // Request bookkeeping for clinical orders (which prescription / lab-order keys were already
         // applied), like opd_idempotency: no clinical content, meaningless once the facility is gone.
         purge(29, "request_idempotency", BY_HOSPITAL);
-        // Per-hospital PAT / BIL counters: bookkeeping, no clinical content.
-        purge(30, "tenant_number_sequences", BY_HOSPITAL);
+        // Which compliance deadline alerts were already sent (once per stage): bookkeeping only.
+        purge(30, "deadline_alerts", BY_HOSPITAL);
+        // Per-hospital record counters (PAT, BIL, OPD-, DOC, REC, NRS, PHA, OTI): bookkeeping, no
+        // clinical content.
+        purge(31, "tenant_number_sequences", BY_HOSPITAL);
 
         // An ICU episode and everything charted during it is clinical record. The stay itself carries
         // the admission and discharge times a later review depends on; the rest is what was
@@ -305,6 +308,19 @@ public final class TenantTables {
         retain("patient_access_logs", Ownership.DIRECT);
         // Legal acceptances: evidence of who agreed to which contract version (append-only).
         retain("legal_acceptances", Ownership.DIRECT);
+        // Patient privacy (DPDP): the notice each patient was shown, their consent history (evidence,
+        // append-only) and the facility's grievance officer.
+        retain("patient_privacy_notices", Ownership.DIRECT);
+        retain("patient_consents", Ownership.DIRECT);
+        retain("hospital_privacy_settings", Ownership.DIRECT);
+        // Patients' rights requests and their history: evidence the facility answered them.
+        retain("privacy_requests", Ownership.DIRECT);
+        retain("privacy_request_events", Ownership.DIRECT);
+        // Breach register (facility-owned rows; AxonX's own have hospital_id NULL) and the notices
+        // AxonX sent each facility: legal evidence of how a breach was handled.
+        retain("security_incidents", Ownership.DIRECT);
+        retain("security_incident_events", Ownership.DIRECT);
+        retain("incident_facility_notices", Ownership.DIRECT);
         retain("bed_status_audits", Ownership.DIRECT);
         retain("support_tickets", Ownership.DIRECT);
 

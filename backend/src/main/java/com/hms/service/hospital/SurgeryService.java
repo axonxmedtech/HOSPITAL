@@ -192,7 +192,7 @@ public class SurgeryService {
             ward = wardRepository.findById(req.getOtWardId())
                     .orElseThrow(() -> new IllegalArgumentException("OT ward not found"));
             if (!hospitalId.equals(ward.getHospitalId())) {
-                throw new UnauthorizedException("Access denied: ward belongs to another hospital");
+                throw new com.hms.exception.ResourceNotFoundException("Ward not found");
             }
         }
 
@@ -227,6 +227,8 @@ public class SurgeryService {
 
         s.setSurgeonName(surgeonDisplayName);
         s.setAnaesthetistName(trim(req.getAnaesthetistName()));
+        s.setSurgeonFee(fee(req.getSurgeonFee(), "surgeon"));
+        s.setAnaesthetistFee(fee(req.getAnaesthetistFee(), "anaesthetist"));
         s.setScheduledAt(req.getScheduledAt());
         s.setScheduledByUserId(securityHelper.getCurrentUserId());
 
@@ -291,6 +293,16 @@ public class SurgeryService {
         return saved;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hms.service.hospital.ot.OtChargeService otChargeService;
+
+    /** A fee typed at scheduling: blank or 0 = not charged here, negative refused. */
+    private static java.math.BigDecimal fee(java.math.BigDecimal v, String who) {
+        if (v == null || v.signum() == 0) return null;
+        if (v.signum() < 0) throw new IllegalArgumentException("The " + who + " fee cannot be negative");
+        return v.setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
     @Transactional
     public Surgery complete(String publicId) {
         Long hospitalId = requireHospitalId();
@@ -304,6 +316,7 @@ public class SurgeryService {
         // finally reaches a ward. Recovery is a milestone, never a case state.
         Surgery saved = stateMachine.transition(s, com.hms.entity.SurgeryStatus.COMPLETED, null, null, null);
         audit("SURGERY_COMPLETED", "Surgery completed", hospitalId, saved.getIpdAdmissionId());
+        if (otChargeService != null) otChargeService.billCompletedSurgery(saved, hospitalId);
         return saved;
     }
 
@@ -572,7 +585,7 @@ public class SurgeryService {
 
         com.hms.entity.OtRoom room = otSchedulingService.lockRoom(s.getOtRoomId());
         if (!hospitalId.equals(room.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: theatre belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Theatre not found");
         }
         Long holder = room.getCurrentSurgeryId();
         if (com.hms.entity.OtRoom.OCCUPIED.equals(room.getStatus())
@@ -702,7 +715,7 @@ public class SurgeryService {
         Surgery s = surgeryRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new IllegalArgumentException("Surgery not found"));
         if (!hospitalId.equals(s.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: surgery belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Surgery not found");
         }
         return s;
     }
@@ -727,7 +740,7 @@ public class SurgeryService {
         IpdAdmission a = ipdAdmissionRepository.findById(ipdAdmissionId)
                 .orElseThrow(() -> new IllegalArgumentException("IPD admission not found"));
         if (!hospitalId.equals(a.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: admission belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Admission not found");
         }
         return a;
     }

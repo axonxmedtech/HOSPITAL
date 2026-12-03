@@ -320,7 +320,7 @@ const PlatformLogin = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-gray-900 hover:bg-gray-800 text-white font-semibold py-3.5 px-6 rounded-xl transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed focus:ring-4 focus:ring-gray-200 shadow-sm hover:shadow-md"
+                    className="w-full bg-sky-700 hover:bg-sky-800 text-white font-semibold py-3.5 px-6 rounded-xl transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed focus:ring-4 focus:ring-gray-200 shadow-sm hover:shadow-md"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center">

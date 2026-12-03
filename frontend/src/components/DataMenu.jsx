@@ -35,7 +35,7 @@ export default function DataMenu({ items, label = 'Data' }) {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
-        className="h-[38px] px-4 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5 whitespace-nowrap"
+        className="h-10 px-4 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5 whitespace-nowrap"
       >
         <svg
           className="h-4 w-4"

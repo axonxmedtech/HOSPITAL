@@ -116,7 +116,9 @@ public class TenantAccessGuardFilter extends OncePerRequestFilter {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", false);
         body.put("error", a.message());
+        body.put("message", a.message()); // same fields as every other error (audit 2.4)
         body.put("code", a.state() == State.DEMO_ENDED ? "DEMO_ENDED" : "PLAN_EXPIRED");
+        body.put("requestId", com.hms.filter.CorrelationIdFilter.currentId());
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");

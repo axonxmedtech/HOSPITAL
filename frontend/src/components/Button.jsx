@@ -11,29 +11,31 @@ const Button = ({
   className = '',
   ...props
 }) => {
+  // One button system (audit 3.1): one primary colour (sky-700, the page-header action colour),
+  // fixed heights per size so buttons beside each other and beside inputs line up
+  // (sm 32px, md 40px = an input, lg 44px), and no hover jump.
   const baseClasses =
-    'inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center gap-2 font-medium rounded-lg whitespace-nowrap transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
   const variants = {
-    primary:
-      'text-white bg-primary-600 border border-transparent shadow-soft hover:bg-primary-700 hover:shadow-soft-lg hover:-translate-y-0.5 focus:ring-primary-500 active:scale-95',
+    primary: 'text-white bg-sky-700 border border-transparent hover:bg-sky-800 focus:ring-sky-500',
     secondary:
-      'text-slate-700 bg-white border border-neutral-300 shadow-soft hover:bg-neutral-50 hover:shadow-soft-lg hover:-translate-y-0.5 focus:ring-primary-500 active:scale-95',
+      'text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 focus:ring-sky-500',
+    outline: 'text-sky-700 bg-white border border-sky-300 hover:bg-sky-50 focus:ring-sky-500',
+    danger: 'text-red-700 bg-white border border-red-300 hover:bg-red-50 focus:ring-red-500',
     success:
-      'text-white bg-success-600 border border-transparent shadow-soft hover:bg-success-700 hover:shadow-soft-lg hover:-translate-y-0.5 focus:ring-success-500 active:scale-95',
-    alert:
-      'text-white bg-alert-600 border border-transparent shadow-soft hover:bg-alert-700 hover:shadow-soft-lg hover:-translate-y-0.5 focus:ring-alert-500 active:scale-95',
+      'text-white bg-emerald-600 border border-transparent hover:bg-emerald-700 focus:ring-emerald-500',
+    // Solid red only for the final "yes, delete" inside a confirmation.
+    alert: 'text-white bg-red-600 border border-transparent hover:bg-red-700 focus:ring-red-500',
     ghost:
-      'text-slate-600 bg-transparent border border-transparent hover:bg-neutral-100 hover:text-slate-900 focus:ring-primary-500 active:scale-95',
-    outline:
-      'text-primary-600 bg-transparent border border-primary-300 hover:bg-primary-50 hover:border-primary-400 focus:ring-primary-500 active:scale-95',
+      'text-slate-600 bg-transparent border border-transparent hover:bg-slate-100 hover:text-slate-900 focus:ring-sky-500',
   };
 
   const sizes = {
-    sm: 'px-3 py-2 text-sm',
-    md: 'px-4 py-2.5 text-sm',
-    lg: 'px-6 py-3 text-base',
-    xl: 'px-8 py-4 text-lg',
+    sm: 'h-8 px-3 text-sm',
+    md: 'h-10 px-4 text-sm',
+    lg: 'h-11 px-5 text-base',
+    xl: 'h-12 px-6 text-base',
   };
 
   const iconSizes = {
@@ -46,7 +48,7 @@ const Button = ({
   const classes = `${baseClasses} ${variants[variant]} ${sizes[size]} ${className}`;
 
   return (
-    <button className={classes} disabled={disabled || loading} {...props}>
+    <button type="button" className={classes} disabled={disabled || loading} {...props}>
       {loading ? (
         <>
           <svg
@@ -73,13 +75,9 @@ const Button = ({
         </>
       ) : (
         <>
-          {icon && iconPosition === 'left' && (
-            <span className={`${iconSizes[size]} mr-2`}>{icon}</span>
-          )}
+          {icon && iconPosition === 'left' && <span className={iconSizes[size]}>{icon}</span>}
           {children}
-          {icon && iconPosition === 'right' && (
-            <span className={`${iconSizes[size]} ml-2`}>{icon}</span>
-          )}
+          {icon && iconPosition === 'right' && <span className={iconSizes[size]}>{icon}</span>}
         </>
       )}
     </button>

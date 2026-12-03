@@ -154,7 +154,7 @@ export default function HospitalPlanControls({ hospitalPublicId, onChanged }) {
                 type="button"
                 disabled={busy || !daysOk}
                 onClick={() => demo('EXTEND', Number(days))}
-                className={`${btn} bg-gray-900 text-white`}
+                className={`${btn} bg-sky-700 text-white`}
               >
                 Extend demo
               </button>
@@ -199,7 +199,7 @@ export default function HospitalPlanControls({ hospitalPublicId, onChanged }) {
                     `Subscription extended by ${days} days`
                   )
                 }
-                className={`${btn} bg-gray-900 text-white`}
+                className={`${btn} bg-sky-700 text-white`}
               >
                 Extend subscription
               </button>
@@ -269,7 +269,7 @@ export default function HospitalPlanControls({ hospitalPublicId, onChanged }) {
             type="button"
             disabled={busy}
             onClick={saveLimits}
-            className={`${btn} bg-gray-900 text-white`}
+            className={`${btn} bg-sky-700 text-white`}
           >
             Save limits
           </button>

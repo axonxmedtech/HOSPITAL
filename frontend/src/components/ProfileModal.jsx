@@ -356,6 +356,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-neutral-400 hover:text-gray-900 hover:bg-neutral-100 transition-colors"
             aria-label="Close modal"

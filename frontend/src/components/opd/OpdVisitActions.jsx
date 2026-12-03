@@ -224,7 +224,7 @@ export function ChangeDoctorModal({ title, subtitle, currentDoctorId, onSave, on
             type="button"
             onClick={submit}
             disabled={saving || !doctorId}
-            className={`${btn} bg-sky-600 text-white hover:bg-sky-700`}
+            className={`${btn} bg-sky-700 text-white hover:bg-sky-800`}
           >
             {saving ? 'Saving...' : 'Change doctor'}
           </button>
@@ -274,14 +274,15 @@ export default function OpdVisitActions({
 }) {
   const [open, setOpen] = useState(null);
   if (!isWaitingVisit(opd)) return null;
-  const small = 'px-3 py-1 rounded-md text-xs font-semibold transition-colors';
+  // Same size as the Print / Prescription buttons beside them in the OPD lists (32px).
+  const small = 'h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition-colors';
   return (
     <>
       {canChangeDoctor && (
         <button
           type="button"
           onClick={() => setOpen('doctor')}
-          className={`${small} bg-sky-50 text-sky-700 hover:bg-sky-100`}
+          className={`${small} border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}
         >
           Change doctor
         </button>
@@ -289,7 +290,7 @@ export default function OpdVisitActions({
       <button
         type="button"
         onClick={() => setOpen('cancel')}
-        className={`${small} bg-red-50 text-red-700 hover:bg-red-100`}
+        className={`${small} border border-red-300 bg-white text-red-700 hover:bg-red-50`}
       >
         Cancel visit
       </button>

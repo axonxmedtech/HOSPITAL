@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/Navbar';
+import PageHeader from '../../components/PageHeader';
 import ProfileModal from '../../components/ProfileModal';
 import OtHistoryView from '../../components/records/OtHistoryView';
 import Sidebar from '../../components/Sidebar';
@@ -38,6 +39,14 @@ import SurgeryTeamModal from './ot/SurgeryTeamModal';
  * hospital that narrows OT_INCHARGE in its own permission matrix gets a dashboard that narrows
  * with it, rather than buttons that fail when pressed.
  */
+
+const OT_SUBTITLES = {
+  board: "Today's theatres and the cases in them",
+  day: 'Cases booked for today, in order',
+  requests: 'Surgeries doctors have requested, waiting to be scheduled',
+  history: 'Completed and cancelled surgeries',
+};
+
 const OtInchargeDashboard = () => {
   const [user, setUser] = useState(authService.getCurrentUser());
   const navigate = useNavigate();
@@ -131,6 +140,12 @@ const OtInchargeDashboard = () => {
         />
 
         <main className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-gray-50/50">
+          {/* Every screen opens with its title (audit 4: the OT Board started with bare numbers). */}
+          <PageHeader
+            title={tabs.find((t) => t.id === activeTab)?.label || 'Operation Theatre'}
+            subtitle={OT_SUBTITLES[activeTab]}
+            className="mb-0"
+          />
           <OtAnalyticsStrip refreshKey={rows} />
 
           {!permsLoaded ? (

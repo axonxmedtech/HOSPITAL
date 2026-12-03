@@ -123,6 +123,7 @@ const ReportsView = () => {
         <div className="flex flex-wrap gap-2 items-center">
           <DateRangeFilter range={range} onChange={setRange} label="Report period" />
           <button
+            type="button"
             onClick={loadData}
             className="p-2 border border-gray-300 rounded text-gray-600 hover:bg-gray-50 bg-white"
             title="Reload metrics"
@@ -137,9 +138,10 @@ const ReportsView = () => {
             </svg>
           </button>
           <button
+            type="button"
             onClick={handleExport}
             disabled={exporting}
-            className={`px-4 py-2 text-white text-sm font-bold rounded flex items-center gap-2 transition-all duration-200 ${exporting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800 hover:shadow-md'}`}
+            className={`px-4 py-2 text-white text-sm font-bold rounded flex items-center gap-2 transition-all duration-200 ${exporting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800 hover:shadow-md'}`}
           >
             {exporting ? (
               <svg

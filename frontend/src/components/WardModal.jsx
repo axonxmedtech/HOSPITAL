@@ -84,7 +84,7 @@ const WardModal = ({ open, initial, onClose, onSaved }) => {
       <div className="w-96 max-w-full bg-white p-4 shadow-xl h-full overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold">{initial ? 'Edit Ward' : 'Create Ward'}</h3>
-          <button onClick={onClose} className="text-slate-500">
+          <button type="button" onClick={onClose} className="text-slate-500">
             Close
           </button>
         </div>

@@ -410,6 +410,7 @@ const BillingCounterView = ({ initialData }) => {
           {!isStandalonePharmacy && (
             <div className="flex gap-1 p-1 bg-gray-100 rounded-lg border border-gray-200">
               <button
+                type="button"
                 onClick={() => {
                   setBillingMode('WALK_IN');
                   setPatientSearch('');
@@ -420,9 +421,10 @@ const BillingCounterView = ({ initialData }) => {
                 }}
                 className={`px-4 py-1.5 rounded-md font-bold text-xs transition-all ${billingMode === 'WALK_IN' ? 'bg-white text-gray-900 shadow-sm border border-gray-200/50' : 'text-gray-500 hover:text-gray-900'}`}
               >
-                🚶‍♂️ Walk-In Customer
+                Walk-In Customer
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setBillingMode('PRESCRIPTION');
                   setPatientSearch('');
@@ -433,7 +435,7 @@ const BillingCounterView = ({ initialData }) => {
                 }}
                 className={`px-4 py-1.5 rounded-md font-bold text-xs transition-all ${billingMode === 'PRESCRIPTION' ? 'bg-white text-gray-900 shadow-sm border border-gray-200/50' : 'text-gray-500 hover:text-gray-900'}`}
               >
-                📋 Doctor Prescription
+                Doctor Prescription
               </button>
             </div>
           )}
@@ -528,23 +530,34 @@ const BillingCounterView = ({ initialData }) => {
               <table className="min-w-full text-sm text-left">
                 <thead className="bg-gray-50 text-[10px] text-gray-400 font-bold uppercase tracking-widest sticky top-0 z-10 border-b">
                   <tr>
-                    <th className="px-6 py-4 font-medium w-16 text-center">#</th>
-                    <th className="px-6 py-4 font-medium">Medicine Name / Search</th>
-                    <th className="px-6 py-4 font-medium text-center w-24">Qty</th>
-                    <th className="px-6 py-4 font-medium text-right w-36">Selling Price</th>
-                    <th className="px-6 py-4 font-medium text-right w-36">Total (incl. GST)</th>
-                    <th className="px-6 py-4 text-center w-32">Actions</th>
+                    {/* Narrower fixed columns so the medicine search gets the room (audit 4:
+                        it was squeezed to "Search m"). */}
+                    <th className="px-3 py-3 font-medium w-10 text-center">#</th>
+                    <th className="px-3 py-3 font-medium min-w-[16rem]">Medicine</th>
+                    <th className="px-3 py-3 font-medium text-center w-20">Qty</th>
+                    <th className="px-3 py-3 font-medium text-right w-28 whitespace-nowrap">
+                      Price
+                    </th>
+                    <th className="px-3 py-3 font-medium text-right w-28 whitespace-nowrap">
+                      Total
+                    </th>
+                    <th className="px-3 py-3 text-center w-24">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {/* Unified Input Row at the Top */}
                   <tr className="bg-blue-50/20 border-b-2 border-blue-100">
-                    <td className="px-6 py-4 font-bold text-gray-900 text-center">Sr.No</td>
-                    <td className="px-6 py-4">
+                    <td
+                      className="px-3 py-3 font-bold text-gray-400 text-center"
+                      aria-label="New item"
+                    >
+                      +
+                    </td>
+                    <td className="px-3 py-3">
                       <div className="relative">
                         <input
                           type="text"
-                          placeholder="Search medicine name or batch (FEFO ordered)..."
+                          placeholder="Search medicine or batch"
                           value={itemSearch}
                           onChange={(e) => setItemSearch(e.target.value)}
                           className="w-full pl-9 pr-3 py-2 border border-blue-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white font-medium shadow-inner"
@@ -616,7 +629,7 @@ const BillingCounterView = ({ initialData }) => {
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-3 text-center">
                       <input
                         type="number"
                         value={sellQty}
@@ -625,19 +638,20 @@ const BillingCounterView = ({ initialData }) => {
                         className="w-16 px-2 py-1.5 border border-blue-200 rounded-lg text-center text-xs font-black bg-white text-blue-900 outline-none disabled:bg-gray-50 disabled:text-gray-400 focus:ring-2 focus:ring-blue-500"
                       />
                     </td>
-                    <td className="px-6 py-4 text-right text-gray-700 font-bold">
+                    <td className="px-3 py-3 text-right text-gray-700 font-bold">
                       {selectedBatch ? `₹${selectedBatch.sellingPrice.toFixed(2)}` : '₹0.00'}
                     </td>
-                    <td className="px-6 py-4 text-right font-black text-blue-900">
+                    <td className="px-3 py-3 text-right font-black text-blue-900">
                       {selectedBatch
                         ? `₹${(parseFloat(sellQty || 0) * selectedBatch.sellingPrice).toFixed(2)}`
                         : '₹0.00'}
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-3 text-center">
                       <button
+                        type="button"
                         onClick={addToCart}
                         disabled={!selectedBatch}
-                        className="w-full py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 disabled:bg-gray-100 disabled:text-gray-400 transition-all flex items-center justify-center gap-1 shadow-sm active:scale-95"
+                        className="w-full py-2 bg-sky-700 text-white text-xs font-bold rounded-lg hover:bg-sky-800 disabled:bg-gray-100 disabled:text-gray-400 transition-all flex items-center justify-center gap-1 shadow-sm active:scale-95"
                       >
                         <svg
                           className="w-3.5 h-3.5"
@@ -666,10 +680,10 @@ const BillingCounterView = ({ initialData }) => {
                           key={idx}
                           className={`hover:bg-gray-50 transition-colors ${item.outOfStock ? 'bg-red-50/40' : ''}`}
                         >
-                          <td className="px-6 py-4 text-gray-400 text-center font-bold">
+                          <td className="px-3 py-3 text-gray-400 text-center font-bold">
                             {idx + 1}
                           </td>
-                          <td className="px-6 py-4">
+                          <td className="px-3 py-3">
                             <div className="font-bold text-gray-900 flex items-center gap-2">
                               {item.name}
                               {item.outOfStock && (
@@ -692,13 +706,13 @@ const BillingCounterView = ({ initialData }) => {
                               )}
                             </div>
                           </td>
-                          <td className="px-6 py-4 text-center">
+                          <td className="px-3 py-3 text-center">
                             <div className="font-black text-gray-900">{item.qty}</div>
                           </td>
-                          <td className="px-6 py-4 text-right text-gray-700 font-medium">
+                          <td className="px-3 py-3 text-right text-gray-700 font-medium">
                             ₹{item.price.toFixed(2)}
                           </td>
-                          <td className="px-6 py-4 text-right font-black text-gray-900">
+                          <td className="px-3 py-3 text-right font-black text-gray-900">
                             ₹{item.total.toFixed(2)}
                             {gstAmount > 0 && (
                               <div className="text-[10px] font-medium text-gray-400">
@@ -706,8 +720,9 @@ const BillingCounterView = ({ initialData }) => {
                               </div>
                             )}
                           </td>
-                          <td className="px-6 py-4 text-center">
+                          <td className="px-3 py-3 text-center">
                             <button
+                              type="button"
                               onClick={() => removeItem(idx)}
                               className="text-gray-300 hover:text-red-500 p-1.5 rounded-full hover:bg-red-50 transition-all active:scale-95"
                             >
@@ -793,8 +808,9 @@ const BillingCounterView = ({ initialData }) => {
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
+                  type="button"
                   onClick={() => setPaymentMethod('CASH')}
-                  className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'CASH' ? 'bg-gray-900 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
+                  className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'CASH' ? 'bg-sky-700 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -807,8 +823,9 @@ const BillingCounterView = ({ initialData }) => {
                   Cash
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPaymentMethod('UPI')}
-                  className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'UPI' ? 'bg-gray-900 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
+                  className={`p-3 text-[11px] font-black rounded-xl border transition-all flex flex-col items-center gap-1 ${paymentMethod === 'UPI' ? 'bg-sky-700 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -820,10 +837,12 @@ const BillingCounterView = ({ initialData }) => {
                   </svg>
                   UPI / QR
                 </button>
-                {!isStandalonePharmacy && (
+                {/* Only a facility with IPD has admission bills to post to (not a clinic). */}
+                {!isStandalonePharmacy && user?.modules?.includes('IPD') && (
                   <button
+                    type="button"
                     onClick={() => setPaymentMethod('IPD_BILL')}
-                    className={`p-3 text-[11px] font-black rounded-xl border transition-all col-span-2 flex items-center justify-center gap-2 ${paymentMethod === 'IPD_BILL' ? 'bg-gray-900 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
+                    className={`p-3 text-[11px] font-black rounded-xl border transition-all col-span-2 flex items-center justify-center gap-2 ${paymentMethod === 'IPD_BILL' ? 'bg-sky-700 text-white border-gray-900 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900'}`}
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path
@@ -866,7 +885,9 @@ const BillingCounterView = ({ initialData }) => {
       </div>
 
       {/* BOTTOM ACTION BAR */}
-      <div className="bg-white border border-gray-200 p-4 rounded-xl shadow-xl flex items-center justify-between flex-shrink-0">
+      {/* Pinned to the bottom of the screen so "Complete & Save Sale" is always in view, even when
+          the cart is long or the screen is short (audit 4: it started below the fold at 900px). */}
+      <div className="sticky bottom-0 z-20 bg-white border border-gray-200 p-4 rounded-xl shadow-xl flex items-center justify-between flex-shrink-0">
         <div className="flex gap-3">
           <button
             type="button"
@@ -906,7 +927,7 @@ const BillingCounterView = ({ initialData }) => {
                       <button
                         type="button"
                         onClick={() => resumeHeldBill(b)}
-                        className="px-2 py-1 text-[11px] font-bold rounded-md bg-gray-900 text-white"
+                        className="px-2 py-1 text-[11px] font-bold rounded-md bg-sky-700 text-white"
                       >
                         Resume
                       </button>
@@ -951,6 +972,7 @@ const BillingCounterView = ({ initialData }) => {
             <p className="text-2xl font-black text-gray-900">₹{totals.net.toFixed(2)}</p>
           </div>
           <button
+            type="button"
             onClick={handleCompleteSale}
             disabled={isSubmitting || billItems.length === 0}
             className={`px-8 py-3 text-white text-sm font-bold rounded-xl flex items-center gap-3 transition-all active:scale-95 shadow-xl shadow-green-200 ${isSubmitting || billItems.length === 0 ? 'bg-gray-300 text-gray-500 cursor-not-allowed shadow-none' : 'bg-green-600 hover:bg-green-700'}`}

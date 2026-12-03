@@ -153,7 +153,7 @@ public class VitalSettingsService {
         Long hospitalId = requireHospitalId();
         HospitalVital v = repository.findByPublicId(publicId)
                 .orElseThrow(() -> new IllegalArgumentException("Vital not found"));
-        if (!hospitalId.equals(v.getHospitalId())) throw new UnauthorizedException("Belongs to another hospital");
+        if (!hospitalId.equals(v.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Not found");
         if (!Boolean.TRUE.equals(v.getIsCustom())) {
             throw new IllegalArgumentException("Built-in vitals cannot be deleted — turn them off instead");
         }

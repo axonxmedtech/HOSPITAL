@@ -32,6 +32,12 @@ import java.io.IOException;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    /** The login a redeemed WebSocket ticket stood for, handed to the handshake interceptor. */
+    public static final String WS_TOKEN_ATTRIBUTE = "hms.ws.token";
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private WsTicketService wsTicketService;
+
     @Autowired
     private JwtUtil jwtUtil;
 
@@ -134,13 +140,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // Extract token (remove "Bearer " prefix)
             token = authHeader.substring(7);
         } else if (isWebSocketHandshake(request)) {
-            // A browser cannot set headers on a WebSocket handshake, so the token has to travel in
-            // the query string for /ws/**. Nothing else may: a query-string credential ends up in
-            // access logs, browser history and Referer headers, and this token is a bearer
-            // credential valid for hours. Every other caller — including every PDF and file
-            // download, which all use axios with responseType 'blob' — sends the Authorization
-            // header, so restricting this costs no caller anything.
-            token = request.getParameter("token");
+            // A browser cannot set headers on a WebSocket handshake, so /ws/** carries a one-time
+            // ticket in the query string (audit 2.7): the login token itself never appears in a
+            // URL, access log or proxy log. The ticket is spent here; the handshake interceptor
+            // reads the login it stood for from the request attribute.
+            token = wsTicketService == null ? null : wsTicketService.redeem(request.getParameter("ticket"));
+            if (token != null) request.setAttribute(WS_TOKEN_ATTRIBUTE, token);
         }
 
         if (token != null) {

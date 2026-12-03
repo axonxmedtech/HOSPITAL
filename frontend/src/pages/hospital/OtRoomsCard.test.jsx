@@ -70,6 +70,7 @@ describe('OtRoomsCard', () => {
       expect(otService.updateRoom).toHaveBeenCalledWith('ot-1', {
         name: 'Main OT',
         turnoverMinutes: 25,
+        chargePerHour: null,
       })
     );
     await screen.findByText('Main OT');

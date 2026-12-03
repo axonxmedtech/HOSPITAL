@@ -192,6 +192,7 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
           right={
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={handleExport}
                 className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-bold rounded-lg hover:bg-gray-50 transition-colors"
               >
@@ -201,8 +202,9 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
                 // The Medicine Master tab this used to open was removed; medicines now enter
                 // inventory through a purchase entry (the backend creates the medicine record).
                 <button
+                  type="button"
                   onClick={() => onNavigate('purchase')}
-                  className="px-4 py-2 bg-gray-900 text-white text-sm font-bold rounded-lg hover:bg-gray-800 transition-all shadow-md"
+                  className="px-4 py-2 bg-sky-700 text-white text-sm font-bold rounded-lg hover:bg-sky-800 transition-all shadow-md"
                 >
                   + Add Stock
                 </button>
@@ -302,12 +304,13 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
                     </td>
                     <td className="px-6 py-4 text-center">
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedItem(item);
                           setIsDetailModalOpen(true);
                         }}
-                        className="px-3 py-1.5 bg-gray-900 text-white text-xs font-bold rounded-lg hover:bg-gray-800 transition-all shadow-sm active:scale-95 flex items-center gap-1.5 mx-auto"
+                        className="px-3 py-1.5 bg-sky-700 text-white text-xs font-bold rounded-lg hover:bg-sky-800 transition-all shadow-sm active:scale-95 flex items-center gap-1.5 mx-auto"
                       >
                         <svg
                           className="w-3.5 h-3.5"
@@ -344,6 +347,7 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
           </span>
           <div className="flex gap-2">
             <button
+              type="button"
               disabled={page === 0}
               onClick={() => handlePageChange(page - 1)}
               className="px-3 py-1 border border-gray-200 rounded text-xs font-bold bg-white disabled:opacity-50"
@@ -351,6 +355,7 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
               Prev
             </button>
             <button
+              type="button"
               disabled={page >= totalPages - 1}
               onClick={() => handlePageChange(page + 1)}
               className="px-3 py-1 border border-gray-200 rounded text-xs font-bold bg-white disabled:opacity-50"
@@ -381,6 +386,7 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setIsDetailModalOpen(false);
                   setSelectedItem(null);
@@ -573,8 +579,9 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
             <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-between items-center shrink-0">
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={() => setIsAdjustmentModalOpen(true)}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-all shadow-md shadow-blue-200 active:scale-95"
+                  className="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold rounded-lg transition-all shadow-md shadow-blue-200 active:scale-95"
                 >
                   Adjust Stock (Audit)
                 </button>
@@ -589,11 +596,12 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
                 )}
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setIsDetailModalOpen(false);
                   setSelectedItem(null);
                 }}
-                className="px-5 py-2 bg-gray-950 text-white text-xs font-bold rounded-lg hover:bg-gray-800 transition-all shadow-md active:scale-95"
+                className="px-5 py-2 bg-sky-700 text-white text-xs font-bold rounded-lg hover:bg-sky-800 transition-all shadow-md active:scale-95"
               >
                 Close Details
               </button>
@@ -726,7 +734,7 @@ function LowStockLevelRow({ medicine, onSaved }) {
             type="button"
             onClick={save}
             disabled={saving || value === String(current)}
-            className="px-2 py-1 rounded bg-gray-900 text-white text-[11px] font-semibold disabled:opacity-40"
+            className="px-2 py-1 rounded bg-sky-700 text-white text-[11px] font-semibold disabled:opacity-40"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

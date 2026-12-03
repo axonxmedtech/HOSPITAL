@@ -31,6 +31,7 @@ import OpdPaymentFields, {
 import PageHeader from '../../components/PageHeader';
 import PatientDetailsModal from '../../components/PatientDetailsModal';
 import PatientFormFields, {
+  consentErrors,
   patientFormRules,
   stripPatientPayload,
 } from '../../components/PatientFormFields';
@@ -38,6 +39,7 @@ import PatientModal from '../../components/PatientModal';
 import PatientSearchPicker from '../../components/PatientSearchPicker';
 import PrescriptionModal from '../../components/PrescriptionModal';
 import PrescriptionViewModal from '../../components/PrescriptionViewModal';
+import ConsentReminder from '../../components/privacy/ConsentReminder';
 import ProfileModal from '../../components/ProfileModal';
 import IpdHistoryView from '../../components/records/IpdHistoryView';
 import { patientFilePath } from '../../components/records/patientFile';
@@ -59,6 +61,7 @@ import { canManageBilling } from '../../utils/billingAccess';
 import { formatDateTime, formatTime } from '../../utils/date';
 import { rangeFor, rangeParams } from '../../utils/dateRange';
 import { extractPhoneConflicts } from '../../utils/duplicatePhone';
+import { labelFor } from '../../utils/labels';
 import { createOptionalModuleFetcher } from '../../utils/optionalModule';
 import { pageMeta } from '../../utils/pageMeta';
 import { printPdf } from '../../utils/printPdf';
@@ -1078,7 +1081,10 @@ const ReceptionistDashboard = () => {
     // Every check runs before any request, so a bad vitals value can never leave a
     // patient created with no OPD behind it.
     if (isNewOpdPatient && !existingPatientId) {
-      const patientErrors = validateForm(newPatientForm, patientFormRules);
+      const patientErrors = {
+        ...validateForm(newPatientForm, patientFormRules),
+        ...consentErrors(newPatientForm),
+      };
       setNewPatientErrors(patientErrors);
       if (Object.keys(patientErrors).length > 0) {
         toastError('Please correct the highlighted patient details');
@@ -1274,8 +1280,9 @@ const ReceptionistDashboard = () => {
               <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-bold text-gray-900">Overview</h2>
                 <button
+                  type="button"
                   onClick={() => setIsAddPatientModalOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
                 >
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -1379,8 +1386,9 @@ const ReceptionistDashboard = () => {
                         </p>
                       </div>
                       <button
+                        type="button"
                         onClick={() => setIsAddModalOpen(true)}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 whitespace-nowrap bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 whitespace-nowrap bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer animate-fade-in"
                       >
                         <svg
                           className="w-4 h-4"
@@ -1428,9 +1436,10 @@ const ReceptionistDashboard = () => {
                           className="w-full pl-9 pr-4 py-1.5 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition-all"
                         />
                       </div>
-                      <div className="flex bg-gray-100 rounded-xl p-1 border border-gray-200">
+                      <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                         {['today', 'upcoming'].map((view) => (
                           <button
+                            type="button"
                             key={view}
                             onClick={() => {
                               setViewFilter(view);
@@ -1570,8 +1579,9 @@ const ReceptionistDashboard = () => {
                         </div>
                       )}
                       <button
+                        type="button"
                         onClick={() => setIsOpdModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-900 text-white text-xs font-bold rounded-xl hover:bg-gray-800 transition-colors shadow-sm whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-700 text-white text-xs font-bold rounded-xl hover:bg-sky-800 transition-colors shadow-sm whitespace-nowrap"
                       >
                         <span className="text-base leading-none">+</span>
                         Add OPD
@@ -1685,9 +1695,10 @@ const ReceptionistDashboard = () => {
               addLabel={activeTab === 'opd' ? 'New OPD / Case' : pageMeta(activeTab).add}
               filter={
                 activeTab === 'appointments' && hasAppointments ? (
-                  <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                  <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                     {['today', 'upcoming'].map((view) => (
                       <button
+                        type="button"
                         key={view}
                         onClick={() => setViewFilter(view)}
                         className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
@@ -1702,9 +1713,10 @@ const ReceptionistDashboard = () => {
                   </div>
                 ) : activeTab === 'billing' ? (
                   <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                       {['PENDING', 'PARTIAL', 'PAID', 'CANCELLED'].map((status) => (
                         <button
+                          type="button"
                           key={status}
                           onClick={() => {
                             setBillingStatus(status);
@@ -1764,7 +1776,7 @@ const ReceptionistDashboard = () => {
                   ) : null
                 ) : activeTab === 'patients' ? (
                   <div className="flex items-center gap-2">
-                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                       {['All', 'Date'].map((view) => (
                         <button
                           key={view}
@@ -1810,7 +1822,7 @@ const ReceptionistDashboard = () => {
                   </div>
                 ) : activeTab === 'opd' ? (
                   <div className="flex items-center gap-2">
-                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-[38px] items-center">
+                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                       {['Live', 'Date'].map((view) => (
                         <button
                           key={view}
@@ -1857,7 +1869,7 @@ const ReceptionistDashboard = () => {
                 ) : activeTab === 'ipd' ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <DietSheetButton />
-                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
+                    <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200 h-10 items-center">
                       {[
                         { value: 'current', label: 'Current Patients' },
                         { value: 'requested', label: 'Requested Patients' },
@@ -1935,72 +1947,144 @@ const ReceptionistDashboard = () => {
               {activeTab === 'lab-results' && <OpdLabResultsView />}
               {activeTab === 'opd' &&
                 (opds.length > 0 ? (
-                  <div className="p-4 overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                      <thead>
-                        <tr>
-                          <th className="px-4 py-2">S.No.</th>
-                          <th className="px-4 py-2">Case ID</th>
-                          <th className="px-4 py-2">Patient</th>
-                          <th className="px-4 py-2">Doctor</th>
-                          <th className="px-4 py-2">Visit</th>
-                          <th className="px-4 py-2">Created</th>
-                          <th className="px-4 py-2">Bill</th>
-                          <th className="px-4 py-2">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {opds.map((o, idx) => (
-                          <tr key={o.id} className="border-t">
-                            <td className="px-4 py-3">{page * pageSize + idx + 1}</td>
-                            <td className="px-4 py-3">{o.caseId}</td>
-                            <td className="px-4 py-3">{o.patient?.name}</td>
-                            <td className="px-4 py-3">{o.doctor?.name || '-'}</td>
-                            <td className="px-4 py-3">{o.visitType}</td>
-                            <td className="px-4 py-3">{formatDateTime(o.createdAt)}</td>
-                            <td className="px-4 py-3">
-                              <OpdBillCell
-                                opd={o}
-                                onChanged={() => loadData(false)}
-                                onPaid={(bill, result) =>
-                                  setPaymentSuccessModal({
-                                    isOpen: true,
-                                    billId: bill.id,
-                                    patientName: bill.patientName || '',
-                                    amount: Number(result?.collected ?? bill.balance),
-                                  })
-                                }
-                              />
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={() => handlePrintOpd(o)}
-                                  className="px-3 py-1 bg-gray-900 text-white rounded"
-                                >
-                                  Print
-                                </button>
-                                <button
-                                  onClick={() => handleViewOpdPrescription(o)}
-                                  className="px-3 py-1 border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
-                                >
-                                  Prescription
-                                </button>
-                                <OpdVisitActions opd={o} onChanged={() => loadData(false)} />
-                                {o.status === 'CANCELLED' && (
-                                  <span
-                                    className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-700"
-                                    title={o.cancelReason || undefined}
-                                  >
-                                    Cancelled
-                                  </span>
-                                )}
+                  <div className="p-4">
+                    {/* Phones: one card per visit, so the actions are reachable without
+                        scrolling sideways (audit 5). Tablets and up keep the table. */}
+                    <ul className="md:hidden space-y-3">
+                      {opds.map((o) => (
+                        <li key={o.id} className="border border-gray-200 rounded-xl p-3 bg-white">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-gray-900 truncate">
+                                {o.patient?.name}
                               </div>
-                            </td>
+                              <div className="text-xs text-gray-500">
+                                {o.caseId} · {o.doctor?.name || '—'} · {formatDateTime(o.createdAt)}
+                              </div>
+                            </div>
+                            <span className="text-xs text-gray-500 whitespace-nowrap">
+                              {labelFor(o.visitType)}
+                            </span>
+                          </div>
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handlePrintOpd(o)}
+                              className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-700 text-white hover:bg-sky-800"
+                            >
+                              Print
+                            </button>
+                            {o.status === 'COMPLETED' && (
+                              <button
+                                type="button"
+                                onClick={() => handleViewOpdPrescription(o)}
+                                className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap border border-gray-300 text-gray-700 hover:bg-gray-50"
+                              >
+                                Prescription
+                              </button>
+                            )}
+                            <OpdVisitActions opd={o} onChanged={() => loadData(false)} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                        {/* Same header style as every other list (DataTable). */}
+                        <thead className="bg-neutral-50">
+                          <tr>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              S.No.
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Case ID
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Patient
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Doctor
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Visit
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Created
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Bill
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Actions
+                            </th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {opds.map((o, idx) => (
+                            <tr key={o.id} className="border-t">
+                              <td className="px-4 py-3">{page * pageSize + idx + 1}</td>
+                              <td className="px-4 py-3 whitespace-nowrap font-medium">
+                                {o.caseId}
+                              </td>
+                              <td className="px-4 py-3">{o.patient?.name}</td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {o.doctor?.name || '—'}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {labelFor(o.visitType)}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {formatDateTime(o.createdAt)}
+                              </td>
+                              <td className="px-4 py-3">
+                                <OpdBillCell
+                                  opd={o}
+                                  onChanged={() => loadData(false)}
+                                  onPaid={(bill, result) =>
+                                    setPaymentSuccessModal({
+                                      isOpen: true,
+                                      billId: bill.id,
+                                      patientName: bill.patientName || '',
+                                      amount: Number(result?.collected ?? bill.balance),
+                                    })
+                                  }
+                                />
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePrintOpd(o)}
+                                    className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-700 text-white hover:bg-sky-800"
+                                  >
+                                    Print
+                                  </button>
+                                  {/* A prescription exists only once the doctor has completed the visit. */}
+                                  {o.status === 'COMPLETED' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleViewOpdPrescription(o)}
+                                      className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                    >
+                                      Prescription
+                                    </button>
+                                  )}
+                                  <OpdVisitActions opd={o} onChanged={() => loadData(false)} />
+                                  {o.status === 'CANCELLED' && (
+                                    <span
+                                      className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-700"
+                                      title={o.cancelReason || undefined}
+                                    >
+                                      Cancelled
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 ) : (
                   <EmptyState
@@ -2033,7 +2117,7 @@ const ReceptionistDashboard = () => {
                     <EmptyState
                       icon={null}
                       title="No IPD Admissions"
-                      message="Use Admit Patient (top right) to admit a patient directly, or Admit on a doctor's admission request."
+                      message="Use Admit Patient to admit a patient directly, or Admit on a doctor's admission request."
                     />
                   )
                 ) : opds.length > 0 ? (
@@ -2061,6 +2145,7 @@ const ReceptionistDashboard = () => {
                             <td className="px-4 py-3">{formatDateTime(o.createdAt)}</td>
                             <td className="px-4 py-3">
                               <button
+                                type="button"
                                 onClick={() => {
                                   setIpdOpdForAdmit(o);
                                   setIsIpdAdmitOpen(true);
@@ -2271,6 +2356,7 @@ const ReceptionistDashboard = () => {
                   <p className="text-sm text-neutral-600 mt-1">Capture vitals and assign doctor</p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsOpdModalOpen(false)}
                   className="w-10 h-10 rounded-xl bg-white/80 hover:bg-white flex items-center justify-center text-neutral-400 hover:text-neutral-600"
                 >
@@ -2336,6 +2422,7 @@ const ReceptionistDashboard = () => {
                   <PatientFormFields
                     values={newPatientForm}
                     errors={newPatientErrors}
+                    withConsent
                     onChange={handleNewPatientChange}
                   />
                 </div>
@@ -2360,6 +2447,11 @@ const ReceptionistDashboard = () => {
                         }));
                       }}
                     />
+                    {opdForm.patientId && (
+                      <div className="mt-2">
+                        <ConsentReminder patientId={opdForm.patientId} />
+                      </div>
+                    )}
                   </div>
                 )}
                 <div>
@@ -2592,7 +2684,7 @@ const ReceptionistDashboard = () => {
                 <button
                   type="submit"
                   disabled={opdSubmitting}
-                  className={`flex-1 py-2 rounded-lg text-white flex items-center justify-center gap-2 ${opdSubmitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900'}`}
+                  className={`flex-1 py-2 rounded-lg text-white flex items-center justify-center gap-2 ${opdSubmitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700'}`}
                 >
                   {opdSubmitting && (
                     <svg
@@ -2732,6 +2824,7 @@ const ReceptionistDashboard = () => {
                       />
                       <div className="grid grid-cols-2 gap-3">
                         <button
+                          type="button"
                           onClick={() => handleProcessPayment('Cash')}
                           disabled={paymentProcessing}
                           className={`flex items-center justify-center gap-2 p-3 border rounded-lg transition-colors group ${paymentProcessing ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-50 hover:border-gray-300'}`}
@@ -2741,6 +2834,7 @@ const ReceptionistDashboard = () => {
                           </span>
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleProcessPayment('Online')}
                           disabled={paymentProcessing}
                           className={`flex items-center justify-center gap-2 p-3 border rounded-lg transition-colors group ${paymentProcessing ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-50 hover:border-gray-300'}`}
@@ -2819,8 +2913,9 @@ const ReceptionistDashboard = () => {
                         </span>
                       </div>
                       <button
+                        type="button"
                         onClick={() => handlePrintReceipt(paymentSuccessModal.billId)}
-                        className="w-full flex items-center justify-center gap-2 p-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors mb-2"
+                        className="w-full flex items-center justify-center gap-2 p-3 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition-colors mb-2"
                       >
                         <span className="font-medium">Print Receipt</span>
                       </button>
@@ -3020,7 +3115,7 @@ const ReceptionistDashboard = () => {
                   type="button"
                   onClick={handleSaveBillItems}
                   disabled={editBillItemsSubmitting}
-                  className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition disabled:opacity-50"
+                  className="px-4 py-2 bg-sky-700 text-white rounded-xl text-sm font-semibold hover:bg-sky-800 transition disabled:opacity-50"
                 >
                   {editBillItemsSubmitting ? 'Saving...' : 'Save Changes'}
                 </button>

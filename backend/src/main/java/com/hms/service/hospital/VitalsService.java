@@ -101,7 +101,7 @@ public class VitalsService {
         VitalsRecord v = vitalsRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Vitals record not found"));
         if (!hospitalId.equals(v.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: record belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Record not found");
         }
         if (!v.getRecordedByUserId().equals(securityHelper.getCurrentUserId())) {
             throw new AccessDeniedException("Only the nurse who recorded these vitals can edit them");
@@ -295,7 +295,7 @@ public class VitalsService {
         IpdAdmission admission = ipdAdmissionRepository.findById(ipdAdmissionId)
                 .orElseThrow(() -> new IllegalArgumentException("IPD admission not found"));
         if (!hospitalId.equals(admission.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: admission belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Admission not found");
         }
         return admission;
     }

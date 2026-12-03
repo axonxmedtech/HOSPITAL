@@ -131,7 +131,7 @@ const OtPermissionsCard = () => {
             type="button"
             onClick={handleSave}
             disabled={saving || !dirty}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold text-white ${saving || !dirty ? 'bg-gray-300' : 'bg-gray-900 hover:bg-gray-800'}`}
+            className={`px-4 py-2 rounded-lg text-xs font-semibold text-white ${saving || !dirty ? 'bg-gray-300' : 'bg-sky-700 hover:bg-sky-800'}`}
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

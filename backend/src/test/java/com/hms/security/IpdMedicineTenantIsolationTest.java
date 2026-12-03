@@ -85,7 +85,7 @@ class IpdMedicineTenantIsolationTest {
         m.setName(name);
         m.setHospitalId(hid);
         m.setStockQuantity(stock);
-        m.setUnitPrice(10.0);
+        m.setUnitPrice(new java.math.BigDecimal("10.0"));
         m.setMinStockLevel(1);
         m.setIsActive(true);
         return medicineRepository.save(m).getId();

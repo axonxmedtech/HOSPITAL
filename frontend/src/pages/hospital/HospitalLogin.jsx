@@ -315,7 +315,7 @@ const HospitalLogin = ({ portalType = 'HOSPITAL' }) => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-11 bg-gray-900 hover:bg-gray-700 text-white text-sm font-semibold rounded-lg px-4 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full h-11 bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold rounded-lg px-4 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center">

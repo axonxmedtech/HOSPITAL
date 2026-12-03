@@ -18,6 +18,8 @@ public interface OtRoomRepository extends JpaRepository<OtRoom, Long> {
 
     Optional<OtRoom> findByPublicId(String publicId);
 
+    Optional<OtRoom> findByIdAndHospitalId(Long id, Long hospitalId);
+
     Optional<OtRoom> findByHospitalIdAndSourceWardId(Long hospitalId, Long sourceWardId);
 
     boolean existsByHospitalIdAndName(Long hospitalId, String name);

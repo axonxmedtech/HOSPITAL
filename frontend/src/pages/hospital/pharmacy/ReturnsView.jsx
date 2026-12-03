@@ -290,16 +290,18 @@ const ReturnsView = () => {
           </p>
         </div>
         <button
+          type="button"
           onClick={handleOpenHistory}
           className="px-4 py-2.5 border border-gray-300 hover:border-gray-900 text-gray-700 hover:text-gray-900 bg-white rounded-lg text-xs font-bold transition-all flex items-center gap-2 active:scale-95 shadow-sm"
         >
-          📜 Returns History Log
+          Returns History Log
         </button>
       </div>
 
       {/* Smart Navigation Tabs */}
       <div className="flex border-b border-gray-200 bg-white px-4 pt-3 rounded-lg border">
         <button
+          type="button"
           onClick={() => setActiveTab('PATIENT')}
           className={`pb-3 px-4 text-xs font-bold transition-all border-b-2 flex items-center gap-2 ${
             activeTab === 'PATIENT'
@@ -307,9 +309,10 @@ const ReturnsView = () => {
               : 'border-transparent text-gray-400 hover:text-gray-600'
           }`}
         >
-          🚶‍♂️ Customer / Patient Refunds
+          Customer / Patient Refunds
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('SUPPLIER')}
           className={`pb-3 px-4 text-xs font-bold transition-all border-b-2 flex items-center gap-2 ${
             activeTab === 'SUPPLIER'
@@ -317,7 +320,7 @@ const ReturnsView = () => {
               : 'border-transparent text-gray-400 hover:text-gray-600'
           }`}
         >
-          📦 Supplier Dispatch Returns
+          Supplier Dispatch Returns
         </button>
       </div>
 
@@ -344,7 +347,7 @@ const ReturnsView = () => {
                 <button
                   type="submit"
                   disabled={searchingBill}
-                  className="px-6 py-2.5 bg-gray-900 text-white rounded-lg text-sm font-bold hover:bg-gray-800 transition-colors disabled:bg-gray-400 active:scale-95"
+                  className="px-6 py-2.5 bg-sky-700 text-white rounded-lg text-sm font-bold hover:bg-sky-800 transition-colors disabled:bg-gray-400 active:scale-95"
                 >
                   {searchingBill ? 'Searching...' : 'Search Bill'}
                 </button>
@@ -522,6 +525,7 @@ const ReturnsView = () => {
                   </div>
 
                   <button
+                    type="button"
                     onClick={handleProcessRefund}
                     disabled={processingRefund || patientRefundTotal <= 0}
                     className="w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold transition-all disabled:bg-gray-300 text-xs uppercase tracking-wider active:scale-95 shadow-md shadow-red-200 mt-2"
@@ -693,6 +697,7 @@ const ReturnsView = () => {
                             </td>
                             <td className="px-6 py-4 text-center">
                               <button
+                                type="button"
                                 onClick={() => handleRemoveSupplierItem(idx)}
                                 className="text-red-600 hover:text-red-800 font-bold"
                               >
@@ -750,6 +755,7 @@ const ReturnsView = () => {
                   </div>
 
                   <button
+                    type="button"
                     onClick={handleProcessSupplierReturn}
                     disabled={processingSupplierReturn || supplierRefundTotal <= 0}
                     className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold transition-all disabled:bg-gray-300 text-xs uppercase tracking-wider active:scale-95 shadow-md shadow-emerald-200 mt-2"
@@ -788,6 +794,7 @@ const ReturnsView = () => {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowHistoryModal(false)}
                 className="text-gray-400 hover:text-gray-700 text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-lg active:scale-95 transition-all"
               >
@@ -874,6 +881,7 @@ const ReturnsView = () => {
                 </span>
                 <div className="flex gap-2">
                   <button
+                    type="button"
                     disabled={historyPage === 0}
                     onClick={() => loadHistory(historyPage - 1)}
                     className="px-3 py-1.5 bg-white border border-gray-300 hover:border-gray-900 text-gray-700 hover:text-gray-900 font-bold rounded-lg text-[10px] disabled:opacity-40 disabled:hover:border-gray-300 transition-all active:scale-95"
@@ -881,6 +889,7 @@ const ReturnsView = () => {
                     Previous
                   </button>
                   <button
+                    type="button"
                     disabled={historyPage >= historyTotalPages - 1}
                     onClick={() => loadHistory(historyPage + 1)}
                     className="px-3 py-1.5 bg-white border border-gray-300 hover:border-gray-900 text-gray-700 hover:text-gray-900 font-bold rounded-lg text-[10px] disabled:opacity-40 disabled:hover:border-gray-300 transition-all active:scale-95"

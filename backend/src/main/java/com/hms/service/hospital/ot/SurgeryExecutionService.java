@@ -147,7 +147,7 @@ public class SurgeryExecutionService {
         Surgery s = surgeryRepository.findById(surgeryId)
                 .orElseThrow(() -> new IllegalArgumentException("Surgery not found"));
         if (!hospitalId.equals(s.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: surgery belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Surgery not found");
         }
         return s;
     }

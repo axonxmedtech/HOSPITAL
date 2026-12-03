@@ -3,7 +3,6 @@ package com.hms.service.hospital;
 import com.hms.dto.BedResponse;
 import com.hms.entity.Bed;
 import com.hms.exception.ResourceNotFoundException;
-import com.hms.exception.UnauthorizedException;
 import com.hms.repository.BedRepository;
 import com.hms.security.SecurityContextHelper;
 import org.springframework.stereotype.Service;
@@ -19,6 +18,9 @@ public class BedService {
     private final SecurityContextHelper securityHelper;
 
     private final BedReservationService bedReservationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TheatreWards theatreWards;
 
     public BedService(BedRepository bedRepository, SecurityContextHelper securityHelper,
                       BedReservationService bedReservationService) {
@@ -36,7 +38,7 @@ public class BedService {
     public BedResponse updateStatus(Long bedId, String status, boolean systemInitiated) {
         Long hospitalId = securityHelper.getCurrentHospitalId();
         Bed b = bedRepository.findById(bedId).orElseThrow(() -> new ResourceNotFoundException("Bed not found"));
-        if (b.getHospitalId() == null || !b.getHospitalId().equals(hospitalId)) throw new UnauthorizedException("Access denied");
+        if (b.getHospitalId() == null || !b.getHospitalId().equals(hospitalId)) throw new com.hms.exception.ResourceNotFoundException("Bed not found");
 
         b.setStatus(status.toLowerCase());
         Bed saved = bedRepository.save(b);
@@ -53,7 +55,10 @@ public class BedService {
         if (wardId != null) {
             list = bedRepository.findByWardIdAndHospitalId(wardId, hospitalId);
         } else {
-            list = bedRepository.findByHospitalId(hospitalId);
+            // Every free inpatient bed: a ward converted into an operation theatre is not one.
+            java.util.Set<Long> theatres = theatreWards == null ? java.util.Set.of() : theatreWards.ids(hospitalId);
+            list = bedRepository.findByHospitalId(hospitalId).stream()
+                    .filter(b -> !theatres.contains(b.getWardId())).toList();
         }
         List<Bed> free = list.stream()
                 .filter(b -> b.getStatus() != null && b.getStatus().equalsIgnoreCase("available")).toList();

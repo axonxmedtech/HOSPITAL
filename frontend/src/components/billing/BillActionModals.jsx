@@ -92,7 +92,7 @@ const ModePicker = ({ mode, setMode, name }) => (
         onClick={() => setMode(m.id)}
         className={`px-3 py-2 rounded-lg border text-sm font-medium ${
           mode === m.id
-            ? 'bg-gray-900 text-white border-gray-900'
+            ? 'bg-sky-700 text-white border-gray-900'
             : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
         }`}
       >
@@ -268,7 +268,7 @@ export const DiscountModal = ({ bill, onClose, onDone }) => {
             type="button"
             onClick={submit}
             disabled={saving}
-            className={`${btn} bg-gray-900 text-white hover:bg-gray-800`}
+            className={`${btn} bg-sky-700 text-white hover:bg-sky-800`}
           >
             {saving ? 'Saving…' : 'Apply Discount'}
           </button>

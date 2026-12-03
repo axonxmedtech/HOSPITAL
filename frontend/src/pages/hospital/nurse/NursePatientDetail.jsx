@@ -166,15 +166,21 @@ const NursePatientDetail = ({ admissionId, onBack, refreshKey }) => {
     ...(d?.patientId ? [{ id: 'documents', label: 'Documents' }] : []),
   ];
 
-  // Guard against a stale active tab (e.g. it was just hidden).
+  // Guard against a stale active tab (e.g. it was just hidden). Keyed on the ids, not the array,
+  // which is rebuilt on every render.
+  const tabIds = tabs.map((t) => t.id).join(',');
   useEffect(() => {
-    if (!tabs.some((t) => t.id === tab)) setTab('overview');
-  }, [tabs, tab]);
+    if (!tabIds.split(',').includes(tab)) setTab('overview');
+  }, [tabIds, tab]);
 
   if (loading) return <LoadingSpinner />;
   if (!d)
     return (
-      <button onClick={onBack} className="text-sm font-semibold text-gray-600 hover:text-gray-900">
+      <button
+        type="button"
+        onClick={onBack}
+        className="text-sm font-semibold text-gray-600 hover:text-gray-900"
+      >
         ← Back
       </button>
     );
@@ -183,6 +189,7 @@ const NursePatientDetail = ({ admissionId, onBack, refreshKey }) => {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <button
+          type="button"
           onClick={onBack}
           className="text-sm font-semibold text-gray-600 hover:text-gray-900"
         >

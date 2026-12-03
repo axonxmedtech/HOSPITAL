@@ -22,6 +22,8 @@ const ScheduleSurgeryModal = ({ surgery, onClose, onScheduled }) => {
     surgeonDoctorId: '',
     surgeonName: '',
     anaesthetistName: '',
+    surgeonFee: surgery?.surgeonFee != null ? String(surgery.surgeonFee) : '',
+    anaesthetistFee: surgery?.anaesthetistFee != null ? String(surgery.anaesthetistFee) : '',
     scheduledAt: '',
     theatre: '',
     estimatedDurationMinutes: '',
@@ -76,6 +78,9 @@ const ScheduleSurgeryModal = ({ surgery, onClose, onScheduled }) => {
         surgeonDoctorId: isOther ? null : Number(form.surgeonDoctorId),
         surgeonName: isOther ? form.surgeonName.trim() : null,
         anaesthetistName: form.anaesthetistName.trim() || null,
+        // Billed to the IPD bill when the surgery is completed; blank = not charged here.
+        surgeonFee: form.surgeonFee === '' ? null : Number(form.surgeonFee),
+        anaesthetistFee: form.anaesthetistFee === '' ? null : Number(form.anaesthetistFee),
         scheduledAt: form.scheduledAt,
         expectedVersion: surgery.lifecycleVersion,
         // A real theatre sends otRoomId; the legacy fallback sends otWardId.
@@ -155,6 +160,46 @@ const ScheduleSurgeryModal = ({ surgery, onClose, onScheduled }) => {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
+              <label
+                htmlFor="sched-surgeon-fee"
+                className="block text-sm font-semibold text-gray-700 mb-1"
+              >
+                Surgeon fee (₹) <span className="font-normal text-gray-400">(optional)</span>
+              </label>
+              <input
+                id="sched-surgeon-fee"
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.surgeonFee}
+                onChange={(e) => set('surgeonFee', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="sched-anaesthetist-fee"
+                className="block text-sm font-semibold text-gray-700 mb-1"
+              >
+                Anaesthetist fee (₹) <span className="font-normal text-gray-400">(optional)</span>
+              </label>
+              <input
+                id="sched-anaesthetist-fee"
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.anaesthetistFee}
+                onChange={(e) => set('anaesthetistFee', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+              />
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 -mt-1">
+            Fees and the theatre&apos;s hourly charge are added to the IPD bill when the surgery is
+            completed.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
               <label htmlFor="fld-202" className="block text-sm font-semibold text-gray-700 mb-1">
                 Date &amp; Time <span className="text-red-600">*</span>
               </label>
@@ -218,18 +263,20 @@ const ScheduleSurgeryModal = ({ surgery, onClose, onScheduled }) => {
         </div>
         <div className="flex justify-end gap-3 mt-6">
           <button
+            type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-lg font-semibold text-gray-600 hover:bg-gray-100"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={submit}
             disabled={saving || !canSchedule}
             title={
               canSchedule ? undefined : 'Scheduling is done by reception or the theatre incharge'
             }
-            className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-gray-900 hover:bg-gray-800'}`}
+            className={`px-4 py-2 rounded-lg font-semibold text-white ${saving ? 'bg-gray-400' : 'bg-sky-700 hover:bg-sky-800'}`}
           >
             {saving ? 'Scheduling…' : 'Schedule'}
           </button>

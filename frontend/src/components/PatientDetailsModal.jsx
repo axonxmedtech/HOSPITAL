@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 // BUG-028: single source-of-truth for base URL
 import authService from '../services/authService';
 import hospitalService from '../services/hospitalService';
+import { formatDate, formatDateTime, formatDay, formatWhen } from '../utils/date';
 import PatientDocumentsPanel from './PatientDocumentsPanel';
 import PdfViewerModal from './PdfViewerModal';
 
-import { formatDay, formatWhen } from '../utils/date';
 /**
  * PatientDetailsModal - Read-only view of patient information with tabs for additional data
  *
@@ -156,6 +156,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
             </p>
           </div>
           <button
+            type="button"
             id="patient-modal-close-btn"
             onClick={onClose}
             aria-label="Close details dialog"
@@ -187,6 +188,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
           >
             {tabs.map((tab) => (
               <button
+                type="button"
                 key={tab.id}
                 id={`tab-${tab.id}`}
                 role="tab"
@@ -272,6 +274,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                 <span className="text-lg font-bold text-gray-800">Clinical History Feed</span>
                 <div className="inline-flex rounded-lg border border-gray-300 p-0.5 bg-gray-50">
                   <button
+                    type="button"
                     onClick={() => setHistoryFilter('OPD')}
                     className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
                       historyFilter === 'OPD'
@@ -282,6 +285,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                     OPD History
                   </button>
                   <button
+                    type="button"
                     onClick={() => setHistoryFilter('IPD')}
                     className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
                       historyFilter === 'IPD'
@@ -314,13 +318,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                           </span>
                           <span className="mx-2 text-gray-300">•</span>
                           <span className="text-xs text-gray-500">
-                            {record.date
-                              ? new Date(record.date).toLocaleDateString('en-US', {
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric',
-                                })
-                              : 'N/A'}
+                            {record.date ? formatDate(record.date) : 'N/A'}
                           </span>
                         </div>
                         {record.followUpDate && (
@@ -393,6 +391,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                       {record.opdId && (
                         <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
                           <button
+                            type="button"
                             onClick={() => handlePrintPrescription(record.opdId)}
                             disabled={printingPrescriptionId === record.opdId}
                             className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 rounded-md transition disabled:opacity-50"
@@ -415,6 +414,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                               : 'Prescription View'}
                           </button>
                           <button
+                            type="button"
                             onClick={() => handlePrintOpdMedicines(record.opdId)}
                             disabled={printingMedicinesId === record.opdId}
                             className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 rounded-md transition disabled:opacity-50"
@@ -437,6 +437,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                               : 'Medicines View'}
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDownloadCasePaper(record.opdId)}
                             disabled={downloadingCasePaperId === record.opdId}
                             className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-md transition disabled:opacity-50"
@@ -504,27 +505,13 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                           </span>
                           <span className="mx-2 text-gray-300">•</span>
                           <span className="text-xs text-gray-500">
-                            Admitted:{' '}
-                            {new Date(admission.admissionDatetime).toLocaleString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                            Admitted: {formatDateTime(admission.admissionDatetime)}
                           </span>
                           {admission.dischargeDatetime && (
                             <>
                               <span className="mx-2 text-gray-300">•</span>
                               <span className="text-xs text-gray-500">
-                                Discharged:{' '}
-                                {new Date(admission.dischargeDatetime).toLocaleString('en-US', {
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
+                                Discharged: {formatDateTime(admission.dischargeDatetime)}
                               </span>
                             </>
                           )}
@@ -555,11 +542,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                             Date of Admission
                           </span>
                           <p className="text-sm text-gray-800 mt-0.5">
-                            {new Date(admission.admissionDatetime).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'long',
-                              day: 'numeric',
-                            })}
+                            {formatDate(admission.admissionDatetime)}
                           </p>
                         </div>
                       </div>
@@ -751,13 +734,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                                       Follow-up Date
                                     </span>
                                     <span className="font-semibold text-blue-700">
-                                      {new Date(
-                                        admission.dischargeSummary.followUpDate
-                                      ).toLocaleDateString('en-US', {
-                                        year: 'numeric',
-                                        month: 'short',
-                                        day: 'numeric',
-                                      })}
+                                      {formatDate(admission.dischargeSummary.followUpDate)}
                                     </span>
                                   </div>
                                 )}
@@ -781,6 +758,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                           {isExpanded ? 'Hide Details' : 'View Details'}
                         </button>
                         <button
+                          type="button"
                           onClick={() => handlePrintIpdPrescription(admission.id)}
                           disabled={printingIpdPrescriptionId === admission.id}
                           className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 rounded-md transition disabled:opacity-50"
@@ -803,6 +781,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                             : 'Prescription View'}
                         </button>
                         <button
+                          type="button"
                           onClick={() => handlePrintIpdMedicines(admission.id)}
                           disabled={printingIpdMedicinesId === admission.id}
                           className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 rounded-md transition disabled:opacity-50"
@@ -927,6 +906,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                             </td>
                             <td className="px-4 py-3 text-center">
                               <button
+                                type="button"
                                 onClick={() =>
                                   openDocument(
                                     `/hospital/billing/${bill.id}/pdf`,
@@ -956,6 +936,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
         {/* Footer */}
         <div className="flex justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50">
           <button
+            type="button"
             onClick={onClose}
             className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
           >

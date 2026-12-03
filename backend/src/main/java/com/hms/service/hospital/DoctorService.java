@@ -36,6 +36,10 @@ import java.util.Optional;
  */
 @Service
 public class DoctorService {
+    // Per-facility record numbers (PAT1, OPD-1, DOC1 …): see TenantNumberService.
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hms.service.hospital.TenantNumberService tenantNumbers;
+
 
     // Setter-injected so every existing construction of this service keeps working; absent in
     // plain unit tests, where no plan limit applies.
@@ -112,11 +116,8 @@ public class DoctorService {
         requireRoom(hospitalId, com.hms.entitlement.PlanLimit.DOCTORS, 1);
         requireRoom(hospitalId, com.hms.entitlement.PlanLimit.STAFF_LOGINS, 1);
 
-        // Save doctor record
-        doctor = doctorRepository.save(doctor);
-
-        // Set sequential customId using the auto-increment id: DOC1, DOC2, DOC3...
-        doctor.setCustomId("DOC" + doctor.getId());
+        // DOC1, DOC2 … counted within this facility.
+        doctor.setCustomId(tenantNumbers.next(hospitalId, com.hms.service.hospital.TenantNumberService.Kind.DOCTOR));
         doctor = doctorRepository.save(doctor);
 
         // Create user account for doctor login
@@ -639,7 +640,7 @@ public class DoctorService {
                     .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
 
             if (!appointment.getHospitalId().equals(hospitalId)) {
-                throw new UnauthorizedException("Appointment does not belong to this hospital");
+                throw new com.hms.exception.ResourceNotFoundException("Appointment not found");
             }
         }
 
@@ -653,7 +654,9 @@ public class DoctorService {
                 if (existingOpdOpt.isPresent() && existingOpdOpt.get().getDoctor() != null) {
                     resolvedDoctorId = existingOpdOpt.get().getDoctor().getId();
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                logger.warn("Could not read the doctor of OPD {}: {}", request.getOpdId(), e.getMessage());
+            }
         }
 
         if (resolvedDoctorId == null) {
@@ -662,7 +665,9 @@ public class DoctorService {
                 if (dopt.isPresent()) {
                     resolvedDoctorId = dopt.get().getId();
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                logger.warn("Could not match the signed-in user to a doctor by email: {}", e.getMessage());
+            }
         }
 
         if (resolvedDoctorId == null) {
@@ -674,16 +679,22 @@ public class DoctorService {
                         resolvedDoctorId = docOpt.get().getId();
                     }
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                logger.warn("Could not match the signed-in user to a doctor by id: {}", e.getMessage());
+            }
         }
 
+        // Last resort, and only when it cannot be wrong: a facility with exactly one active doctor.
+        // With several, picking "the first" recorded the consultation under a doctor who never saw
+        // the patient (audit 2.9), so it is refused instead.
         if (resolvedDoctorId == null) {
-            try {
-                var activeDocs = doctorRepository.findByHospitalIdAndIsActiveTrue(hospitalId);
-                if (activeDocs != null && !activeDocs.isEmpty()) {
-                    resolvedDoctorId = activeDocs.get(0).getId();
-                }
-            } catch (Exception ignored) {}
+            var activeDocs = doctorRepository.findByHospitalIdAndIsActiveTrue(hospitalId);
+            if (activeDocs != null && activeDocs.size() == 1) {
+                resolvedDoctorId = activeDocs.get(0).getId();
+            } else if (activeDocs != null && activeDocs.size() > 1) {
+                throw new IllegalArgumentException(
+                        "Could not tell which doctor this consultation is for. Open it from the patient's OPD visit or appointment.");
+            }
         }
 
         if (resolvedDoctorId == null) {
@@ -709,6 +720,8 @@ public class DoctorService {
         } else if (appointment != null) {
             opd = new com.hms.entity.Opd();
             opd.setPatient(patient);
+            opd.setHospitalId(patient.getHospitalId());
+            opd.setCaseId(tenantNumbers.next(patient.getHospitalId(), com.hms.service.hospital.TenantNumberService.Kind.OPD));
             opd.setDoctor(doctorRepository.findById(resolvedDoctorId).orElse(null));
             opd.setProblem(request.getSymptoms() != null && !request.getSymptoms().isEmpty() ? request.getSymptoms() : appointment.getNotes());
             opd.setStatus(com.hms.entity.Opd.Status.COMPLETED);
@@ -716,19 +729,17 @@ public class DoctorService {
                 opd.setIpdAdmitRecommended(request.getIpdAdmitRecommended());
             }
             opd = opdRepository.save(opd);
-            opd.setCaseId("OPD-" + opd.getId());
-            opd = opdRepository.save(opd);
         } else {
             opd = new com.hms.entity.Opd();
             opd.setPatient(patient);
+            opd.setHospitalId(patient.getHospitalId());
+            opd.setCaseId(tenantNumbers.next(patient.getHospitalId(), com.hms.service.hospital.TenantNumberService.Kind.OPD));
             opd.setDoctor(doctorRepository.findById(resolvedDoctorId).orElse(null));
             opd.setProblem(request.getSymptoms() != null && !request.getSymptoms().isEmpty() ? request.getSymptoms() : "Direct Patient Consultation");
             opd.setStatus(com.hms.entity.Opd.Status.COMPLETED);
             if (request.getIpdAdmitRecommended() != null) {
                 opd.setIpdAdmitRecommended(request.getIpdAdmitRecommended());
             }
-            opd = opdRepository.save(opd);
-            opd.setCaseId("OPD-" + opd.getId());
             opd = opdRepository.save(opd);
         }
 
@@ -904,7 +915,7 @@ public class DoctorService {
                 bill = billingRepository.findFirstByAppointmentIdOrderByIdDesc(appointment.getId()).orElse(null);
             }
             if (bill == null && opdIdToUse != null) {
-                bill = billingRepository.findFirstByOpdIdOrderByIdDesc(opdIdToUse).orElse(null);
+                bill = billingRepository.findFirstByOpdIdAndIpdAdmissionIdIsNullOrderByIdDesc(opdIdToUse).orElse(null);
             }
             if (bill == null) {
                 // Always use OPD bill flow: create itemized bill (case paper + consultation)
@@ -974,7 +985,7 @@ public class DoctorService {
                         }
 
                         // Robust validation to prevent NullPointerException and ensure positive unit prices
-                        if (med.getUnitPrice() == null || med.getUnitPrice() <= 0.0) {
+                        if (med.getUnitPrice() == null || med.getUnitPrice().signum() <= 0) {
                             throw new IllegalArgumentException("Medicine unit price is missing or invalid for: " + med.getName() + ". Please configure a valid unit price in inventory.");
                         }
 
@@ -1009,7 +1020,7 @@ public class DoctorService {
                         bm.setMedicineId(med.getId());
                         bm.setMedicineName(med.getName());
                         bm.setQuantity(item.getQuantity());
-                        bm.setUnitPrice(java.math.BigDecimal.valueOf(med.getUnitPrice()));
+                        bm.setUnitPrice(med.getUnitPrice());
                         bm.setAmount(bm.getUnitPrice().multiply(java.math.BigDecimal.valueOf(item.getQuantity())));
                         billingMedicineRepository.save(bm);
                     }

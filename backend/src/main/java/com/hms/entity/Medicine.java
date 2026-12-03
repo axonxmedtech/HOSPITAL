@@ -35,7 +35,8 @@ public class Medicine {
     private Integer stockQuantity = 0; // Current available stock (Default: 0)
 
     @PositiveOrZero(message = "Unit price cannot be negative")
-    private Double unitPrice; // Price per unit
+    @Column(name = "unit_price", precision = 12, scale = 2) // exact money, not a double (audit 2.2)
+    private java.math.BigDecimal unitPrice; // Price per unit
 
     private java.time.LocalDate expiryDate; // Expiry date
 

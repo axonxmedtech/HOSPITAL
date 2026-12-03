@@ -197,7 +197,7 @@ const InClinicPresetsManager = () => {
           <button
             type="button"
             onClick={openCreateForm}
-            className="bg-gray-950 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-gray-800 transition whitespace-nowrap"
+            className="bg-sky-700 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-sky-800 transition whitespace-nowrap"
           >
             + Create Preset
           </button>
@@ -315,7 +315,7 @@ const InClinicPresetsManager = () => {
               disabled={
                 saving || !formName.trim() || !formItems.some((it) => it.medicineName.trim())
               }
-              className="bg-primary-600 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary-700 transition disabled:opacity-50"
+              className="bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-sky-800 transition disabled:opacity-50"
             >
               {editingId ? 'Save Changes' : 'Create Preset'}
             </button>
@@ -351,12 +351,14 @@ const InClinicPresetsManager = () => {
 
               <div className="flex gap-2 text-sm shrink-0">
                 <button
+                  type="button"
                   onClick={() => openEditForm(preset)}
                   className="text-indigo-600 hover:text-indigo-900 font-medium"
                 >
                   Edit
                 </button>
                 <button
+                  type="button"
                   onClick={() => setDeleteConfirm({ isOpen: true, id: preset.id })}
                   className="text-red-600 hover:text-red-900 font-medium"
                 >

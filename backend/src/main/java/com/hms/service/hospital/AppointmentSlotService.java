@@ -71,7 +71,7 @@ public class AppointmentSlotService {
     }
     private AppointmentSlot require(String publicId, Long hospitalId) {
         AppointmentSlot s = repository.findByPublicId(publicId).orElseThrow(() -> new IllegalArgumentException("Appointment slot not found"));
-        if (!hospitalId.equals(s.getHospitalId())) throw new UnauthorizedException("Belongs to another hospital");
+        if (!hospitalId.equals(s.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Not found");
         return s;
     }
     private Long requireHospitalId() {

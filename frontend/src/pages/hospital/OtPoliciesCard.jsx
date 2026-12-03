@@ -98,7 +98,7 @@ const OtPoliciesCard = () => {
           type="button"
           onClick={save}
           disabled={busy || !dirty}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold text-white shrink-0 ${busy || !dirty ? 'bg-gray-300' : 'bg-gray-900 hover:bg-gray-800'}`}
+          className={`px-4 py-2 rounded-lg text-xs font-semibold text-white shrink-0 ${busy || !dirty ? 'bg-gray-300' : 'bg-sky-700 hover:bg-sky-800'}`}
         >
           {busy ? 'Saving…' : 'Save'}
         </button>

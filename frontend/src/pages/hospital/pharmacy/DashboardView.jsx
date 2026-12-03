@@ -190,8 +190,9 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
         </div>
         <div className="flex flex-wrap gap-3">
           <button
+            type="button"
             onClick={() => onNavigate('billing')}
-            className="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded hover:bg-gray-800 transition-colors inline-flex items-center gap-2"
+            className="px-4 py-2 bg-sky-700 text-white text-sm font-medium rounded hover:bg-sky-800 transition-colors inline-flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
@@ -204,6 +205,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
             Open Billing Counter
           </button>
           <button
+            type="button"
             onClick={() => onNavigate('inventory')}
             className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded hover:bg-gray-50 transition-colors bg-white inline-flex items-center gap-2"
           >
@@ -338,6 +340,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
             </div>
             <div className="bg-gray-50 px-4 py-2 text-center border-t border-gray-150">
               <button
+                type="button"
                 onClick={() => onNavigate('inventory')}
                 className="text-xs font-semibold text-gray-600 hover:text-gray-900"
               >
@@ -356,31 +359,35 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
             </h4>
             <div className="flex flex-col gap-2">
               <button
+                type="button"
                 onClick={() => onNavigate('billing')}
-                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
+                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
               >
-                <span>🚶‍♂️ Walk-In & Prescription Billing</span>
+                <span>Walk-In & Prescription Billing</span>
                 <span>&rarr;</span>
               </button>
               {!isStandalonePharmacy && (
                 <button
+                  type="button"
                   onClick={() => onNavigate('prescriptions')}
-                  className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
+                  className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
                 >
-                  <span>📋 Live Doctor Prescriptions</span>
+                  <span>Live Doctor Prescriptions</span>
                   <span>&rarr;</span>
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => onNavigate('purchase')}
-                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
+                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
               >
-                <span>📦 Purchase Invoice Entry</span>
+                <span>Purchase Invoice Entry</span>
                 <span>&rarr;</span>
               </button>
               <button
+                type="button"
                 onClick={() => onNavigate('reports')}
-                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-900 hover:text-white transition-all flex items-center justify-between"
+                className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
               >
                 <span>📊 Sales & Stock Reports</span>
                 <span>&rarr;</span>

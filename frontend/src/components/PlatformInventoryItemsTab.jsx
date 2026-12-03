@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import platformService from '../services/platformService';
 import { extractApiError } from '../utils/apiError';
@@ -7,6 +8,7 @@ const PAGE_SIZE = 10;
 
 export default function PlatformInventoryItemsTab({ hospitalType = null }) {
   const { success, error: toastError } = useToast();
+  const confirm = useConfirm();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -105,9 +107,11 @@ export default function PlatformInventoryItemsTab({ hospitalType = null }) {
 
   const handleDelete = async (item) => {
     if (
-      !window.confirm(
-        `Are you sure you want to delete ${item.name}? This will prevent new hospital service mappings, but won't delete existing records.`
-      )
+      !(await confirm({
+        title: `Delete ${item.name}?`,
+        message: 'Facilities can no longer map new services to it. Existing records are kept.',
+        confirmLabel: 'Delete item',
+      }))
     ) {
       return;
     }
@@ -196,7 +200,7 @@ export default function PlatformInventoryItemsTab({ hospitalType = null }) {
           <button
             type="button"
             onClick={openCreate}
-            className="flex-1 sm:flex-none px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition text-sm font-semibold flex items-center justify-center gap-1"
+            className="flex-1 sm:flex-none px-4 py-2 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition text-sm font-semibold flex items-center justify-center gap-1"
           >
             + Add Master Item
           </button>
@@ -392,7 +396,7 @@ export default function PlatformInventoryItemsTab({ hospitalType = null }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-lg transition text-sm font-semibold disabled:opacity-50"
+                  className="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg transition text-sm font-semibold disabled:opacity-50"
                 >
                   {submitting ? 'Saving...' : 'Save Item'}
                 </button>

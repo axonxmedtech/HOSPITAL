@@ -105,11 +105,15 @@ const DataTable = ({
     </ul>
   );
 
+  // Only the table scrolls sideways (never the pagination under it), and the Actions column is
+  // pinned to the right edge so its menu is reachable without scrolling (audit: doctor OPD list
+  // and Super Admin hospitals had their first / last column cut off at 1440px).
+  const isActions = (column) => /action/i.test(String(column.id || ''));
   return (
-    <div className="overflow-x-auto">
-      <div className="inline-block min-w-full align-middle">
+    <div>
+      <div className="min-w-full align-middle">
         {cards || (
-          <div className="overflow-hidden border border-neutral-200 rounded-xl shadow-soft">
+          <div className="overflow-x-auto border border-neutral-200 rounded-xl shadow-soft">
             <table className="min-w-full divide-y divide-neutral-200">
               <thead className="bg-neutral-50">
                 {table.getHeaderGroups().map((headerGroup) => (
@@ -118,7 +122,7 @@ const DataTable = ({
                       <th
                         key={header.id}
                         scope="col"
-                        className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider"
+                        className={`px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap ${isActions(header.column) ? 'sticky right-0 bg-neutral-50 text-right' : ''}`}
                       >
                         {header.isPlaceholder
                           ? null
@@ -136,11 +140,11 @@ const DataTable = ({
                     Array.isArray(expandedRowIds) && expandedRowIds.includes(rowId);
                   return (
                     <React.Fragment key={row.id}>
-                      <tr className="hover:bg-neutral-50 transition-colors duration-200">
+                      <tr className="group hover:bg-neutral-50 transition-colors duration-200">
                         {row.getVisibleCells().map((cell) => (
                           <td
                             key={cell.id}
-                            className="px-4 py-3 whitespace-nowrap text-sm text-slate-700"
+                            className={`px-4 py-3 whitespace-nowrap text-sm text-slate-700 ${isActions(cell.column) ? 'sticky right-0 bg-white group-hover:bg-neutral-50 text-right' : ''}`}
                           >
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </td>
@@ -163,10 +167,11 @@ const DataTable = ({
 
         {/* Pagination Controls */}
         {pagination && (
-          <div className="bg-white px-6 py-3 border-t border-neutral-200 rounded-b-xl">
+          <div className="bg-white px-6 py-3 mt-2 rounded-xl">
             {/* Mobile */}
             <div className="flex justify-between sm:hidden">
               <button
+                type="button"
                 onClick={() => pagination.onPageChange(pagination.pageIndex - 1)}
                 disabled={pagination.pageIndex === 0}
                 className="relative inline-flex items-center px-4 py-2 border border-neutral-300 text-sm font-medium rounded-xl text-slate-700 bg-white hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -174,6 +179,7 @@ const DataTable = ({
                 Previous
               </button>
               <button
+                type="button"
                 onClick={() => pagination.onPageChange(pagination.pageIndex + 1)}
                 disabled={pagination.pageIndex >= pagination.pageCount - 1}
                 className="ml-3 relative inline-flex items-center px-4 py-2 border border-neutral-300 text-sm font-medium rounded-xl text-slate-700 bg-white hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -208,6 +214,7 @@ const DataTable = ({
                   aria-label="Pagination"
                 >
                   <button
+                    type="button"
                     onClick={() => pagination.onPageChange(pagination.pageIndex - 1)}
                     disabled={pagination.pageIndex === 0}
                     className="relative inline-flex items-center px-2 py-2 rounded-l-xl border border-neutral-300 bg-white text-sm font-medium text-slate-500 hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -231,6 +238,7 @@ const DataTable = ({
                     const i = windowStart + offset;
                     return (
                       <button
+                        type="button"
                         key={i}
                         onClick={() => pagination.onPageChange(i)}
                         className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium transition-colors ${
@@ -244,6 +252,7 @@ const DataTable = ({
                     );
                   })}
                   <button
+                    type="button"
                     onClick={() => pagination.onPageChange(pagination.pageIndex + 1)}
                     disabled={pagination.pageIndex >= pagination.pageCount - 1}
                     className="relative inline-flex items-center px-2 py-2 rounded-r-xl border border-neutral-300 bg-white text-sm font-medium text-slate-500 hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"

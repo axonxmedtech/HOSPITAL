@@ -29,6 +29,8 @@ public class ScheduleSurgeryRequest {
     @Size(max = 100, message = "Anaesthetist name is too long")
     @NoEmoji
     private String anaesthetistName; // optional free-text anaesthetist present for the surgery
+    private java.math.BigDecimal surgeonFee;       // optional: billed to the IPD bill on completion
+    private java.math.BigDecimal anaesthetistFee;  // optional: billed to the IPD bill on completion
 
     @NotNull(message = "Scheduled time is required")
     private LocalDateTime scheduledAt; // required

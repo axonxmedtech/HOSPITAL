@@ -75,8 +75,8 @@ public class MedicineStockBatch {
     @Column(name = "current_quantity", nullable = false)
     private Integer currentQuantity = 0;
 
-    @Column(name = "unit_price")
-    private Double unitPrice;
+    @Column(name = "unit_price", precision = 12, scale = 2) // exact money, not a double (audit 2.2)
+    private java.math.BigDecimal unitPrice;
 
     /** Soft-disable a lot (recall, quarantine) without deleting its history. */
     @Column(name = "is_active", nullable = false)

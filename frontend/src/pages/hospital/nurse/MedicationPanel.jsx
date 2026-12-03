@@ -507,9 +507,10 @@ const MedicationPanel = ({ admissionId, readOnly = false }) => {
               )}
               <div className="flex justify-end pt-2">
                 <button
+                  type="button"
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+                  className={`px-4 py-2 text-sm font-semibold text-white rounded-lg ${submitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
                 >
                   {submitting ? 'Saving…' : 'Record Administration'}
                 </button>

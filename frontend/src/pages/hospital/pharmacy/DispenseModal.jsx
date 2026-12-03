@@ -182,9 +182,7 @@ const DispenseModal = ({ prescription, onClose, onDispensed }) => {
                   onChange={(e) => setSelectedMedicineId(e.target.value)}
                   className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
                 >
-                  <option value="">
-                    {loadingMedicines ? 'Loading…' : 'Select a medicine'}
-                  </option>
+                  <option value="">{loadingMedicines ? 'Loading…' : 'Select a medicine'}</option>
                   {medicines.map((m) => (
                     <option key={m.medicineId} value={m.medicineId}>
                       {m.name}
@@ -273,7 +271,7 @@ const DispenseModal = ({ prescription, onClose, onDispensed }) => {
             <button
               type="submit"
               disabled={!canSubmit}
-              className="px-4 py-2 text-sm rounded bg-gray-900 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 text-sm rounded bg-sky-700 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? 'Dispensing…' : 'Dispense'}
             </button>

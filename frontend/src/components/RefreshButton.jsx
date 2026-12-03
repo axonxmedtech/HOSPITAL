@@ -3,6 +3,7 @@ import React from 'react';
 const RefreshButton = ({ onRefresh, loading = false }) => {
   return (
     <button
+      type="button"
       onClick={onRefresh}
       disabled={loading}
       className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"

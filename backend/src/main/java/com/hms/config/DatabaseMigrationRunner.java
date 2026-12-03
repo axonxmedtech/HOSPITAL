@@ -287,7 +287,7 @@ public class DatabaseMigrationRunner {
         addColumnIfMissing("ot_recovery_episodes", "recovery_bay_id", BIGINT_NULL);
         ensureMedicineStockTables(); // INV-2/3 — batch-aware medicine stock + append-only ledger
         addColumnIfMissing(PRESCRIPTIONS_TABLE, "medicine_id", BIGINT_NULL);
-        addColumnIfMissing("medicine_purchases", "batch_number", "VARCHAR(100) NULL");
+        addColumnIfMissing("medicine_purchase", "batch_number", "VARCHAR(100) NULL");
         addColumnIfMissing(PRESCRIPTIONS_TABLE, "food_timing", VARCHAR_20_NULL); // V15
         ensureOpdIdempotencyTable(); // V16 — one OPD registration per logical submission
 
@@ -326,6 +326,14 @@ public class DatabaseMigrationRunner {
         ensureRequestIdempotencyTable(); // V50 — idempotent IPD prescriptions / lab orders
         ensureTenantNumberSequences(); // V51 — per-hospital PAT / BIL numbers
         ensureLegalTables(); // V52 — legal documents + acceptances
+        ensurePatientPrivacyTables(); // V53 — patient privacy notice + consent
+        ensurePrivacyRequestTables(); // V54 — patient rights requests + grievances
+        ensureSecurityIncidentTables(); // V55 — breach register + facility notices
+        addColumnIfMissing("ot_rooms", "charge_per_hour", DECIMAL_10_2_NULL); // V56 — OT charges
+        addColumnIfMissing(SURGERIES_TABLE, "surgeon_fee", DECIMAL_10_2_NULL); // V56
+        addColumnIfMissing(SURGERIES_TABLE, "anaesthetist_fee", DECIMAL_10_2_NULL); // V56
+        ensurePerFacilityNumbers(); // V57 — opd.hospital_id, per-facility OPD case numbers
+        ensureUnitPricesAreDecimal(); // V58 — unit prices as exact money
         
         // Bilingual consultation instructions & statements
         addColumnIfMissing(HOSPITAL_SETTINGS_TABLE, "default_consultation_language", "VARCHAR(10) NOT NULL DEFAULT 'EN'");
@@ -3218,6 +3226,51 @@ public class DatabaseMigrationRunner {
         }
     }
 
+    /** V58: unit prices DOUBLE → DECIMAL(12,2); only where the table exists and is still DOUBLE. */
+    private void ensureUnitPricesAreDecimal() {
+        for (String table : java.util.List.of("medicines", "medicine_stock_batches", "medicine_purchase",
+                "hospital_inventory", "hospital_inventory_purchase")) {
+            try {
+                Integer stillDouble = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM information_schema.COLUMNS "
+                        + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'unit_price' "
+                        + "AND DATA_TYPE IN ('double', 'float')", Integer.class, table);
+                if (stillDouble != null && stillDouble > 0) {
+                    jdbcTemplate.execute("ALTER TABLE " + table + " MODIFY COLUMN unit_price DECIMAL(12,2) NULL");
+                    log.info("DB migration applied: {}.unit_price is now DECIMAL(12,2)", table);
+                }
+            } catch (Exception e) {
+                log.warn("DB migration skipped ({}.unit_price to DECIMAL): {}", table, e.getMessage());
+            }
+        }
+    }
+
+    /** V57: per-facility record numbers. Same steps as the Flyway script, each idempotent. */
+    private void ensurePerFacilityNumbers() {
+        try {
+            addColumnIfMissing("opd", "hospital_id", BIGINT_NULL);
+            int filled = jdbcTemplate.update("UPDATE opd o JOIN patients p ON p.id = o.patient_id "
+                    + "SET o.hospital_id = p.hospital_id WHERE o.hospital_id IS NULL");
+            if (filled > 0) log.info("DB migration applied: opd.hospital_id backfilled for {} visits", filled);
+            for (String idx : jdbcTemplate.queryForList(
+                    "SELECT s.INDEX_NAME FROM information_schema.STATISTICS s WHERE s.TABLE_SCHEMA = DATABASE() "
+                            + "AND s.TABLE_NAME = 'opd' AND s.COLUMN_NAME = 'case_id' AND s.NON_UNIQUE = 0 "
+                            + "AND s.INDEX_NAME <> 'uk_opd_hospital_case_id' AND (SELECT COUNT(*) FROM "
+                            + "information_schema.STATISTICS c WHERE c.TABLE_SCHEMA = s.TABLE_SCHEMA AND "
+                            + "c.TABLE_NAME = s.TABLE_NAME AND c.INDEX_NAME = s.INDEX_NAME) = 1", String.class)) {
+                jdbcTemplate.execute("ALTER TABLE opd DROP INDEX `" + idx.replace("`", "") + "`");
+                log.info("DB migration applied: dropped platform-wide unique index {} on opd.case_id", idx);
+            }
+            Integer perFacility = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM information_schema.STATISTICS "
+                    + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'opd' AND INDEX_NAME = 'uk_opd_hospital_case_id'",
+                    Integer.class);
+            if (perFacility != null && perFacility == 0) {
+                jdbcTemplate.execute("ALTER TABLE opd ADD UNIQUE KEY uk_opd_hospital_case_id (hospital_id, case_id)");
+            }
+        } catch (Exception e) {
+            log.warn("DB migration skipped (per-facility numbers): {}", e.getMessage());
+        }
+    }
+
     private void addColumnIfMissing(String table, String column, String definition) {
         try {
             Integer count = jdbcTemplate.queryForObject(
@@ -3812,6 +3865,162 @@ public class DatabaseMigrationRunner {
                     + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
         } catch (Exception e) {
             log.warn("DB migration skipped (legal tables): {}", e.getMessage());
+        }
+    }
+
+
+    /** V53: patient privacy notice, consent history and grievance officer (DPDP Phase 2). */
+    private void ensurePatientPrivacyTables() {
+        try {
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS patient_privacy_notices ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " version INT NOT NULL,"
+                    + " content_en LONGTEXT NOT NULL,"
+                    + " content_hi LONGTEXT NULL,"
+                    + " content_mr LONGTEXT NULL,"
+                    + " content_hash VARCHAR(64) NULL,"
+                    + " status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',"
+                    + " change_summary VARCHAR(500) NULL,"
+                    + " created_by VARCHAR(255) NULL,"
+                    + " created_at DATETIME(6) NOT NULL,"
+                    + " published_by VARCHAR(255) NULL,"
+                    + " published_at DATETIME(6) NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_patient_notice_hospital_version (hospital_id, version),"
+                    + " KEY idx_patient_notice_hospital_status (hospital_id, status)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS patient_consents ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " patient_id BIGINT NOT NULL,"
+                    + " notice_id BIGINT NULL,"
+                    + " notice_version INT NULL,"
+                    + " content_hash VARCHAR(64) NULL,"
+                    + " status VARCHAR(20) NOT NULL,"
+                    + " given_by VARCHAR(20) NULL,"
+                    + " guardian_name VARCHAR(120) NULL,"
+                    + " guardian_relation VARCHAR(60) NULL,"
+                    + " method VARCHAR(20) NULL,"
+                    + " language VARCHAR(5) NULL,"
+                    + " note VARCHAR(500) NULL,"
+                    + " recorded_by VARCHAR(255) NULL,"
+                    + " recorded_by_role VARCHAR(40) NULL,"
+                    + " ip_address VARCHAR(45) NULL,"
+                    + " recorded_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " KEY idx_patient_consents_patient (hospital_id, patient_id, id)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS hospital_privacy_settings ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " grievance_officer_name VARCHAR(120) NULL,"
+                    + " grievance_officer_email VARCHAR(255) NULL,"
+                    + " grievance_officer_phone VARCHAR(30) NULL,"
+                    + " updated_by VARCHAR(255) NULL,"
+                    + " updated_at DATETIME(6) NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_hospital_privacy_settings (hospital_id)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+        } catch (Exception e) {
+            log.warn("DB migration skipped (patient privacy tables): {}", e.getMessage());
+        }
+    }
+
+
+    /** V54: patients' rights requests and grievances with history (DPDP Phase 3). */
+    private void ensurePrivacyRequestTables() {
+        try {
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS privacy_requests ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " patient_id BIGINT NULL,"
+                    + " request_type VARCHAR(20) NOT NULL,"
+                    + " status VARCHAR(20) NOT NULL DEFAULT 'OPEN',"
+                    + " requester_name VARCHAR(120) NOT NULL,"
+                    + " requester_relation VARCHAR(60) NULL,"
+                    + " requester_contact VARCHAR(120) NULL,"
+                    + " details VARCHAR(2000) NOT NULL,"
+                    + " nominee_name VARCHAR(120) NULL,"
+                    + " nominee_relation VARCHAR(60) NULL,"
+                    + " nominee_contact VARCHAR(120) NULL,"
+                    + " received_at DATETIME(6) NOT NULL,"
+                    + " due_at DATETIME(6) NOT NULL,"
+                    + " resolution VARCHAR(2000) NULL,"
+                    + " closed_by VARCHAR(255) NULL,"
+                    + " closed_at DATETIME(6) NULL,"
+                    + " created_by VARCHAR(255) NULL,"
+                    + " created_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " KEY idx_privacy_requests_hospital_status (hospital_id, status, due_at),"
+                    + " KEY idx_privacy_requests_patient (hospital_id, patient_id)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS privacy_request_events ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " request_id BIGINT NOT NULL,"
+                    + " from_status VARCHAR(20) NULL,"
+                    + " to_status VARCHAR(20) NOT NULL,"
+                    + " note VARCHAR(2000) NULL,"
+                    + " performed_by VARCHAR(255) NULL,"
+                    + " performed_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " KEY idx_privacy_request_events_request (hospital_id, request_id, id)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+        } catch (Exception e) {
+            log.warn("DB migration skipped (privacy request tables): {}", e.getMessage());
+        }
+    }
+
+
+    /** V55: breach register, incident history and facility notices (DPDP Phase 4). */
+    private void ensureSecurityIncidentTables() {
+        try {
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS security_incident_events ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " incident_id BIGINT NOT NULL,"
+                    + " hospital_id BIGINT NULL,"
+                    + " event_type VARCHAR(40) NOT NULL,"
+                    + " note VARCHAR(4000) NULL,"
+                    + " performed_by VARCHAR(255) NULL,"
+                    + " performed_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " KEY idx_security_incident_events (incident_id, id)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS incident_facility_notices ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " incident_id BIGINT NOT NULL,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " message VARCHAR(4000) NOT NULL,"
+                    + " notified_by VARCHAR(255) NULL,"
+                    + " notified_at DATETIME(6) NOT NULL,"
+                    + " acknowledged_by VARCHAR(255) NULL,"
+                    + " acknowledged_at DATETIME(6) NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_incident_facility (incident_id, hospital_id),"
+                    + " KEY idx_incident_notices_hospital (hospital_id, id)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS deadline_alerts ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " kind VARCHAR(30) NOT NULL,"
+                    + " ref_id BIGINT NOT NULL,"
+                    + " stage VARCHAR(20) NOT NULL,"
+                    + " sent_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_deadline_alert (kind, ref_id, stage),"
+                    + " KEY idx_deadline_alerts_hospital (hospital_id)"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+        } catch (Exception e) {
+            log.warn("DB migration skipped (security incident tables): {}", e.getMessage());
         }
     }
 

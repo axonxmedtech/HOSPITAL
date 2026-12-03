@@ -74,11 +74,20 @@ class ClinicPharmacyIsolationTest {
             // Legacy patient import: bulk registration into the same register PatientController
             // serves. Reachable from /clinic, never /pharmacy, for the same reason as documents.
             "PatientImportController",
+            // Patient privacy notice and consent (DPDP): clinics register patients too. Reachable
+            // from /clinic; from /pharmacy only the grievance-officer settings (printed on the
+            // pharmacy tax invoice) -- a pharmacy holds no patient register.
+            "PatientPrivacyController",
+            // Patients' rights requests and grievances (DPDP): /clinic too, never /pharmacy.
+            "PrivacyRequestController",
             "HospitalAuditController",
             // Legal documents every staff login accepts (Terms, DPA, Privacy Policy). Each tenant
             // type signs the same platform contract; reads only the caller's own record.
             "LegalAcceptanceController",
             "HospitalAuthController",
+            // A facility's own breach register and AxonX's security notices: every tenant type
+            // processes personal data, so /clinic and /pharmacy too. Admin-only, own facility only.
+            "HospitalIncidentController",
             "HospitalFeeController",
             "HospitalInventoryController",
             "HospitalServiceController",

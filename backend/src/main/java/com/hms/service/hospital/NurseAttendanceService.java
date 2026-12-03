@@ -48,7 +48,7 @@ public class NurseAttendanceService {
         }
         NurseProfile p = nurseProfileRepository.findById(req.getNurseProfileId())
                 .orElseThrow(() -> new IllegalArgumentException("Nurse not found"));
-        if (!hospitalId.equals(p.getHospitalId())) throw new UnauthorizedException("Nurse belongs to another hospital");
+        if (!hospitalId.equals(p.getHospitalId())) throw new com.hms.exception.ResourceNotFoundException("Nurse not found");
         if (!AttendanceStatus.isValid(req.getStatus())) throw new IllegalArgumentException("Invalid attendance status");
         nurseInchargeGuard.assertWardAccess(p.getWardId());
 

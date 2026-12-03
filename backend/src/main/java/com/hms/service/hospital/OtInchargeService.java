@@ -22,6 +22,10 @@ import org.slf4j.LoggerFactory;
 
 @Service
 public class OtInchargeService {
+    // Per-facility record numbers (PAT1, OPD-1, DOC1 …): see TenantNumberService.
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hms.service.hospital.TenantNumberService tenantNumbers;
+
 
     // Setter-injected so every existing construction of this service keeps working; absent in
     // plain unit tests, where no plan limit applies.
@@ -79,6 +83,8 @@ public class OtInchargeService {
         otIncharge.setHospitalId(hospitalId);
         otIncharge.setIsActive(true);
 
+        // OTI1, OTI2 … counted within this facility (it was a random USR number).
+        otIncharge.setCustomId(tenantNumbers.next(hospitalId, com.hms.service.hospital.TenantNumberService.Kind.OT_INCHARGE));
         User saved = userRepository.save(otIncharge);
 
         // Create OT Incharge profile record
@@ -124,10 +130,10 @@ public class OtInchargeService {
                 .orElseThrow(() -> new ResourceNotFoundException(OT_INCHARGE_NOT_FOUND));
 
         if (!user.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: User belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("User not found");
         }
         if (!"OT_INCHARGE".equals(user.getRole())) {
-            throw new UnauthorizedException("Target user is not an OT Incharge");
+            throw new com.hms.exception.ResourceNotFoundException("OT in-charge not found");
         }
 
         user.setIsActive(false);
@@ -153,10 +159,10 @@ public class OtInchargeService {
                 .orElseThrow(() -> new ResourceNotFoundException(OT_INCHARGE_NOT_FOUND));
 
         if (!user.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: User belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("User not found");
         }
         if (!"OT_INCHARGE".equals(user.getRole())) {
-            throw new UnauthorizedException("Target user is not an OT Incharge");
+            throw new com.hms.exception.ResourceNotFoundException("OT in-charge not found");
         }
         return user;
     }
@@ -172,10 +178,10 @@ public class OtInchargeService {
                 .orElseThrow(() -> new ResourceNotFoundException(OT_INCHARGE_NOT_FOUND));
 
         if (!user.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: User belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("User not found");
         }
         if (!"OT_INCHARGE".equals(user.getRole())) {
-            throw new UnauthorizedException("Target user is not an OT Incharge");
+            throw new com.hms.exception.ResourceNotFoundException("OT in-charge not found");
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -196,10 +202,10 @@ public class OtInchargeService {
                 .orElseThrow(() -> new ResourceNotFoundException(OT_INCHARGE_NOT_FOUND));
 
         if (!user.getHospitalId().equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: User belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("User not found");
         }
         if (!"OT_INCHARGE".equals(user.getRole())) {
-            throw new UnauthorizedException("Target user is not an OT Incharge");
+            throw new com.hms.exception.ResourceNotFoundException("OT in-charge not found");
         }
 
         user.setName(name);

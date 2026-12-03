@@ -111,6 +111,13 @@ public class Surgery {
     @Column(name = "anaesthetist_name", length = 255)
     private String anaesthetistName;
 
+    /** Fees billed to the IPD bill when the surgery completes; null = not charged here. */
+    @Column(name = "surgeon_fee", precision = 10, scale = 2)
+    private java.math.BigDecimal surgeonFee;
+
+    @Column(name = "anaesthetist_fee", precision = 10, scale = 2)
+    private java.math.BigDecimal anaesthetistFee;
+
     @Column(name = "scheduled_at")
     private LocalDateTime scheduledAt;
 

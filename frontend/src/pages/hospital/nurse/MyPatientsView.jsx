@@ -107,15 +107,15 @@ const MyPatientsView = ({ onOpenPatient, refreshKey }) => {
                 <td className="px-4 py-3 text-gray-500">{fmt(p.admissionDateTime)}</td>
                 <td className="px-4 py-3">
                   {p.admissionConfirmed ? (
-                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-green-100 text-green-700">
-                      ADMITTED
+                    <span className="px-2 py-0.5 text-xs font-semibold rounded-full whitespace-nowrap bg-green-100 text-green-700">
+                      Admitted
                     </span>
                   ) : (
                     <span
-                      className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800"
+                      className="px-2 py-0.5 text-xs font-semibold rounded-full whitespace-nowrap bg-amber-100 text-amber-800"
                       title="The patient is admitted and in the bed. The admission form still has to be completed (Complete Admission on the IPD case)."
                     >
-                      ADMITTED · FORM PENDING
+                      Form pending
                     </span>
                   )}
                   {p.surgeryStatus && (
@@ -129,15 +129,17 @@ const MyPatientsView = ({ onOpenPatient, refreshKey }) => {
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   {!p.admissionConfirmed && (
                     <button
+                      type="button"
                       onClick={() => setAdmitFormFor(p.ipdAdmissionId)}
-                      className="mr-2 px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                      className="mr-2 px-3 py-1 text-xs font-semibold rounded-lg bg-sky-700 text-white hover:bg-sky-800"
                     >
                       Complete Admission
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={() => onOpenPatient(p.ipdAdmissionId)}
-                    className="px-3 py-1 text-xs font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800"
+                    className="px-3 py-1 text-xs font-semibold rounded-lg bg-sky-700 text-white hover:bg-sky-800"
                   >
                     Open
                   </button>

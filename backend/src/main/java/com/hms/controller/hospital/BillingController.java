@@ -370,10 +370,10 @@ public class BillingController {
         // read another hospital's IPD bill — items, payments and patient — by admission id.
         Long ipdBillHospitalId = securityHelper.getCurrentHospitalId();
         List<Billing> bills = billingRepository.findByIpdAdmissionId(ipdId);
-        if (bills == null || bills.isEmpty()) return ResponseEntity.notFound().build();
+        if (bills == null || bills.isEmpty()) throw new com.hms.exception.ResourceNotFoundException("Bill not found");
         Billing found = bills.get(0);
         if (found.getHospitalId() == null || !found.getHospitalId().equals(ipdBillHospitalId)) {
-            return ResponseEntity.notFound().build();
+            throw new com.hms.exception.ResourceNotFoundException("Bill not found");
         }
         // Bed days missed while the server was down are added before the bill is shown.
         ipdAdmissionRepository.findByIdAndHospitalId(ipdId, ipdBillHospitalId)
@@ -601,7 +601,7 @@ public class BillingController {
     public ResponseEntity<?> createBill(@RequestBody CreateBillRequest req) {
         validateBillingAccess();
         if (req.patientId == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Patient ID is required"));
+            throw new IllegalArgumentException("Patient ID is required");
         }
         java.util.List<BillingItem> items = new java.util.ArrayList<>();
         if (req.items != null) {

@@ -120,7 +120,7 @@ export default function GiveExtraItem({
           type="button"
           onClick={submit}
           disabled={saving || !name || tooMany || Number(quantity) < 1}
-          className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-gray-900 text-white disabled:opacity-50"
+          className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-sky-700 text-white disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Give'}
         </button>

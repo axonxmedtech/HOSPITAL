@@ -107,7 +107,7 @@ public class SugarChartService {
         SugarChartEntry e = repository.findByPublicId(publicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sugar chart entry not found"));
         if (!hospitalId.equals(e.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: entry belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Entry not found");
         }
         if (!e.getNurseUserId().equals(securityHelper.getCurrentUserId())) {
             throw new AccessDeniedException("Only the author can modify this entry");
@@ -133,7 +133,7 @@ public class SugarChartService {
         IpdAdmission admission = ipdAdmissionRepository.findById(ipdAdmissionId)
                 .orElseThrow(() -> new IllegalArgumentException("IPD admission not found"));
         if (!hospitalId.equals(admission.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: admission belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Admission not found");
         }
         return admission;
     }

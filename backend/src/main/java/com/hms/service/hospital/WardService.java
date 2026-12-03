@@ -47,6 +47,8 @@ public class WardService {
     private final BedReservationService bedReservationService;
     private final com.hms.repository.IcuWardRepository icuWardRepository;
     private final com.hms.repository.BedStatusAuditRepository bedStatusAuditRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TheatreWards theatreWards;
 
     public WardService(WardRepository wardRepository, BedRepository bedRepository,
                        SecurityContextHelper securityHelper,
@@ -134,10 +136,23 @@ public class WardService {
         return req.getWards().stream().map(this::createWard).collect(Collectors.toList());
     }
 
+    private java.util.Set<Long> theatreIds(Long hospitalId) {
+        return theatreWards == null ? java.util.Set.of() : theatreWards.ids(hospitalId);
+    }
+
+    private WardResponse toResponse(Ward w, java.util.Set<Long> theatres) {
+        WardResponse r = toResponse(w);
+        boolean theatre = theatres.contains(w.getWardId());
+        r.setTheatre(theatre);
+        if (theatre) r.setStaffed(true); // a theatre needs no ward in-charge
+        return r;
+    }
+
     public List<WardResponse> getAllWards() {
         Long hospitalId = securityHelper.getCurrentHospitalId();
+        java.util.Set<Long> theatres = theatreIds(hospitalId);
         return wardRepository.findGeneralWardsByHospitalId(hospitalId)
-                .stream().map(this::toResponse).collect(Collectors.toList());
+                .stream().map(w -> toResponse(w, theatres)).toList();
     }
 
     /**
@@ -147,9 +162,11 @@ public class WardService {
      */
     public List<WardResponse> getWardsForAdmission() {
         Long hospitalId = securityHelper.getCurrentHospitalId();
+        java.util.Set<Long> theatres = theatreIds(hospitalId);
 
         return wardRepository.findByHospitalId(hospitalId)
                 .stream()
+                .filter(w -> !theatres.contains(w.getWardId())) // a theatre is not an admission ward
                 .filter(w -> bedRepository.findByWardIdAndHospitalId(w.getWardId(), hospitalId).stream()
                         .anyMatch(b -> com.hms.entity.BedStatus.AVAILABLE.equalsIgnoreCase(b.getStatus())))
                 .map(this::toResponse).collect(Collectors.toList());

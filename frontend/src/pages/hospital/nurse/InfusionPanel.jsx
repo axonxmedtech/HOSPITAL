@@ -310,7 +310,7 @@ const InfusionPanel = ({ admissionId, readOnly = false, refreshKey = 0 }) => {
                   type="button"
                   onClick={() => submitCorrection(r)}
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
                 >
                   {submitting ? 'Saving…' : 'Save correction'}
                 </button>
@@ -464,7 +464,7 @@ const InfusionPanel = ({ admissionId, readOnly = false, refreshKey = 0 }) => {
                 type="button"
                 onClick={() => submitTitration(infusion)}
                 disabled={submitting}
-                className="px-4 py-2 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
               >
                 {submitting ? 'Saving…' : 'Record rate change'}
               </button>
@@ -595,7 +595,7 @@ const InfusionPanel = ({ admissionId, readOnly = false, refreshKey = 0 }) => {
               type="button"
               onClick={submitStart}
               disabled={submitting}
-              className="px-5 py-2 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+              className="px-5 py-2 rounded-lg text-sm font-semibold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
             >
               {submitting ? 'Saving…' : 'Start'}
             </button>

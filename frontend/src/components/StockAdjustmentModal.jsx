@@ -51,7 +51,11 @@ const StockAdjustmentModal = ({ isOpen, onClose, item, onAdjustmentComplete }) =
               {item.medicine?.medicineName} • Batch: {item.batchNumber}
             </p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
@@ -156,7 +160,7 @@ const StockAdjustmentModal = ({ isOpen, onClose, item, onAdjustmentComplete }) =
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`flex-1 py-3 text-white text-sm font-bold rounded-lg transition-all ${isSubmitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-200'}`}
+              className={`flex-1 py-3 text-white text-sm font-bold rounded-lg transition-all ${isSubmitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800 shadow-lg shadow-blue-200'}`}
             >
               {isSubmitting ? 'Processing...' : 'Apply Adjustment'}
             </button>

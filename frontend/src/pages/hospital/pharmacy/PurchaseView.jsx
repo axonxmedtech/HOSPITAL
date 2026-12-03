@@ -128,7 +128,7 @@ function PaymentModal({ invoice, onClose, onSaved }) {
           <button
             type="submit"
             disabled={saving || Boolean(problem)}
-            className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-sky-700 text-white text-sm font-semibold disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Record payment'}
           </button>
@@ -311,8 +311,9 @@ const PurchaseView = ({ refreshKey = 0 }) => {
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setIsFormOpen(true)}
-          className="px-6 py-3 bg-gray-900 text-white rounded-xl text-sm font-bold shadow-xl hover:shadow-gray-200 hover:-translate-y-0.5 transition-all flex items-center gap-2 active:scale-95"
+          className="px-6 py-3 bg-sky-700 text-white rounded-xl text-sm font-bold shadow-xl hover:shadow-gray-200 hover:-translate-y-0.5 transition-all flex items-center gap-2 active:scale-95"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -397,9 +398,10 @@ const PurchaseView = ({ refreshKey = 0 }) => {
                     <td className="px-6 py-4 text-center">
                       {inv.postingStatus === 'DRAFT' ? (
                         <button
+                          type="button"
                           onClick={() => handlePostDraft(inv.id)}
                           disabled={!!postingId}
-                          className={`px-3 py-1 text-white text-[10px] font-bold rounded-md transition-colors flex items-center gap-1.5 ${postingId === inv.id ? 'bg-gray-400 cursor-not-allowed' : postingId ? 'bg-gray-300 cursor-not-allowed' : 'bg-gray-900 hover:bg-gray-800'}`}
+                          className={`px-3 py-1 text-white text-[10px] font-bold rounded-md transition-colors flex items-center gap-1.5 ${postingId === inv.id ? 'bg-gray-400 cursor-not-allowed' : postingId ? 'bg-gray-300 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800'}`}
                         >
                           {postingId === inv.id && (
                             <svg

@@ -5,7 +5,6 @@ import com.hms.dto.UpdateTaskStatusRequest;
 import com.hms.entity.IpdAdmission;
 import com.hms.entity.ManualTask;
 import com.hms.entity.User;
-import com.hms.exception.UnauthorizedException;
 import com.hms.repository.IpdAdmissionRepository;
 import com.hms.repository.ManualTaskRepository;
 import com.hms.repository.UserRepository;
@@ -111,7 +110,7 @@ class ManualTaskServiceTest {
         when(ipdAdmissionRepository.findById(50L)).thenReturn(Optional.of(otherAdmission));
 
         assertThatThrownBy(() -> service.createTask(req))
-                .isInstanceOf(UnauthorizedException.class);
+                .isInstanceOf(com.hms.exception.ResourceNotFoundException.class);
     }
 
     @Test

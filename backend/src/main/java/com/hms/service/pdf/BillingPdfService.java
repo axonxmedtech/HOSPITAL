@@ -41,6 +41,9 @@ public class BillingPdfService {
     @Autowired
     private PdfLayoutHelper helper;
 
+    @Autowired
+    private com.hms.repository.HospitalPrivacySettingsRepository privacySettingsRepository;
+
     public ByteArrayInputStream generateBillingReceiptPdf(Hospital hospital, Patient patient, Billing billing) {
         // Redesigned PDF to look exactly like a premium pre-printed receipt with a fixed bottom section
         Document document = new Document(PageSize.A4, 36, 36, 36, 180);
@@ -515,6 +518,26 @@ public class BillingPdfService {
     }
 
     /**
+     * The DPDP notice a pharmacy customer gets with the bill: why their name is kept and whom to
+     * ask. Names the facility's grievance officer when one is set (Settings), else the counter.
+     */
+    String customerPrivacyLine(Hospital hospital) {
+        String contact = "the pharmacist at the counter";
+        try {
+            var s = hospital == null ? null : privacySettingsRepository.findByHospitalId(hospital.getId()).orElse(null);
+            if (s != null && s.getGrievanceOfficerName() != null) {
+                contact = s.getGrievanceOfficerName()
+                        + (s.getGrievanceOfficerPhone() != null ? ", " + s.getGrievanceOfficerPhone() : "")
+                        + (s.getGrievanceOfficerEmail() != null ? ", " + s.getGrievanceOfficerEmail() : "");
+            }
+        } catch (RuntimeException e) {
+            // A missing setting never stops a bill from printing.
+        }
+        return "Privacy: your name and prescription details are kept only for this bill and the records "
+                + "pharmacy law requires. To see, correct or ask about them, contact " + contact + ".";
+    }
+
+    /**
      * Pharmacy tax invoice. Carries what a pharmacy bill must show in India: the shop's name,
      * address, GSTIN and drug licence number; a consecutive invoice number; per line the HSN code,
      * batch, expiry, MRP, rate, discount and GST rate; the taxable value with CGST and SGST; and
@@ -621,7 +644,8 @@ public class BillingPdfService {
             PdfPTable fTable = new PdfPTable(2);
             fTable.setTotalWidth(523f);
             fTable.setWidths(new float[]{3.5f, 2.5f});
-            PdfPCell note = new PdfPCell(new Phrase("Medicines once sold are refunded only as per pharmacy policy.", small));
+            PdfPCell note = new PdfPCell(new Phrase("Medicines once sold are refunded only as per pharmacy policy.\n"
+                    + customerPrivacyLine(hospital), small));
             note.setBorder(Rectangle.NO_BORDER);
             note.setVerticalAlignment(Element.ALIGN_BOTTOM);
             fTable.addCell(note);

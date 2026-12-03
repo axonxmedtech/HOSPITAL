@@ -38,6 +38,7 @@ class AppointmentServiceNewPatientTest {
     // before handing it over, so the insert is stubbed to hand the same instance back.
     @Mock PatientRegistrar patientRegistrar;
     @Mock com.hms.service.hospital.PatientDuplicateFinder patientDuplicateFinder;
+    @Mock com.hms.service.hospital.privacy.PatientConsentService patientConsentService;
 
     @InjectMocks AppointmentService service;
 

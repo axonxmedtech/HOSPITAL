@@ -26,17 +26,23 @@ public final class ApiErrors {
     }
 
     public static ResponseEntity<Object> handle(Exception e) {
-        if (e instanceof IllegalArgumentException) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(e.getMessage()));
+        // Same body as GlobalExceptionHandler (audit 2.4): {success:false, code, error, message, requestId}.
+        if (e instanceof IllegalArgumentException) return body(com.hms.exception.ErrorCode.VALIDATION_ERROR, e.getMessage());
+        if (e instanceof ResourceNotFoundException) return body(com.hms.exception.ErrorCode.RESOURCE_NOT_FOUND, e.getMessage());
+        if (e instanceof UnauthorizedException) return body(com.hms.exception.ErrorCode.AUTHENTICATION_ERROR, e.getMessage());
+        // A role refusal caught here used to fall through to the generic 500.
+        if (e instanceof org.springframework.security.access.AccessDeniedException) {
+            return body(com.hms.exception.ErrorCode.AUTHORIZATION_ERROR,
+                    e.getMessage() == null ? "Access Denied" : e.getMessage());
         }
-        if (e instanceof ResourceNotFoundException) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(e.getMessage()));
-        }
-        if (e instanceof UnauthorizedException) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error(e.getMessage()));
-        }
+        if (e instanceof com.hms.exception.ConflictException) return body(com.hms.exception.ErrorCode.CONFLICT, e.getMessage());
         log.error("Unhandled error at controller boundary", e);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error("An unexpected error occurred. Please try again or contact support."));
+        return body(com.hms.exception.ErrorCode.UNEXPECTED_ERROR,
+                "An unexpected error occurred. Please try again or contact support.");
+    }
+
+    private static ResponseEntity<Object> body(com.hms.exception.ErrorCode code, String message) {
+        return ResponseEntity.status(code.status()).body(com.hms.dto.ApiErrorResponse.of(code, message,
+                com.hms.filter.CorrelationIdFilter.currentId()));
     }
 }

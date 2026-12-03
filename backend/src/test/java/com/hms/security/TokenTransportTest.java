@@ -117,10 +117,36 @@ class TokenTransportTest {
         assertThat(withQuery).as("unauthenticated").isEqualTo(401);
     }
 
-    // ── WebSocket: the query string is the only transport a browser has ───────
+    // ── WebSocket: a one-time ticket in the query string, never the login token (audit 2.7) ──
+    @Autowired WsTicketService tickets;
+
     @Test
-    void theWebSocketHandshakeAcceptsAQueryStringToken() throws Exception {
+    void theWebSocketHandshakeAcceptsAOneTimeTicket() throws Exception {
         assertThat(openSocket(token)).as("a live session may open a socket").isTrue();
+    }
+
+    @Test
+    void theLoginTokenItselfNoLongerOpensASocket() throws Exception {
+        assertThat(openUrl("?token=" + token)).as("the JWT must never be accepted in the URL").isFalse();
+    }
+
+    @Test
+    void aTicketOpensOneSocketOnly() throws Exception {
+        String ticket = tickets.issue(token);
+        assertThat(openUrl("?ticket=" + ticket)).isTrue();
+        assertThat(openUrl("?ticket=" + ticket)).as("a logged ticket is already spent").isFalse();
+    }
+
+    @Test
+    void aLoggedInCallerGetsATicketFromTheApi() throws Exception {
+        org.springframework.http.HttpHeaders h = new org.springframework.http.HttpHeaders();
+        h.setBearerAuth(token);
+        org.springframework.http.ResponseEntity<java.util.Map> res = rest.exchange("/auth/ws-ticket",
+                HttpMethod.POST, new org.springframework.http.HttpEntity<>(h), java.util.Map.class);
+        assertThat(res.getStatusCode().value()).isEqualTo(200);
+        String ticket = String.valueOf(res.getBody().get("ticket"));
+        assertThat(ticket).isNotBlank().doesNotContain(token);
+        assertThat(openUrl("?ticket=" + ticket)).isTrue();
     }
 
     @Test
@@ -158,8 +184,12 @@ class TokenTransportTest {
 
     /** True if the handshake completed. A rejected handshake fails the future. */
     private boolean openSocket(String tok) throws Exception {
+        return openUrl(tok == null ? "" : "?ticket=" + tickets.issue(tok));
+    }
+
+    private boolean openUrl(String query) throws Exception {
         String base = rest.getRootUri().replaceFirst("^http", "ws");
-        String url = base + "/ws/hospital/" + hospital.getId() + (tok == null ? "" : "?token=" + tok);
+        String url = base + "/ws/hospital/" + hospital.getId() + query;
         WebSocket ws = null;
         try {
             ws = java.net.http.HttpClient.newHttpClient().newWebSocketBuilder()

@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import wardService from '../../services/wardService';
 import { extractApiError } from '../../utils/apiError';
-
-import { formatWhen } from '../../utils/date';
+import { formatDateTime, formatWhen } from '../../utils/date';
 /** "2026-11-22T10:00" for a datetime-local input, in local time. */
 const localInput = (d) => {
   const pad = (n) => String(n).padStart(2, '0');
@@ -11,14 +10,7 @@ const localInput = (d) => {
 };
 
 export const holdLabel = (b) =>
-  b?.reservedFor
-    ? `Reserved for ${b.reservedFor} until ${new Date(b.reservedUntil).toLocaleString(undefined, {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      })}`
-    : '';
+  b?.reservedFor ? `Reserved for ${b.reservedFor} until ${formatDateTime(b.reservedUntil)}` : '';
 
 /**
  * Holds a free bed for a planned admission. While the hold is in force only the reserved patient

@@ -270,7 +270,7 @@ public class NurseAssignmentService {
         User nurse = userRepository.findById(nurseUserId)
                 .orElseThrow(() -> new IllegalArgumentException("Nurse not found"));
         if (!hospitalId.equals(nurse.getHospitalId())) {
-            throw new UnauthorizedException("Nurse belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Nurse not found");
         }
         if (!"NURSE".equals(nurse.getRole()) || Boolean.FALSE.equals(nurse.getIsActive())) {
             throw new IllegalArgumentException("Target user is not an active nurse");
@@ -279,7 +279,7 @@ public class NurseAssignmentService {
 
     private void requireSameHospital(Long entityHospitalId, Long hospitalId) {
         if (entityHospitalId == null || !entityHospitalId.equals(hospitalId)) {
-            throw new UnauthorizedException("Access denied: resource belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Record not found");
         }
     }
 

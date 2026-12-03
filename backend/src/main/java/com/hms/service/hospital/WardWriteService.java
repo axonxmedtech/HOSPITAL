@@ -77,6 +77,13 @@ public class WardWriteService {
                 .orElseThrow(() -> new ResourceNotFoundException("Ward not found"));
     }
 
+    /** A nurse's name for the audit trail ("none" when no one), never a raw id or "null" (audit 2.13). */
+    private String nurseName(Long nurseProfileId, Long hospitalId) {
+        if (nurseProfileId == null) return "none";
+        return nurseProfileRepository.findByIdAndHospitalId(nurseProfileId, hospitalId)
+                .map(com.hms.entity.NurseProfile::getName).orElse("nurse #" + nurseProfileId);
+    }
+
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     public void setIncharge(Long wardId, Long inchargeNurseProfileId) {
         Long hospitalId = securityHelper.getCurrentHospitalId();
@@ -93,7 +100,8 @@ public class WardWriteService {
         ward.setInchargeNurseId(inchargeNurseProfileId);
         wardRepository.save(ward);
         auditLogService.logAction("WARD_INCHARGE_SET",
-                "Ward " + ward.getWardName() + " incharge " + previous + " -> " + inchargeNurseProfileId,
+                "Ward " + ward.getWardName() + " in-charge: " + nurseName(previous, hospitalId) + " → "
+                        + nurseName(inchargeNurseProfileId, hospitalId),
                 securityHelper.getCurrentUserEmail(), hospitalId, "WARD", String.valueOf(wardId), null);
         try {
             webSocketHandler.broadcast(hospitalId, "{\"type\":\"REFRESH_DATA\"}");

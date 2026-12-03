@@ -56,6 +56,7 @@ const colsFor = (count) => {
   if (count === 3) return 'grid-cols-1 sm:grid-cols-3';
   if (count === 4) return 'grid-cols-2 lg:grid-cols-4';
   if (count === 5) return 'grid-cols-2 md:grid-cols-3 xl:grid-cols-5';
+  if (count === 7) return 'grid-cols-2 md:grid-cols-4 xl:grid-cols-7';
   return 'grid-cols-2 md:grid-cols-3 xl:grid-cols-6';
 };
 
@@ -315,7 +316,8 @@ const AdminOverviewAnalytics = () => {
     if (data.pharmacy) {
       cards.push({
         key: 'pharmacy-sales',
-        label: 'Pharmacy Sales',
+        // A count of counter bills, not an amount.
+        label: 'Pharmacy bills',
         value: formatNumber(data.pharmacy.pharmacySales),
       });
     }
@@ -521,7 +523,7 @@ const AdminOverviewAnalytics = () => {
           <button
             type="button"
             onClick={() => load(range)}
-            className="mt-4 px-4 py-2 text-xs font-black uppercase tracking-widest bg-gray-900 text-white rounded"
+            className="mt-4 px-4 py-2 text-xs font-black uppercase tracking-widest bg-sky-700 text-white rounded"
           >
             Retry
           </button>

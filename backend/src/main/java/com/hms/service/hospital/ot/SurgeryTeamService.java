@@ -99,7 +99,7 @@ public class SurgeryTeamService {
         SurgeryTeamMember m = teamRepository.findById(memberId)
                 .orElseThrow(() -> new IllegalArgumentException("Team member not found"));
         if (!hospitalId.equals(m.getHospitalId()) || !surgeryId.equals(m.getSurgeryId())) {
-            throw new UnauthorizedException("Access denied");
+            throw new com.hms.exception.ResourceNotFoundException("Team member not found");
         }
         teamRepository.delete(m);
     }
@@ -123,7 +123,7 @@ public class SurgeryTeamService {
         Surgery s = surgeryRepository.findById(surgeryId)
                 .orElseThrow(() -> new IllegalArgumentException("Surgery not found"));
         if (!hospitalId.equals(s.getHospitalId())) {
-            throw new UnauthorizedException("Access denied: surgery belongs to another hospital");
+            throw new com.hms.exception.ResourceNotFoundException("Surgery not found");
         }
         return s;
     }
