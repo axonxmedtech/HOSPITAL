@@ -1,6 +1,8 @@
 import React, { useId } from 'react';
+import { consentChoiceError } from '../services/privacyService';
 import CharCountInput from './CharCountInput';
 import DobPicker from './DobPicker';
+import PrivacyConsentFields from './privacy/PrivacyConsentFields';
 
 /**
  * The patient form, as fields only — no modal chrome, no submit, no service call.
@@ -31,6 +33,15 @@ export const stripPatientPayload = (values) => {
   return payload;
 };
 
+/**
+ * Errors for a NEW patient's privacy-consent step (DPDP), merged into the form's own errors.
+ * Returns {} when the choice is complete. Only for creation: editing a patient has no consent step.
+ */
+export const consentErrors = (values) => {
+  const msg = consentChoiceError(values?.privacyConsent, values?.dateOfBirth);
+  return msg ? { privacyConsent: msg } : {};
+};
+
 /** Whole years between a "YYYY-MM-DD" date of birth and today. */
 const ageFrom = (dateOfBirth) => {
   const dob = new Date(dateOfBirth + 'T00:00:00');
@@ -41,7 +52,7 @@ const ageFrom = (dateOfBirth) => {
   return Math.max(0, now.getFullYear() - dob.getFullYear() - (beforeBirthday ? 1 : 0));
 };
 
-const PatientFormFields = ({ values = {}, errors = {}, onChange }) => {
+const PatientFormFields = ({ values = {}, errors = {}, onChange, withConsent = false }) => {
   // Unique per instance so an inline copy and a modal copy can never collide on the page.
   const genderId = useId();
   const insuranceId = useId();
@@ -167,6 +178,16 @@ const PatientFormFields = ({ values = {}, errors = {}, onChange }) => {
         maxLength={500}
         placeholder="Any medical conditions, allergies, or important notes..."
       />
+
+      {/* Privacy notice & consent (DPDP) — only when registering a new patient */}
+      {withConsent && (
+        <PrivacyConsentFields
+          value={values.privacyConsent}
+          onChange={(v) => onChange('privacyConsent', v)}
+          dateOfBirth={values.dateOfBirth}
+          error={errors.privacyConsent}
+        />
+      )}
     </>
   );
 };

@@ -49,6 +49,9 @@ public final class ControllerModules {
                 // Legal documents every staff login accepts (Terms, DPA, Privacy Policy): no plan
                 // grants or withholds them.
                 "LegalAcceptanceController",
+                // Patient privacy notice and consent: every facility that registers patients owes
+                // them a notice, whatever its plan.
+                "PatientPrivacyController",
                 // Tenant plumbing every account needs: its setup checklist, sidebar layout, whether
                 // the account may write (demo/expiry), and in-app help progress.
                 "SetupStatusController", "SidebarSettingsController", "TenantAccessController",

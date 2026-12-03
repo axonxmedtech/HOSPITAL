@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import PrivacyConsentPanel from '../../components/privacy/PrivacyConsentPanel';
 import PatientAccessLog from '../../components/records/PatientAccessLog';
 import { useToast } from '../../context/ToastContext';
 import useLiveRefresh from '../../hooks/useLiveRefresh';
@@ -113,6 +114,7 @@ const TABS = [
   { id: 'bills', label: 'Bills', key: 'bills', needs: 'billing' },
   { id: 'docs', label: 'Documents', key: 'documents', needs: 'clinical' },
   { id: 'timeline', label: 'Clinical timeline', needs: 'clinical' },
+  { id: 'privacy', label: 'Privacy consent', needs: 'desk' },
   { id: 'access', label: 'Access log', needs: 'admin' },
 ];
 
@@ -152,10 +154,18 @@ export default function PatientFile() {
   }, [tab, timeline, publicId, toastError]);
 
   const access = useMemo(() => file?.access || {}, [file]);
-  const isAdmin = authService.getCurrentUser()?.role === 'HOSPITAL_ADMIN';
+  const role = authService.getCurrentUser()?.role;
+  const isAdmin = role === 'HOSPITAL_ADMIN';
+  // Privacy consent is front-desk work: admin, reception, doctor (PatientPrivacyController).
+  const isDesk = isAdmin || role === 'RECEPTIONIST' || role === 'DOCTOR';
   const tabs = useMemo(
-    () => TABS.filter((t) => !t.needs || (t.needs === 'admin' ? isAdmin : access[t.needs])),
-    [access, isAdmin]
+    () =>
+      TABS.filter(
+        (t) =>
+          !t.needs ||
+          (t.needs === 'admin' ? isAdmin : t.needs === 'desk' ? isDesk : access[t.needs])
+      ),
+    [access, isAdmin, isDesk]
   );
   // "Everything" shows only what exists; empty sections are listed in one line instead.
   const show = (id, count) => tab === id || (tab === 'all' && count > 0);
@@ -497,6 +507,12 @@ export default function PatientFile() {
           </Section>
         )}
 
+        {isDesk && tab === 'privacy' && (
+          <section className="bg-white rounded-2xl border border-gray-200 p-4">
+            <h2 className="text-base font-bold text-gray-900 mb-3">Privacy consent</h2>
+            <PrivacyConsentPanel patientId={publicId} dateOfBirth={file?.patient?.dateOfBirth} />
+          </section>
+        )}
         {isAdmin && tab === 'access' && <PatientAccessLog publicId={publicId} />}
 
         {access.clinical && tab === 'timeline' && (

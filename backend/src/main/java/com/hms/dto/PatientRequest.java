@@ -23,6 +23,12 @@ public class PatientRequest {
     private String address;
     private String medicalHistory;
 
+    /**
+     * The privacy-consent choice made at registration (DPDP Phase 2). Required when creating a
+     * patient; ignored on edit. Not part of the patient row: PatientConsentService records it.
+     */
+    private com.hms.service.hospital.privacy.ConsentChoice privacyConsent;
+
     /** A new, unsaved patient holding only the client-supplied fields. */
     public Patient toEntity() {
         Patient p = new Patient();

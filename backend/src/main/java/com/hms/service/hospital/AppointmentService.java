@@ -71,6 +71,9 @@ public class AppointmentService {
     private PatientRegistrar patientRegistrar;
 
     @Autowired
+    private com.hms.service.hospital.privacy.PatientConsentService patientConsentService;
+
+    @Autowired
     private PatientDuplicateFinder patientDuplicateFinder;
 
 
@@ -171,6 +174,9 @@ public class AppointmentService {
                 // used to call patientRepository.save directly and never assign one.
                 com.hms.entity.Patient savedPatient = patientRegistrar.persistNewPatient(newPatient);
                 patientId = savedPatient.getId();
+                // Booked without the patient at the desk: privacy consent is taken when they arrive
+                // (DPDP Phase 2), so the new patient starts as "consent pending".
+                patientConsentService.recordPendingForBooking(savedPatient);
 
                 // Audited after the insert, not before: the entity had no id or publicId yet, so
                 // the old ordering recorded every auto-created patient against a null subject.

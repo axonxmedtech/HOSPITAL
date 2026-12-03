@@ -74,6 +74,9 @@ class ClinicPharmacyIsolationTest {
             // Legacy patient import: bulk registration into the same register PatientController
             // serves. Reachable from /clinic, never /pharmacy, for the same reason as documents.
             "PatientImportController",
+            // Patient privacy notice and consent (DPDP): clinics register patients too. Reachable
+            // from /clinic, never /pharmacy -- a pharmacy holds no patient register.
+            "PatientPrivacyController",
             "HospitalAuditController",
             // Legal documents every staff login accepts (Terms, DPA, Privacy Policy). Each tenant
             // type signs the same platform contract; reads only the caller's own record.

@@ -98,6 +98,8 @@ const fillPatientFields = async (user, scope) => {
   await user.selectOptions(scope.getByLabelText('Month'), '09');
   await user.selectOptions(scope.getByLabelText('Year'), '2017');
   await user.selectOptions(scope.getByLabelText(/Gender/i), 'MALE');
+  // Privacy consent (DPDP): every new patient needs a choice.
+  await user.click(scope.getByRole('radio', { name: /Emergency – take consent later/ }));
 };
 
 beforeEach(() => {

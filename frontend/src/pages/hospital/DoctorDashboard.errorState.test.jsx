@@ -84,7 +84,9 @@ describe('DoctorDashboard — a failed load is not an empty clinic', () => {
 
   /** The banner must not hide a raw backend stack trace or internal detail. */
   it('shows a professional message, not a raw error object', async () => {
-    hospitalService.getDoctorQueue.mockRejectedValue(new Error('java.lang.NullPointerException at com.hms'));
+    hospitalService.getDoctorQueue.mockRejectedValue(
+      new Error('java.lang.NullPointerException at com.hms')
+    );
 
     render(<DoctorDashboard />);
 

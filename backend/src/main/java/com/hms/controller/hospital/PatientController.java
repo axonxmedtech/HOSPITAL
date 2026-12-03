@@ -42,6 +42,9 @@ public class PatientController {
     @Autowired
     private com.hms.service.hospital.PatientTimelineService patientTimelineService;
 
+    @Autowired
+    private com.hms.service.hospital.privacy.PatientConsentService patientConsentService;
+
     /**
      * The acknowledgement is a query parameter and not a body field on purpose: the body IS the
      * Patient entity, so a field there would be settable by any caller and would turn the
@@ -58,7 +61,12 @@ public class PatientController {
     public ResponseEntity<?> addPatient(@Valid @RequestBody com.hms.dto.PatientRequest patient,
             @RequestParam(name = "acknowledgeDuplicatePhone", defaultValue = "false")
             boolean acknowledgeDuplicatePhone) {
+        // Privacy consent (DPDP): checked before the patient exists, so a bad choice never leaves a
+        // patient behind without a record; recorded right after the insert.
+        com.hms.service.hospital.privacy.ConsentChoice consent =
+                patientConsentService.validateForRegistration(patient.getPrivacyConsent(), patient.getDateOfBirth());
         Patient createdPatient = patientService.addPatient(patient.toEntity(), acknowledgeDuplicatePhone);
+        patientConsentService.recordAtRegistration(createdPatient, consent);
         return ResponseEntity.ok(createdPatient);
     }
 
