@@ -30,6 +30,7 @@ import EmptyState from '../../components/EmptyState';
 import FollowUpPanel from '../../components/FollowUpPanel';
 import HistoryDrawer from '../../components/HistoryDrawer';
 import HospitalInventoryTab from '../../components/HospitalInventoryTab';
+import FacilityIncidentsCard from '../../components/incidents/FacilityIncidentsCard';
 import InClinicPresetsManager from '../../components/InClinicPresetsManager';
 import CurrentAdmissionsTable from '../../components/ipd/CurrentAdmissionsTable';
 import IpdAdmitModal from '../../components/IpdAdmitModal';
@@ -4080,6 +4081,12 @@ const HospitalAdminDashboard = () => {
                           iconClass: 'bg-amber-50 text-amber-700',
                         },
                         {
+                          view: 'security-incidents',
+                          title: 'Security Incidents',
+                          desc: 'Security notices from AxonX and your own breach register (Data Protection Board within 72 hours).',
+                          iconClass: 'bg-red-50 text-red-700',
+                        },
+                        {
                           view: 'legal',
                           title: 'Legal & Agreements',
                           desc: 'The Terms, Data Processing Agreement and Privacy Policy your facility and staff accepted.',
@@ -4602,6 +4609,11 @@ const HospitalAdminDashboard = () => {
                     (settingsView === 'operations' && user?.modules?.includes('PHARMACY'))) && (
                     <PharmacyInvoiceDetailsCard />
                   )}
+                  {isPharmacyTenant && (
+                    <div className="max-w-4xl mx-auto my-4">
+                      <PatientPrivacyCard officerOnly />
+                    </div>
+                  )}
                   {!isPharmacyTenant && settingsView === 'sidebar' && (
                     <div className="max-w-4xl mx-auto my-4">
                       <SidebarSettingsCard user={user} adminTabs={tabs} />
@@ -4641,6 +4653,11 @@ const HospitalAdminDashboard = () => {
                   {!isPharmacyTenant && settingsView === 'privacy-requests' && (
                     <div className="max-w-4xl mx-auto my-4">
                       <PrivacyRequestsCard />
+                    </div>
+                  )}
+                  {(isPharmacyTenant || settingsView === 'security-incidents') && (
+                    <div className="max-w-4xl mx-auto my-4">
+                      <FacilityIncidentsCard />
                     </div>
                   )}
                   {(isPharmacyTenant || settingsView === 'legal') && (

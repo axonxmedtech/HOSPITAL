@@ -328,6 +328,7 @@ public class DatabaseMigrationRunner {
         ensureLegalTables(); // V52 — legal documents + acceptances
         ensurePatientPrivacyTables(); // V53 — patient privacy notice + consent
         ensurePrivacyRequestTables(); // V54 — patient rights requests + grievances
+        ensureSecurityIncidentTables(); // V55 — breach register + facility notices
         
         // Bilingual consultation instructions & statements
         addColumnIfMissing(HOSPITAL_SETTINGS_TABLE, "default_consultation_language", "VARCHAR(10) NOT NULL DEFAULT 'EN'");
@@ -3923,6 +3924,53 @@ public class DatabaseMigrationRunner {
                     + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
         } catch (Exception e) {
             log.warn("DB migration skipped (privacy request tables): {}", e.getMessage());
+        }
+    }
+
+
+    /** V55: breach register, incident history and facility notices (DPDP Phase 4). */
+    private void ensureSecurityIncidentTables() {
+        try {
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS security_incident_events ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " incident_id BIGINT NOT NULL,"
+                    + " hospital_id BIGINT NULL,"
+                    + " event_type VARCHAR(40) NOT NULL,"
+                    + " note VARCHAR(4000) NULL,"
+                    + " performed_by VARCHAR(255) NULL,"
+                    + " performed_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " KEY idx_security_incident_events (incident_id, id)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS incident_facility_notices ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " incident_id BIGINT NOT NULL,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " message VARCHAR(4000) NOT NULL,"
+                    + " notified_by VARCHAR(255) NULL,"
+                    + " notified_at DATETIME(6) NOT NULL,"
+                    + " acknowledged_by VARCHAR(255) NULL,"
+                    + " acknowledged_at DATETIME(6) NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_incident_facility (incident_id, hospital_id),"
+                    + " KEY idx_incident_notices_hospital (hospital_id, id)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS deadline_alerts ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " kind VARCHAR(30) NOT NULL,"
+                    + " ref_id BIGINT NOT NULL,"
+                    + " stage VARCHAR(20) NOT NULL,"
+                    + " sent_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_deadline_alert (kind, ref_id, stage),"
+                    + " KEY idx_deadline_alerts_hospital (hospital_id)"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+        } catch (Exception e) {
+            log.warn("DB migration skipped (security incident tables): {}", e.getMessage());
         }
     }
 
