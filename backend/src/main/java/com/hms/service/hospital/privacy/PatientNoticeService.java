@@ -21,7 +21,6 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * A facility's patient privacy notice (versioned, EN / HI / MR) and its grievance officer.
@@ -38,9 +37,21 @@ public class PatientNoticeService {
     /** Who an automatic action is recorded as when no one is signed in. */
     private static final String SYSTEM = "system";
 
+    /**
+     * name@domain.tld: one '@', no spaces, a dot inside the domain. Plain code rather than a regex,
+     * so no input can make the check backtrack or recurse (Sonar S5998 / S8786).
+     */
+    static boolean looksLikeEmail(String e) {
+        if (e.isEmpty() || e.chars().anyMatch(Character::isWhitespace)) return false;
+        int at = e.indexOf('@');
+        if (at <= 0 || at != e.lastIndexOf('@')) return false;
+        String domain = e.substring(at + 1);
+        int dot = domain.indexOf('.');
+        return dot > 0 && !domain.endsWith(".") && !domain.contains("..");
+    }
+
     public static final List<String> LANGUAGES = List.of("EN", "HI", "MR");
     static final int MAX_CONTENT = 50_000;
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]++@[^@\\s.]++(?:\\.[^@\\s.]++)+$");
 
     private final PatientPrivacyNoticeRepository notices;
     private final HospitalPrivacySettingsRepository settingsRepository;
@@ -213,7 +224,7 @@ public class PatientNoticeService {
         String n = trimToNull(name, 120, "Name");
         String e = trimToNull(email, 255, "Email");
         String p = trimToNull(phone, 30, "Phone");
-        if (e != null && !EMAIL.matcher(e).matches()) throw new IllegalArgumentException("Please enter a valid email");
+        if (e != null && !looksLikeEmail(e)) throw new IllegalArgumentException("Please enter a valid email");
         if (n == null || (e == null && p == null)) {
             throw new IllegalArgumentException("Enter the grievance officer's name and an email or phone number");
         }
