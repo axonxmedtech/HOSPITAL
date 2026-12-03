@@ -118,7 +118,9 @@ public class OtChargeService {
     /** Time in theatre, rounded up to the next half hour; at least half an hour once it ran. */
     static BigDecimal billedHours(Surgery surgery) {
         if (surgery.getStartedAt() == null || surgery.getCompletedAt() == null) return BigDecimal.ZERO;
-        long minutes = Math.max(1, Duration.between(surgery.getStartedAt(), surgery.getCompletedAt()).toMinutes());
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault(); // the zone the times were recorded in
+        long minutes = Math.max(1, Duration.between(surgery.getStartedAt().atZone(zone),
+                surgery.getCompletedAt().atZone(zone)).toMinutes());
         long halfHours = (minutes + 29) / 30;
         return BigDecimal.valueOf(halfHours).divide(BigDecimal.valueOf(2), 1, RoundingMode.UNNECESSARY);
     }

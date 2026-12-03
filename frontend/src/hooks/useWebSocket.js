@@ -122,7 +122,7 @@ export default function useWebSocket(user, setUser, loadData) {
 
     reconnectTimeoutRef.current = setTimeout(() => {
       reconnectTimeoutRef.current = null;
-      connect();
+      void connect(); // handles its own failures (retries on the back-off)
     }, delay);
   };
 
@@ -143,7 +143,7 @@ export default function useWebSocket(user, setUser, loadData) {
 
   useEffect(() => {
     aliveRef.current = true;
-    connect();
+    void connect(); // handles its own failures (retries on the back-off)
 
     return () => {
       aliveRef.current = false;
