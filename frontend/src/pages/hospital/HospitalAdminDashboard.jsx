@@ -34,6 +34,7 @@ import FacilityIncidentsCard from '../../components/incidents/FacilityIncidentsC
 import InClinicPresetsManager from '../../components/InClinicPresetsManager';
 import CurrentAdmissionsTable from '../../components/ipd/CurrentAdmissionsTable';
 import IpdAdmitModal from '../../components/IpdAdmitModal';
+import OpdLabResultsView from '../../components/lab/OpdLabResultsView';
 import LowStockBanner from '../../components/LowStockBanner';
 import MedicineInventoryTab from '../../components/MedicineInventoryTab';
 import Navbar from '../../components/Navbar';
@@ -2276,6 +2277,7 @@ const HospitalAdminDashboard = () => {
     { id: 'appointments', label: 'Appointments', icon: null, requiredModule: 'APPOINTMENTS' },
     { id: 'opd', label: 'OPD', icon: null, requiredModule: 'OPD' },
     { id: 'follow-ups', label: 'Follow-ups', icon: null, requiredModule: 'OPD' },
+    { id: 'lab-results', label: 'Lab Results', icon: null, requiredModule: 'OPD' },
     { id: 'ipd', label: 'IPD', icon: null, requiredModule: 'IPD' },
     { id: 'icu', label: 'ICU', icon: null, requiredModule: 'ICU' },
     { id: 'wards', label: 'Wards & Beds', icon: null, requiredModule: 'IPD' },
@@ -2392,7 +2394,7 @@ const HospitalAdminDashboard = () => {
     {
       id: 'group-patient-management',
       label: 'Patient Management',
-      tabIds: ['patients', 'appointments', 'opd', 'ipd', 'icu', 'ot', 'pathology'],
+      tabIds: ['patients', 'appointments', 'opd', 'lab-results', 'ipd', 'icu', 'ot', 'pathology'],
     },
     { id: 'group-rooms', label: 'Rooms', tabIds: ['wards', 'icu-wards'] },
     {
@@ -3896,6 +3898,7 @@ const HospitalAdminDashboard = () => {
                   )}
 
                   {activeTab === 'follow-ups' && <FollowUpPanel role="HOSPITAL_ADMIN" />}
+                  {activeTab === 'lab-results' && <OpdLabResultsView canCancel />}
 
                   {activeTab === 'opd' &&
                     (loadError ? (

@@ -14,8 +14,9 @@ import java.util.Set;
  * OPD's visit endpoints reach three facility types while its vitals settings reach two. Nobody
  * decided either of those.
  *
- * <p><b>Declaration only.</b> Nothing reads this at runtime yet. It is the input the gating
- * checkpoints will use, and until then its only job is to make the next omission fail a test.
+ * <p><b>Read at runtime</b> by {@code FacilityAccessAspect}: for a clinic or a standalone pharmacy,
+ * a controller whose module that facility type cannot buy is refused. A controller missing from
+ * this map is therefore open to every facility type, which is why the test insists on it.
  */
 public final class ControllerModules {
 
@@ -54,15 +55,20 @@ public final class ControllerModules {
                 // Patients' rights requests and grievances (DPDP): owed by every facility.
                 "PrivacyRequestController",
                 // The facility's own breach register and AxonX's security notices (DPDP).
-                "HospitalIncidentController");
+                "HospitalIncidentController",
+                // Tenant plumbing every account needs: its setup checklist, sidebar layout, whether
+                // the account may write (demo/expiry), and in-app help progress.
+                "SetupStatusController", "SidebarSettingsController", "TenantAccessController",
+                "HelpProgressController");
 
-        put(EntitlementRegistry.OPD, "OpdController", "VitalSettingsController",
+        put(EntitlementRegistry.OPD, "OpdController", "VitalSettingsController", "OpdLabOrderController",
                 // Follow-ups are the tail of an OPD consultation, so they follow OPD.
                 "FollowUpController");
         put(EntitlementRegistry.APPOINTMENTS, "AppointmentController");
 
         // IPD carries wards and beds; admission forms are an inpatient record.
-        put(EntitlementRegistry.IPD, "IpdAdmissionController");
+        put(EntitlementRegistry.IPD, "IpdAdmissionController", "IpdCareController", "IpdBillingController",
+                "IpdInsuranceController", "BedReservationController");
         put(EntitlementRegistry.WARDS, "WardController");
         put(EntitlementRegistry.BEDS, "BedController");
 
@@ -76,12 +82,13 @@ public final class ControllerModules {
                 "NurseController", "NurseInchargeController", "NurseAssignmentController",
                 "NurseAttendanceController", "NurseScheduleController", "NurseCoverageController",
                 "NurseWorkspaceController", "ManualTaskController", "TimeSlotController",
-                "HospitalCalendarController", "NotificationController");
+                "HospitalCalendarController", "NotificationController", "NurseWorklistController");
 
         put(EntitlementRegistry.OT,
                 "SurgeryController", "SurgeryFormController", "SurgeryTeamController",
                 "SurgeryExecutionController", "RecoveryController", "OtRoomController",
-                "OtPolicyController", "OtPermissionController", "OtInchargeController");
+                "OtPolicyController", "OtPermissionController", "OtInchargeController",
+                "RecoveryBayController", "RecoveryBoardController");
 
         // Critical care. Hospital-only and never aliased to /clinic or /pharmacy. ICU clinical
         // records sit here rather than under CLINICAL_RECORDS: ICU is separately sellable, so a
@@ -114,8 +121,8 @@ public final class ControllerModules {
             "PlatformAuthController", "PlatformHospitalController", "PlatformPlanController",
             "PlatformUserController", "PlatformTicketController", "PlatformFaqController",
             "PlatformMedicineController", "PlatformInventoryItemController", "PlatformAuditController",
-            "PlatformStatementController", "PlatformLegalController",
-            "PlatformIncidentController", "PlatformDataExportController",
+            "PlatformStatementController", "PlatformHelpInsightsController", "PlatformSubscriptionController",
+            "PlatformLegalController", "PlatformIncidentController", "PlatformDataExportController",
             "HealthController", "PublicLegalController");
 
     /** The module this controller belongs to, or null if it has not been declared. */

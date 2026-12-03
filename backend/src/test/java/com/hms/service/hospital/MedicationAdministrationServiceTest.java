@@ -10,6 +10,7 @@ import com.hms.repository.PrescriptionRepository;
 import com.hms.security.NurseAccessGuard;
 import com.hms.security.SecurityContextHelper;
 import com.hms.service.AuditLogService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -40,12 +41,19 @@ class MedicationAdministrationServiceTest {
     @Mock com.hms.service.RealtimeNotifier notifier;
     // Who may record (Settings) and stock for GIVEN doses; empty settings = every clinical role.
     @Mock com.hms.repository.HospitalSettingRepository hospitalSettingRepository;
+    @Mock HospitalStaffing staffing;
     @Mock MedicationStockService medicationStock;
     @Mock com.hms.repository.StockMovementRepository stockMovementRepository;
 
     @Mock FormAccessService formAccessService;
 
     @InjectMocks MedicationAdministrationService service;
+
+    /** Default: a hospital without nurses, so every recording role applies (the old default). */
+    @BeforeEach
+    void noNurses() {
+        lenient().when(staffing.of(any())).thenReturn(new HospitalStaffing.Snapshot(true, false, false, false, false));
+    }
 
     @Test
     void record_isRefused_whenFilesAndAccessMakesMedicationReadOnlyForTheRole() {
@@ -160,5 +168,26 @@ class MedicationAdministrationServiceTest {
         assertThatThrownBy(() -> service.record(req(10L, "GIVEN")))
                 .isInstanceOf(AccessDeniedException.class);
         verify(marRepository, never()).save(any());
+    }
+
+
+    @Test
+    void recordingRoles_default_leavesReceptionOut_onlyWhereTheHospitalHasNurses() {
+        when(hospitalSettingRepository.findByHospital_Id(any())).thenReturn(java.util.Optional.empty());
+        when(staffing.of(1L)).thenReturn(new HospitalStaffing.Snapshot(true, false, true, true, false));
+        when(staffing.of(2L)).thenReturn(new HospitalStaffing.Snapshot(true, false, false, false, false));
+
+        org.assertj.core.api.Assertions.assertThat(service.recordingRoles(1L))
+                .doesNotContain("RECEPTIONIST").contains("NURSE", "DOCTOR");
+        org.assertj.core.api.Assertions.assertThat(service.recordingRoles(2L)).contains("RECEPTIONIST");
+    }
+
+    @Test
+    void recordingRoles_anExplicitChoiceIncludingReception_isKept() {
+        com.hms.entity.HospitalSetting hs = new com.hms.entity.HospitalSetting();
+        hs.setMedRecordRoles("NURSE,RECEPTIONIST");
+        when(hospitalSettingRepository.findByHospital_Id(1L)).thenReturn(java.util.Optional.of(hs));
+
+        org.assertj.core.api.Assertions.assertThat(service.recordingRoles(1L)).containsExactly("NURSE", "RECEPTIONIST");
     }
 }
