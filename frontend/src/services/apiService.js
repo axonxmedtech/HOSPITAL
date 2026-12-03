@@ -141,6 +141,10 @@ const handleResponseError = (error) => {
   if (code === 'DEMO_ENDED' || code === 'PLAN_EXPIRED') {
     import('../hooks/useAccessStatus').then((m) => m.refreshAccessStatus()).catch(() => {});
   }
+  // A change refused until the current Terms / Privacy Policy are accepted: open that screen.
+  if (code === 'LEGAL_ACCEPTANCE_REQUIRED') {
+    globalThis.dispatchEvent?.(new Event('hms:legal-acceptance-required'));
+  }
 
   // If 401 Unauthorized (token expired/missing) on a non-login call, redirect to login
   const isLoginEndpoint = error.config?.url?.includes('/login');

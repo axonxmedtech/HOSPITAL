@@ -46,6 +46,9 @@ public final class ControllerModules {
                 // Bulk registration of a hospital's existing patients: the same CORE capability as
                 // registering them one at a time.
                 "PatientImportController",
+                // Legal documents every staff login accepts (Terms, DPA, Privacy Policy): no plan
+                // grants or withholds them.
+                "LegalAcceptanceController",
                 // Tenant plumbing every account needs: its setup checklist, sidebar layout, whether
                 // the account may write (demo/expiry), and in-app help progress.
                 "SetupStatusController", "SidebarSettingsController", "TenantAccessController",
@@ -112,7 +115,7 @@ public final class ControllerModules {
             "PlatformUserController", "PlatformTicketController", "PlatformFaqController",
             "PlatformMedicineController", "PlatformInventoryItemController", "PlatformAuditController",
             "PlatformStatementController", "PlatformHelpInsightsController", "PlatformSubscriptionController",
-            "HealthController");
+            "PlatformLegalController", "HealthController", "PublicLegalController");
 
     /** The module this controller belongs to, or null if it has not been declared. */
     public static String moduleOf(String controllerSimpleName) {

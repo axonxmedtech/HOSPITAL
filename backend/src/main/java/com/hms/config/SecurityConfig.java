@@ -57,6 +57,9 @@ public class SecurityConfig {
     private com.hms.security.TenantAccessGuardFilter tenantAccessGuardFilter;
 
     @Autowired
+    private com.hms.security.LegalAcceptanceGuardFilter legalAcceptanceGuardFilter;
+
+    @Autowired
     private RateLimitFilter rateLimitFilter;
 
     @Value("${cors.allowed.origins}")
@@ -89,6 +92,9 @@ public class SecurityConfig {
                         // Public endpoints - no authentication required
                         .requestMatchers("/platform/login", "/login").permitAll()
                         .requestMatchers("/api/public/health").permitAll()
+                        // Published legal documents (Privacy Policy, Terms, sub-processors): anyone
+                        // may read them before signing up. Read-only; drafts are never served.
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/legal", "/api/public/legal/*").permitAll()
                         .requestMatchers(
                                 "/actuator/health",
                                 "/actuator/health/liveness",
@@ -157,7 +163,9 @@ public class SecurityConfig {
                         UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 // Demo ended / plan expired: applied once the caller's tenant is known.
-                .addFilterAfter(tenantAccessGuardFilter, JwtAuthenticationFilter.class);
+                .addFilterAfter(tenantAccessGuardFilter, JwtAuthenticationFilter.class)
+                // Current legal documents not yet accepted: writes wait until they are.
+                .addFilterAfter(legalAcceptanceGuardFilter, com.hms.security.TenantAccessGuardFilter.class);
 
         return http.build();
     }

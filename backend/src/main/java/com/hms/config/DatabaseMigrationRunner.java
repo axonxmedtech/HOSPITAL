@@ -325,6 +325,7 @@ public class DatabaseMigrationRunner {
         ensureAppointmentActiveSlotUniqueness(); // V49 — one active booking per doctor slot
         ensureRequestIdempotencyTable(); // V50 — idempotent IPD prescriptions / lab orders
         ensureTenantNumberSequences(); // V51 — per-hospital PAT / BIL numbers
+        ensureLegalTables(); // V52 — legal documents + acceptances
         
         // Bilingual consultation instructions & statements
         addColumnIfMissing(HOSPITAL_SETTINGS_TABLE, "default_consultation_language", "VARCHAR(10) NOT NULL DEFAULT 'EN'");
@@ -3763,6 +3764,54 @@ public class DatabaseMigrationRunner {
             }
         } catch (Exception e) {
             log.warn("DB migration skipped (icu_cleaning_tasks): {}", e.getMessage());
+        }
+    }
+
+
+    /** V52: legal documents and acceptance evidence (Terms, DPA, Privacy Policy). */
+    private void ensureLegalTables() {
+        try {
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS legal_documents ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " doc_type VARCHAR(40) NOT NULL,"
+                    + " version INT NOT NULL,"
+                    + " title VARCHAR(200) NOT NULL,"
+                    + " content LONGTEXT NOT NULL,"
+                    + " content_hash VARCHAR(64) NULL,"
+                    + " status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',"
+                    + " change_summary VARCHAR(500) NULL,"
+                    + " created_by VARCHAR(255) NULL,"
+                    + " created_at DATETIME(6) NOT NULL,"
+                    + " published_by VARCHAR(255) NULL,"
+                    + " published_at DATETIME(6) NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_legal_documents_type_version (doc_type, version),"
+                    + " KEY idx_legal_documents_status (status)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+            jdbcTemplate.execute(""
+                    + "CREATE TABLE IF NOT EXISTS legal_acceptances ("
+                    + " id BIGINT NOT NULL AUTO_INCREMENT,"
+                    + " document_id BIGINT NOT NULL,"
+                    + " doc_type VARCHAR(40) NOT NULL,"
+                    + " doc_version INT NOT NULL,"
+                    + " content_hash VARCHAR(64) NOT NULL,"
+                    + " hospital_id BIGINT NOT NULL,"
+                    + " user_id BIGINT NOT NULL,"
+                    + " user_email VARCHAR(255) NULL,"
+                    + " user_role VARCHAR(40) NULL,"
+                    + " on_behalf_of_facility BIT(1) NOT NULL DEFAULT b'0',"
+                    + " signatory_name VARCHAR(120) NULL,"
+                    + " signatory_designation VARCHAR(120) NULL,"
+                    + " ip_address VARCHAR(45) NULL,"
+                    + " user_agent VARCHAR(500) NULL,"
+                    + " accepted_at DATETIME(6) NOT NULL,"
+                    + " PRIMARY KEY (id),"
+                    + " UNIQUE KEY uk_legal_acceptance_doc_user (document_id, user_id),"
+                    + " KEY idx_legal_acceptance_hospital (hospital_id, document_id)"
+                    + " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+        } catch (Exception e) {
+            log.warn("DB migration skipped (legal tables): {}", e.getMessage());
         }
     }
 

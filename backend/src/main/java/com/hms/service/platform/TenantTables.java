@@ -303,6 +303,8 @@ public final class TenantTables {
         retain("bed_reservations", Ownership.DIRECT);
         // Patient access log: who opened, printed or downloaded a record (append-only, like audit_logs).
         retain("patient_access_logs", Ownership.DIRECT);
+        // Legal acceptances: evidence of who agreed to which contract version (append-only).
+        retain("legal_acceptances", Ownership.DIRECT);
         retain("bed_status_audits", Ownership.DIRECT);
         retain("support_tickets", Ownership.DIRECT);
 

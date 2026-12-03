@@ -110,6 +110,7 @@ import IcuWardsAndBeds from './icu/IcuWardsAndBeds';
 import IcuWorkspace from './icu/IcuWorkspace';
 import IpdBillingSettingsCard from './IpdBillingSettingsCard';
 import IpdPackagesCard from './IpdPackagesCard';
+import LegalAgreementsCard from './LegalAgreementsCard';
 import AdmissionFormModal from './nurse/AdmissionFormModal';
 import OtAnalyticsCard from './OtAnalyticsCard';
 import OtPermissionsCard from './OtPermissionsCard';
@@ -4060,6 +4061,12 @@ const HospitalAdminDashboard = () => {
                             ]
                           : []),
                         {
+                          view: 'legal',
+                          title: 'Legal & Agreements',
+                          desc: 'The Terms, Data Processing Agreement and Privacy Policy your facility and staff accepted.',
+                          iconClass: 'bg-slate-100 text-slate-700',
+                        },
+                        {
                           view: 'print-payment',
                           title: 'Print & Payment',
                           desc: 'Which pages print at consultation, and whether the bill is taken before or after the OPD.',
@@ -4605,6 +4612,11 @@ const HospitalAdminDashboard = () => {
                   {!isPharmacyTenant && settingsView === 'alerts' && (
                     <div className="max-w-4xl mx-auto my-4">
                       <AlertThresholdsCard refreshKey={icuRefreshKey} />
+                    </div>
+                  )}
+                  {(isPharmacyTenant || settingsView === 'legal') && (
+                    <div className="max-w-4xl mx-auto my-4">
+                      <LegalAgreementsCard />
                     </div>
                   )}
                   {!isPharmacyTenant && settingsView === 'print-payment' && (

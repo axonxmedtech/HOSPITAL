@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import authService from '../../services/authService';
+import LegalAcceptanceGate from '../legal/LegalAcceptanceGate';
 
 /**
  * ProtectedRoute - Route guard component
@@ -44,8 +45,14 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     }
   }
 
-  // User is authenticated and has required role
-  return children;
+  // User is authenticated and has required role. Staff are asked to accept any outstanding
+  // legal documents (Terms, Privacy Policy ...) on top of the page.
+  return (
+    <>
+      {children}
+      <LegalAcceptanceGate />
+    </>
+  );
 };
 
 export default ProtectedRoute;

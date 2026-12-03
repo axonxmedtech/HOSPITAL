@@ -13,6 +13,7 @@ const PlatformDashboard = lazy(() => import('./pages/platform/PlatformDashboard'
 const HospitalLogin = lazy(() => import('./pages/hospital/HospitalLogin'));
 const HospitalAdminDashboard = lazy(() => import('./pages/hospital/HospitalAdminDashboard'));
 const PatientImportPage = lazy(() => import('./pages/hospital/PatientImportPage'));
+const LegalPage = lazy(() => import('./pages/public/LegalPage'));
 const DoctorDashboard = lazy(() => import('./pages/hospital/DoctorDashboard'));
 const ReceptionistDashboard = lazy(() => import('./pages/hospital/ReceptionistDashboard'));
 const PharmacyDashboard = lazy(() => import('./pages/hospital/PharmacyDashboard'));
@@ -366,6 +367,24 @@ function App() {
                       <IpdDetails />
                     </PageMeta>
                   </ProtectedRoute>
+                }
+              />
+
+              {/* Public legal documents (Privacy Policy, Terms, sub-processors) — no login */}
+              <Route
+                path="/legal"
+                element={
+                  <PageMeta title="HMS - Legal">
+                    <LegalPage />
+                  </PageMeta>
+                }
+              />
+              <Route
+                path="/legal/:type"
+                element={
+                  <PageMeta title="HMS - Legal">
+                    <LegalPage />
+                  </PageMeta>
                 }
               />
 
