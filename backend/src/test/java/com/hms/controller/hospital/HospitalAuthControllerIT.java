@@ -25,6 +25,10 @@ import static org.mockito.Mockito.when;
 @AutoConfigureMockMvc(addFilters = false)
 class HospitalAuthControllerIT {
 
+    // POST /auth/ws-ticket lives on this controller (audit 2.7).
+    @MockBean
+    private com.hms.security.WsTicketService wsTicketService;
+
     @Autowired
     MockMvc mvc;
 

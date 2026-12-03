@@ -2,6 +2,7 @@
 -- cannot hold most rupee-and-paise amounts exactly and drifts in totals. DECIMAL(12,2) keeps
 -- every existing value rounded to the paisa.
 --
+-- flyway:safety-ack: MODIFY only changes unit_price from DOUBLE to DECIMAL(12,2) (nullable, as before); every existing value is kept, rounded to the paisa. No column or row is dropped, and each ALTER runs only while the column is still DOUBLE/FLOAT.
 -- Each step runs only when the table exists and the column is still DOUBLE: hospital_inventory and
 -- hospital_inventory_purchase are created by Hibernate (after Flyway) on a fresh database, where the
 -- entity already declares DECIMAL(12,2). Idempotent: DatabaseMigrationRunner does the same on

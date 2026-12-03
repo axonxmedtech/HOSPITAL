@@ -7,6 +7,7 @@
 -- 1. opd.hospital_id: the visit's facility (the patient's), backfilled.
 -- 2. opd.case_id becomes unique per facility instead of across the platform.
 --
+-- flyway:safety-ack: the only DROP is of the platform-wide UNIQUE index on opd.case_id; it is replaced in the same migration by UNIQUE (hospital_id, case_id), which every existing row already satisfies (case ids were globally unique). No column or row is dropped.
 -- Additive except for replacing the global unique index on opd.case_id. Idempotent:
 -- DatabaseMigrationRunner.ensurePerFacilityNumbers does the same on non-Flyway profiles.
 
