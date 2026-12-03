@@ -213,7 +213,7 @@ class ConsultationRealPayloadTest {
         theirs.setName("Their Paracetamol");
         theirs.setHospitalId(other.getId());
         theirs.setStockQuantity(100);
-        theirs.setUnitPrice(2.0);
+        theirs.setUnitPrice(new java.math.BigDecimal("2.0"));
         theirs.setIsActive(true);
         theirs = medicines.save(theirs);
         Long opdId = startOpdVisit();
@@ -337,7 +337,7 @@ class ConsultationRealPayloadTest {
         m.setName(name + " " + uniq());
         m.setHospitalId(hospital.getId());
         m.setStockQuantity(stock);
-        m.setUnitPrice(price);
+        m.setUnitPrice(price == null ? null : java.math.BigDecimal.valueOf(price));
         m.setIsActive(true);
         return medicines.save(m);
     }

@@ -985,7 +985,7 @@ public class DoctorService {
                         }
 
                         // Robust validation to prevent NullPointerException and ensure positive unit prices
-                        if (med.getUnitPrice() == null || med.getUnitPrice() <= 0.0) {
+                        if (med.getUnitPrice() == null || med.getUnitPrice().signum() <= 0) {
                             throw new IllegalArgumentException("Medicine unit price is missing or invalid for: " + med.getName() + ". Please configure a valid unit price in inventory.");
                         }
 
@@ -1020,7 +1020,7 @@ public class DoctorService {
                         bm.setMedicineId(med.getId());
                         bm.setMedicineName(med.getName());
                         bm.setQuantity(item.getQuantity());
-                        bm.setUnitPrice(java.math.BigDecimal.valueOf(med.getUnitPrice()));
+                        bm.setUnitPrice(med.getUnitPrice());
                         bm.setAmount(bm.getUnitPrice().multiply(java.math.BigDecimal.valueOf(item.getQuantity())));
                         billingMedicineRepository.save(bm);
                     }

@@ -1,6 +1,5 @@
 package com.hms.controller.hospital;
 
-import com.hms.dto.ApiResponse;
 import com.hms.dto.FollowUpDTO;
 import com.hms.repository.DoctorRepository;
 import com.hms.security.SecurityContextHelper;
@@ -64,12 +63,8 @@ public class FollowUpController {
             }
         }
 
-        try {
-            List<FollowUpDTO> rows = followUpService.outstanding(timing, doctorId, overdueDays);
-            return ResponseEntity.ok(rows);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
-        }
+        List<FollowUpDTO> rows = followUpService.outstanding(timing, doctorId, overdueDays);
+        return ResponseEntity.ok(rows);
     }
 
     /**
@@ -101,7 +96,7 @@ public class FollowUpController {
     public ResponseEntity<?> reschedule(@PathVariable Long medicalRecordId,
                                         @RequestBody RescheduleRequest body) {
         if (body == null) {
-            return ResponseEntity.badRequest().body(ApiResponse.error("A new follow-up date is required."));
+            throw new IllegalArgumentException("A new follow-up date is required.");
         }
         followUpService.reschedule(medicalRecordId, body.getNewFollowUpDate(),
                 body.getInstructions(), body.getReason());

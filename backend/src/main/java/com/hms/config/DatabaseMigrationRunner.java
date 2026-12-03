@@ -331,6 +331,7 @@ public class DatabaseMigrationRunner {
         addColumnIfMissing("surgeries", "surgeon_fee", DECIMAL_10_2_NULL); // V56
         addColumnIfMissing("surgeries", "anaesthetist_fee", DECIMAL_10_2_NULL); // V56
         ensurePerFacilityNumbers(); // V57 — tenant_counters, opd.hospital_id, per-facility case numbers
+        ensureUnitPricesAreDecimal(); // V58 — unit prices as exact money
         
         // Bilingual consultation instructions & statements
         addColumnIfMissing(HOSPITAL_SETTINGS_TABLE, "default_consultation_language", "VARCHAR(10) NOT NULL DEFAULT 'EN'");
@@ -3190,6 +3191,24 @@ public class DatabaseMigrationRunner {
             }
         } catch (Exception e) {
             log.warn("DB migration skipped (opd_idempotency): {}", e.getMessage());
+        }
+    }
+
+    /** V58: unit prices DOUBLE → DECIMAL(12,2); only where the table exists and is still DOUBLE. */
+    private void ensureUnitPricesAreDecimal() {
+        for (String table : java.util.List.of("medicines", "medicine_stock_batches", "medicine_purchase",
+                "hospital_inventory", "hospital_inventory_purchase")) {
+            try {
+                Integer stillDouble = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM information_schema.COLUMNS "
+                        + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'unit_price' "
+                        + "AND DATA_TYPE IN ('double', 'float')", Integer.class, table);
+                if (stillDouble != null && stillDouble > 0) {
+                    jdbcTemplate.execute("ALTER TABLE " + table + " MODIFY COLUMN unit_price DECIMAL(12,2) NULL");
+                    log.info("DB migration applied: {}.unit_price is now DECIMAL(12,2)", table);
+                }
+            } catch (Exception e) {
+                log.warn("DB migration skipped ({}.unit_price to DECIMAL): {}", table, e.getMessage());
+            }
         }
     }
 

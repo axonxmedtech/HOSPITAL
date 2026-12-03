@@ -63,16 +63,14 @@ class ConflictMappingTest {
         assertThat(body.requestId()).isNull();
     }
 
-    /**
-     * The remaining inconsistency, still deliberate: 409 and 404 answer in the canonical body,
-     * everything else does not. 400 is the witness. If a later change converts it as a side
-     * effect rather than as a decision, this test says so.
-     */
+    /** Every status answers in the canonical body; 400 stands in for the rest (OneErrorShapeTest checks all). */
     @Test
-    void theUnconvertedHandlersStillAnswerInTheHeadShape() {
+    void everyHandlerNowAnswersInTheOneShape() {
+        // Converting the remaining handlers was decided on 2026-12-03 (audit 2.4).
         ResponseEntity<?> badRequest = handler.handleIllegalArgument(new IllegalArgumentException("bad"));
 
         assertThat(badRequest.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(badRequest.getBody()).isNotInstanceOf(ApiErrorResponse.class);
+        assertThat(badRequest.getBody()).isInstanceOf(ApiErrorResponse.class);
+        assertThat(((ApiErrorResponse) badRequest.getBody()).error()).isEqualTo("bad");
     }
 }

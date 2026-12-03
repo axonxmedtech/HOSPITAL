@@ -34,7 +34,7 @@ class GlobalExceptionHandlerTest {
                 new ForbiddenException("Nurse login is disabled for this hospital"));
 
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(((com.hms.dto.ApiResponse<?>) res.getBody()).error())
+        assertThat(((com.hms.dto.ApiErrorResponse) res.getBody()).error())
                 .contains("Nurse login is disabled");
     }
 

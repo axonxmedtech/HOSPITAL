@@ -100,6 +100,7 @@ Special flag: `isSingleDoctor` on a `HOSPITAL_ADMIN` user lets that admin also a
 - **Module gating:** a hospital's plan enables modules (`OPD`, `IPD`, `PHARMACY`, `BILLING`, `NURSING`, `OT`, …). Backend gates controllers/methods with `@RequireModule("NURSING")` (enforced by `ModuleAccessAspect`); the frontend reads `user.modules` and conditionally renders tabs. The module list lives in `frontend/src/components/PlansTab.jsx`. Some modules bring others with them (`EntitlementRegistry.IMPLIED_BY`, mirrored by `IMPLIES` in `PlansTab.jsx`): APPOINTMENTS → OPD, and **IPD → BILLING** (every admission is billed and settled at discharge; OPD-only plans may leave Billing out). Sellable implied modules are stored on the plan and the hospital, so every gate sees them. Module gates go on **mutations only**; reads stay open so records remain viewable after a module is withdrawn.
 - **Migrations:** `config/DatabaseMigrationRunner` runs idempotent `ensureXxx()` methods on `ApplicationReadyEvent` (each checks `information_schema` then `CREATE TABLE` / `ALTER TABLE`, wrapped in try/catch). Add a new `ensureXxxTable()`/`addColumnIfMissing(...)`, call it from `runMigrations()`, **and** mirror the DDL in `setup/schema-full.sql`. Hibernate `ddl-auto=update` also applies entity changes, so migrations are a safety net + the canonical schema record.
 - **Errors:** `GlobalExceptionHandler` maps `IllegalArgumentException`→400, `UnauthorizedException`→401, `AccessDeniedException`→403. `ApiResponse.error(msg)` puts the message in the **`error`** field — the frontend reads `err.response.data.error`.
+  - **One error body** everywhere (`ApiErrorResponse`, `docs/HMS_ERROR_CONTRACT.md`): `{success:false, code, error, message, requestId, errors?}`. Throw typed exceptions; never hand-build an error map or return an empty 4xx (`OneErrorShapeTest`).
   - **401 is only "not logged in"** (the frontend ends the session on any 401). Another facility's record → `ResourceNotFoundException` (404, never confirm it exists); bad input → `IllegalArgumentException`; a role refusal → `AccessDeniedException`. `NoLogoutOnForbiddenTest` fails the build on `UnauthorizedException("…another hospital…")`.
 - **Audit:** `AuditLogService.logAction(action, details, performedByEmail, hospitalId, entityType, entityId, reason)` — best-effort, wrap calls in try/catch. It also records the caller's role and client IP (`util/ClientIp`).
 - **Concurrency & retries:**
@@ -159,6 +160,7 @@ Each hospital picks which vitals are captured at OPD entry and can define its ow
 
 ### Pharmacy money and stock rules
 
+- **Unit prices are exact money** (`BigDecimal`, `DECIMAL(12,2)`, V58) on `medicines`, `medicine_stock_batches`, `medicine_purchase`, `hospital_inventory`, `hospital_inventory_purchase`; never `Double` for money.
 - **Prices include GST (MRP style).** A batch's selling price (≤ MRP) is what the customer pays; GST is extracted from it. `service/pharmacy/PharmacyBillCalculator` is the only place a counter bill is priced — `PharmacySaleService.createSale` ignores every amount the browser sends and refuses expired / blocked / disposed batches, empty bills, discounts above the bill and unknown payment methods. `utils/pharmacyMoney.js` mirrors it for display only.
 - **Invoices:** consecutive serials per facility (or branch) per financial year from `PharmacyInvoiceNumberService` (`PH/26-27/00001`, `B3/…`, return notes `SR/…`); create the series row _before_ taking the lock (MySQL gap lock — see `PharmacyInvoiceNumberIT`). GSTIN / drug licence live on `hospitals` (Settings → Invoice details) and print on the tax invoice.
 - **Refunds** are recorded in `pharmacy_sale_returns` (amount + GST in it) and are based on what was paid per unit, never the shelf price. Reports read refunds from there; revenue and profit exclude GST.
@@ -304,7 +306,7 @@ Specs and phase plans live under `docs/superpowers/specs/` and `docs/superpowers
 
 ### WebSocket
 
-Real-time dashboard updates. Config in `com.hms.config.WebSocketConfig`. Secured with JWT. Frontend hook: `useWebSocket`.
+Real-time dashboard updates. Config in `com.hms.config.WebSocketConfig`. The browser first calls `POST /auth/ws-ticket` (authenticated by the header) and connects with `?ticket=` — a one-time, 30-second ticket (`security/WsTicketService`); the login token is never accepted in a WebSocket URL. Frontend: `useWebSocket` + `services/wsTicket.ticketedWsUrl`.
 
 ## Environment
 

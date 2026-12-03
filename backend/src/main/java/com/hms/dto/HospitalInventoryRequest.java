@@ -24,7 +24,7 @@ public class HospitalInventoryRequest {
     @Min(value = 0, message = "Stock quantity cannot be negative")
     private Integer stockQuantity;
 
-    private Double unitPrice;
+    private java.math.BigDecimal unitPrice;
     private LocalDate expiryDate;
 
     @Min(value = 0, message = "Minimum stock level cannot be negative")

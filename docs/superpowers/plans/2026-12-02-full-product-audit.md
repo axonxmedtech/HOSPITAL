@@ -431,9 +431,21 @@ Apply the components above to each screen listed in Phase 4, then fix the wordin
 - 2.10: the nurse tabs effect no longer runs on every render.
 - 2.13: the ward audit text shows nurse names.
 
-**Needs owner approval** (not covered by the 2 Dec approvals)
+**Done in the fourth checkpoint (3 Dec, approved by the owner that day)**
 
-- 2.2 money columns stored as `Double` → `DECIMAL` (schema and pharmacy money).
-- 2.4 one error body for every endpoint (global error handling).
-- 2.7 WebSocket ticket instead of the JWT in the URL (security).
-- 1.10 pinning the JVM time zone on the VPS (Kartik).
+- 2.2 Unit prices are exact money: `DECIMAL(12,2)` / `BigDecimal` on 5 tables (V58), values kept.
+  The two hospital-inventory tables, missing from `schema-full.sql`, are now recorded there.
+- 2.4 One error body for every endpoint (`docs/HMS_ERROR_CONTRACT.md`):
+  - Validation errors now carry `error`.
+  - Empty 404/400 replies are gone.
+  - A role refusal caught at a controller is 403, not 500.
+  - A failed consultation no longer sends the raw exception text to the browser.
+- 2.7 The live-update connection uses a one-time 30-second ticket; the login token is refused in
+  the URL.
+- 1.10 The Docker image runs in Asia/Kolkata. The VPS steps are in
+  `docs/deployment/SINGLE_SERVER.md`.
+
+**Still open**
+
+- Kartik: check `timedatectl` on the VPS and follow `SINGLE_SERVER.md` → "Server time zone".
+  Decide with the owner first if the server is on UTC (existing rows are in UTC wall-clock time).

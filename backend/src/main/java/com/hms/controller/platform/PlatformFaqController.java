@@ -59,7 +59,7 @@ public class PlatformFaqController {
             }
             return faqRepository.findById(id)
                     .map(ResponseEntity::ok)
-                    .orElse(ResponseEntity.notFound().build());
+                    .orElseThrow(() -> new com.hms.exception.ResourceNotFoundException("FAQ not found"));
         } catch (Exception e) {
             return com.hms.util.ApiErrors.handle(e);
         }
@@ -111,7 +111,7 @@ public class PlatformFaqController {
                         }
                         return ResponseEntity.ok(faqRepository.save(faq));
                     })
-                    .orElse(ResponseEntity.notFound().build());
+                    .orElseThrow(() -> new com.hms.exception.ResourceNotFoundException("FAQ not found"));
         } catch (Exception e) {
             return com.hms.util.ApiErrors.handle(e);
         }
@@ -126,7 +126,7 @@ public class PlatformFaqController {
                 platformFAQService.deleteFAQ(id, hospitalType);
             } else {
                 if (!faqRepository.existsById(id)) {
-                    return ResponseEntity.notFound().build();
+                    throw new com.hms.exception.ResourceNotFoundException("FAQ not found");
                 }
                 faqRepository.deleteById(id);
             }

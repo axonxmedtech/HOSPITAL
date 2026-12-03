@@ -40,10 +40,10 @@ public class GlobalExceptionHandler {
     /**
      * The canonical error body, for handlers that have been moved onto it.
      *
-     * <p>Only the 409 below uses this today. The remaining handlers still answer in the older
-     * ApiResponse shape; converting them is the wider error-contract change and lands
-     * separately. ApiErrorResponse is a superset of that shape -- success and error keep their
-     * exact previous meaning -- so a client reading data.error cannot tell the two apart.
+     * <p>Every handler answers with it (audit 2.4, owner-approved 2026-12-03): one shape for
+     * every error -- {success:false, code, error, message, requestId, errors?}. It is a superset
+     * of the older ApiResponse shape (success and error keep their meaning), so a client reading
+     * data.error is unaffected.
      */
     private static ResponseEntity<ApiErrorResponse> respond(ErrorCode code, String message) {
         return ResponseEntity.status(code.status())
@@ -62,15 +62,14 @@ public class GlobalExceptionHandler {
      * Handle UnauthorizedException — 401 Unauthorized
      */
     @ExceptionHandler(UnauthorizedException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUnauthorized(UnauthorizedException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error(ex.getMessage()));
+    public ResponseEntity<ApiErrorResponse> handleUnauthorized(UnauthorizedException ex) {
+        return respond(ErrorCode.AUTHENTICATION_ERROR, ex.getMessage());
     }
 
     /** A plan limit was reached: refused, with the upgrade contact in the message. */
     @ExceptionHandler(PlanLimitReachedException.class)
-    public ResponseEntity<ApiResponse<Void>> handlePlanLimit(PlanLimitReachedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(ex.getMessage()));
+    public ResponseEntity<ApiErrorResponse> handlePlanLimit(PlanLimitReachedException ex) {
+        return respond(ErrorCode.AUTHORIZATION_ERROR, ex.getMessage());
     }
 
     /**
@@ -78,60 +77,64 @@ public class GlobalExceptionHandler {
      * policy decision into the catch-all 500 response.
      */
     @ExceptionHandler(ForbiddenException.class)
-    public ResponseEntity<ApiResponse<Void>> handleForbidden(ForbiddenException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error(ex.getMessage()));
+    public ResponseEntity<ApiErrorResponse> handleForbidden(ForbiddenException ex) {
+        return respond(ErrorCode.AUTHORIZATION_ERROR, ex.getMessage());
     }
 
     /**
      * Handle IllegalArgumentException — 400 Bad Request
      */
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(ex.getMessage()));
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        return respond(ErrorCode.VALIDATION_ERROR, ex.getMessage());
     }
 
     /**
      * Handle AccessDeniedException — 403 Forbidden
      */
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(
+    public ResponseEntity<ApiErrorResponse> handleAccessDeniedException(
             org.springframework.security.access.AccessDeniedException ex) {
         String message = ex.getMessage() == null ? "Access Denied" : ex.getMessage();
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error(message));
+        return respond(ErrorCode.AUTHORIZATION_ERROR, message);
     }
 
     /**
      * Handle Validation Exceptions (e.g. @Valid failures) — 400 Bad Request
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Object> handleValidationExceptions(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ApiErrorResponse> handleValidationExceptions(MethodArgumentNotValidException ex) {
         Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         fe -> fe.getField(),
                         fe -> fe.getDefaultMessage(),
                         (a, b) -> a));
-
-        Map<String, Object> body = new HashMap<>();
-        body.put("errors", errors);
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+        return fieldErrors(errors);
     }
 
     /**
      * Handle ConstraintViolationException — 400 Bad Request
      */
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<Object> handleConstraintViolation(ConstraintViolationException ex) {
+    public ResponseEntity<ApiErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
         Map<String, String> errors = ex.getConstraintViolations().stream()
                 .collect(Collectors.toMap(
                         cv -> cv.getPropertyPath().toString(),
                         cv -> cv.getMessage(),
                         (a, b) -> a));
-        Map<String, Object> body = new HashMap<>();
-        body.put("errors", errors);
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+        return fieldErrors(errors);
+    }
+
+    /**
+     * Field-level validation: the per-field messages stay under {@code errors}, and {@code error}
+     * carries the first of them, so a screen that shows data.error shows the actual problem
+     * (it used to have no {@code error} at all).
+     */
+    private static ResponseEntity<ApiErrorResponse> fieldErrors(Map<String, String> errors) {
+        String first = errors.values().stream().filter(v -> v != null && !v.isBlank()).findFirst()
+                .orElse("Some fields are invalid");
+        return ResponseEntity.status(ErrorCode.VALIDATION_ERROR.status())
+                .body(ApiErrorResponse.of(ErrorCode.VALIDATION_ERROR, first, errors, CorrelationIdFilter.currentId()));
     }
 
     /**
@@ -141,9 +144,8 @@ public class GlobalExceptionHandler {
      * looks like a server crash.
      */
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ApiResponse<Void>> handleNoResourceFound() {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error("Not found"));
+    public ResponseEntity<ApiErrorResponse> handleNoResourceFound() {
+        return respond(ErrorCode.RESOURCE_NOT_FOUND, "Not found");
     }
 
     /**
@@ -152,9 +154,8 @@ public class GlobalExceptionHandler {
      * value, so this is a client fault, not a server fault.
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Invalid value for '" + ex.getName() + "'"));
+    public ResponseEntity<ApiErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return respond(ErrorCode.VALIDATION_ERROR, "Invalid value for '" + ex.getName() + "'");
     }
 
     /**
@@ -163,9 +164,8 @@ public class GlobalExceptionHandler {
      * cannot parse, which is a client fault; without this it surfaced as a 500.
      */
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUnreadableBody() {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Malformed or unreadable request body"));
+    public ResponseEntity<ApiErrorResponse> handleUnreadableBody() {
+        return respond(ErrorCode.VALIDATION_ERROR, "Malformed or unreadable request body");
     }
 
     /**
@@ -174,9 +174,8 @@ public class GlobalExceptionHandler {
      * fell through to the catch-all and was reported as a 500 logged at ERROR.
      */
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<ApiResponse<Void>> handleMissingParam(MissingServletRequestParameterException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Missing required parameter '" + ex.getParameterName() + "'"));
+    public ResponseEntity<ApiErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {
+        return respond(ErrorCode.VALIDATION_ERROR, "Missing required parameter '" + ex.getParameterName() + "'");
     }
 
     /**
@@ -185,9 +184,8 @@ public class GlobalExceptionHandler {
      * server fault; without this it was reported as a 500.
      */
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
-                .body(ApiResponse.error("Method " + ex.getMethod() + " not supported for this endpoint"));
+    public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        return respond(ErrorCode.METHOD_NOT_ALLOWED, "Method " + ex.getMethod() + " not supported for this endpoint");
     }
 
     /**
@@ -198,20 +196,18 @@ public class GlobalExceptionHandler {
      * broke — that is a server fault, not a client fault.
      */
     @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ApiResponse<Void>> handleRuntimeException(RuntimeException ex) {
+    public ResponseEntity<ApiErrorResponse> handleRuntimeException(RuntimeException ex) {
         log.error("Unhandled RuntimeException at request boundary", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error("An unexpected error occurred. Please contact support."));
+        return respond(ErrorCode.UNEXPECTED_ERROR, "An unexpected error occurred. Please contact support.");
     }
 
     /**
      * Handle all other unhandled exceptions — 500 Internal Server Error
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception ex) {
+    public ResponseEntity<ApiErrorResponse> handleGeneralException(Exception ex) {
         log.error("Unhandled Exception at request boundary", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error("An unexpected error occurred. Please contact support."));
+        return respond(ErrorCode.UNEXPECTED_ERROR, "An unexpected error occurred. Please contact support.");
     }
     // -- 409 ---------------------------------------------------------------------
 

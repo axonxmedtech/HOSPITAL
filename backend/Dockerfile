@@ -15,4 +15,7 @@ RUN groupadd --system --gid 1001 appuser \
     && chown -R appuser:appuser /app
 USER appuser
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# India time for "today", day charges and daily collection (audit 1.10). The app also warns at
+# startup when the JVM zone differs from hms.business-timezone.
+ENV TZ=Asia/Kolkata
+ENTRYPOINT ["java", "-Duser.timezone=Asia/Kolkata", "-jar", "app.jar"]

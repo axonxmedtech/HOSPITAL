@@ -54,7 +54,7 @@ class MedicationStockServiceTest {
         r.setHospitalId(1L);
         r.setName("Saline NS 500ml");
         r.setStockQuantity(qty);
-        r.setUnitPrice(price);
+        r.setUnitPrice(java.math.BigDecimal.valueOf(price));
         r.setExpiryDate(expiry);
         return r;
     }

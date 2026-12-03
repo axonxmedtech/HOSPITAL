@@ -53,7 +53,7 @@ class EntityBodyCreateIdTest {
         body.setId(42L); // another hospital's stock row
         body.setName("Paracetamol 500");
         body.setStockQuantity(10);
-        body.setUnitPrice(2.0);
+        body.setUnitPrice(new java.math.BigDecimal("2.0"));
         body.setExpiryDate(LocalDate.now().plusYears(1));
 
         service.addInventoryMedicine(body);

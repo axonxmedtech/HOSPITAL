@@ -139,7 +139,7 @@ public class MedicineStockService {
      */
     @Transactional
     public MedicineStockBatch receiveBatch(Long medicineId, String batchNumber, LocalDate expiryDate,
-            int quantity, Double unitPrice, String idempotencyKey, String remarks) {
+            int quantity, java.math.BigDecimal unitPrice, String idempotencyKey, String remarks) {
         Long hospitalId = requireHospitalId();
         Medicine medicine = requireOwnedMedicine(medicineId, hospitalId);
 

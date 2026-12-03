@@ -802,7 +802,7 @@ class MedicineInventoryWorkflowTest {
         item.setHospitalId(hospitalA.getId());
         item.setName("Surgical gloves " + uniq());
         item.setStockQuantity(500);
-        item.setUnitPrice(2.0);
+        item.setUnitPrice(new java.math.BigDecimal("2.0"));
         item.setIsActive(true);
         hospitalInventory.save(item);
 

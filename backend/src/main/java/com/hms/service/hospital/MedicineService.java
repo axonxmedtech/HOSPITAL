@@ -184,7 +184,7 @@ public class MedicineService {
         if (purchase.getQuantity() == null || purchase.getQuantity() <= 0) {
             throw new IllegalArgumentException("Purchase quantity must be positive");
         }
-        if (purchase.getUnitPrice() == null || purchase.getUnitPrice() <= 0) {
+        if (purchase.getUnitPrice() == null || purchase.getUnitPrice().signum() <= 0) {
             throw new IllegalArgumentException("Unit price must be positive");
         }
         if (purchase.getExpiryDate() == null) {
@@ -310,7 +310,7 @@ public class MedicineService {
         if (medicine.getStockQuantity() == null || medicine.getStockQuantity() < 0) {
             throw new IllegalArgumentException("Stock quantity cannot be negative");
         }
-        if (medicine.getUnitPrice() == null || medicine.getUnitPrice() <= 0) {
+        if (medicine.getUnitPrice() == null || medicine.getUnitPrice().signum() <= 0) {
             throw new IllegalArgumentException("Unit price must be positive");
         }
         if (medicine.getExpiryDate() == null) {
@@ -376,7 +376,7 @@ public class MedicineService {
         if (request.getStockQuantity() == null || request.getStockQuantity() < 0) {
             throw new IllegalArgumentException("Stock quantity cannot be negative");
         }
-        if (request.getUnitPrice() == null || request.getUnitPrice() <= 0) {
+        if (request.getUnitPrice() == null || request.getUnitPrice().signum() <= 0) {
             throw new IllegalArgumentException("Unit price must be positive");
         }
         if (request.getExpiryDate() == null) {

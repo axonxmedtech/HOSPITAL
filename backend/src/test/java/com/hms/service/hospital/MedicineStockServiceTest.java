@@ -49,7 +49,7 @@ class MedicineStockServiceTest {
         m.setName(name + " " + System.nanoTime());
         m.setHospitalId(hospitalId);
         m.setStockQuantity(0);
-        m.setUnitPrice(4.0);
+        m.setUnitPrice(new java.math.BigDecimal("4.0"));
         m.setMinStockLevel(0);
         m.setIsActive(true);
         return medicineRepository.save(m).getId();
@@ -65,8 +65,8 @@ class MedicineStockServiceTest {
     /** The core of the batch decision: two receipts with different expiries stay distinct. */
     @Test
     void twoBatchesWithDifferentExpiries_remainSeparate_andSumToTotalAvailable() {
-        stockService.receiveBatch(medicineId, "BATCH-A", LocalDate.now().plusMonths(1), 100, 3.0, null, null);
-        stockService.receiveBatch(medicineId, "BATCH-B", LocalDate.now().plusMonths(6), 50, 3.5, null, null);
+        stockService.receiveBatch(medicineId, "BATCH-A", LocalDate.now().plusMonths(1), 100, new java.math.BigDecimal("3.0"), null, null);
+        stockService.receiveBatch(medicineId, "BATCH-B", LocalDate.now().plusMonths(6), 50, new java.math.BigDecimal("3.5"), null, null);
 
         List<MedicineStockBatch> batches = stockService.batchesFor(medicineId);
         assertThat(batches).hasSize(2);
@@ -80,8 +80,8 @@ class MedicineStockServiceTest {
     /** FEFO: the earliest-expiring lot is emptied before the later one is touched. */
     @Test
     void consumptionTakesEarliestExpiryFirst_andSpansBatchesWhenNeeded() {
-        stockService.receiveBatch(medicineId, "SOON", LocalDate.now().plusMonths(1), 30, 3.0, null, null);
-        stockService.receiveBatch(medicineId, "LATER", LocalDate.now().plusMonths(9), 40, 3.0, null, null);
+        stockService.receiveBatch(medicineId, "SOON", LocalDate.now().plusMonths(1), 30, new java.math.BigDecimal("3.0"), null, null);
+        stockService.receiveBatch(medicineId, "LATER", LocalDate.now().plusMonths(9), 40, new java.math.BigDecimal("3.0"), null, null);
 
         List<MedicineStockService.BatchAllocation> taken = stockService.consumeFefo(
                 medicineId, 45, StockMovement.DISPENSE, "PRESCRIPTION", 1L, null, null);
@@ -122,7 +122,7 @@ class MedicineStockServiceTest {
     /** Over-drawing is refused whole; no batch is partially emptied. */
     @Test
     void insufficientStockIsAtomic_nothingIsDecremented() {
-        stockService.receiveBatch(medicineId, "ONLY", LocalDate.now().plusMonths(2), 10, 3.0, null, null);
+        stockService.receiveBatch(medicineId, "ONLY", LocalDate.now().plusMonths(2), 10, new java.math.BigDecimal("3.0"), null, null);
 
         assertThatThrownBy(() -> stockService.consumeFefo(
                 medicineId, 11, StockMovement.DISPENSE, "PRESCRIPTION", 1L, null, null))
@@ -134,7 +134,7 @@ class MedicineStockServiceTest {
     /** A replayed stock-posting command must move stock once, not twice. */
     @Test
     void replayingTheSameDispenseCommand_decrementsOnlyOnce() {
-        stockService.receiveBatch(medicineId, "IDEM", LocalDate.now().plusMonths(3), 20, 3.0, null, null);
+        stockService.receiveBatch(medicineId, "IDEM", LocalDate.now().plusMonths(3), 20, new java.math.BigDecimal("3.0"), null, null);
         String key = "dispense-" + System.nanoTime();
 
         stockService.consumeFefo(medicineId, 5, StockMovement.DISPENSE, "PRESCRIPTION", 1L, key, null);
@@ -148,8 +148,8 @@ class MedicineStockServiceTest {
     @Test
     void replayingTheSameReceiptCommand_addsOnlyOnce() {
         String key = "receipt-" + System.nanoTime();
-        stockService.receiveBatch(medicineId, "RCPT", LocalDate.now().plusMonths(4), 25, 3.0, key, null);
-        stockService.receiveBatch(medicineId, "RCPT", LocalDate.now().plusMonths(4), 25, 3.0, key, null);
+        stockService.receiveBatch(medicineId, "RCPT", LocalDate.now().plusMonths(4), 25, new java.math.BigDecimal("3.0"), key, null);
+        stockService.receiveBatch(medicineId, "RCPT", LocalDate.now().plusMonths(4), 25, new java.math.BigDecimal("3.0"), key, null);
 
         assertThat(stockService.availableQuantity(medicineId)).isEqualTo(25);
     }
@@ -158,7 +158,7 @@ class MedicineStockServiceTest {
     @Test
     void theLedgerReconcilesToBatchQuantity() {
         MedicineStockBatch b = stockService.receiveBatch(
-                medicineId, "LEDGER", LocalDate.now().plusMonths(5), 60, 3.0, null, null);
+                medicineId, "LEDGER", LocalDate.now().plusMonths(5), 60, new java.math.BigDecimal("3.0"), null, null);
         stockService.consumeFefo(medicineId, 20, StockMovement.DISPENSE, "PRESCRIPTION", 1L, null, null);
 
         int reconciled = movementRepository.reconciledBatchQuantity(HOSPITAL, b.getId());
@@ -180,17 +180,17 @@ class MedicineStockServiceTest {
         assertThatThrownBy(() -> stockService.availableQuantity(foreign))
                 .isInstanceOf(com.hms.exception.ResourceNotFoundException.class);
         assertThatThrownBy(() -> stockService.receiveBatch(
-                foreign, "X", LocalDate.now().plusMonths(1), 10, 1.0, null, null))
+                foreign, "X", LocalDate.now().plusMonths(1), 10, new java.math.BigDecimal("1.0"), null, null))
                 .isInstanceOf(com.hms.exception.ResourceNotFoundException.class);
     }
 
     /** Reusing a batch number with a different expiry is a conflict, not a silent overwrite. */
     @Test
     void reusingABatchNumberWithADifferentExpiry_isRejected() {
-        stockService.receiveBatch(medicineId, "DUP", LocalDate.now().plusMonths(2), 10, 3.0, null, null);
+        stockService.receiveBatch(medicineId, "DUP", LocalDate.now().plusMonths(2), 10, new java.math.BigDecimal("3.0"), null, null);
 
         assertThatThrownBy(() -> stockService.receiveBatch(
-                medicineId, "DUP", LocalDate.now().plusMonths(8), 10, 3.0, null, null))
+                medicineId, "DUP", LocalDate.now().plusMonths(8), 10, new java.math.BigDecimal("3.0"), null, null))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("already exists");
     }
@@ -198,7 +198,7 @@ class MedicineStockServiceTest {
     /** A refused consumption must leave no trace on the ledger, not a rolled-back-looking one. */
     @Test
     void aFailedConsumptionPostsNoMovement() {
-        stockService.receiveBatch(medicineId, "NOMOVE", LocalDate.now().plusMonths(2), 5, 3.0, null, null);
+        stockService.receiveBatch(medicineId, "NOMOVE", LocalDate.now().plusMonths(2), 5, new java.math.BigDecimal("3.0"), null, null);
         int before = movementRepository
                 .findByHospitalIdAndInventoryDomainAndItemIdOrderByIdAsc(
                         HOSPITAL, StockMovement.DOMAIN_MEDICINE, medicineId).size();
@@ -223,7 +223,7 @@ class MedicineStockServiceTest {
     @Test
     void concurrentDispensingCannotOversell() throws Exception {
         MedicineStockBatch batch = stockService.receiveBatch(
-                medicineId, "RACE", LocalDate.now().plusMonths(6), 50, 3.0, null, null);
+                medicineId, "RACE", LocalDate.now().plusMonths(6), 50, new java.math.BigDecimal("3.0"), null, null);
 
         int threads = 10;
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
@@ -260,8 +260,8 @@ class MedicineStockServiceTest {
     @Test
     void reReceivingTheSameBatchAndExpiry_topsUpTheSameRow() {
         LocalDate exp = LocalDate.now().plusMonths(7);
-        stockService.receiveBatch(medicineId, "TOPUP", exp, 10, 3.0, null, null);
-        stockService.receiveBatch(medicineId, "TOPUP", exp, 15, 3.0, null, null);
+        stockService.receiveBatch(medicineId, "TOPUP", exp, 10, new java.math.BigDecimal("3.0"), null, null);
+        stockService.receiveBatch(medicineId, "TOPUP", exp, 15, new java.math.BigDecimal("3.0"), null, null);
 
         assertThat(stockService.batchesFor(medicineId)).hasSize(1);
         assertThat(stockService.availableQuantity(medicineId)).isEqualTo(25);
@@ -273,8 +273,8 @@ class MedicineStockServiceTest {
     @Test
     void receivingUpToTheColumnCeilingIsExact() {
         LocalDate expiry = LocalDate.now().plusMonths(3);
-        stockService.receiveBatch(medicineId, "CEIL", expiry, Integer.MAX_VALUE - 10, 1.0, null, null);
-        stockService.receiveBatch(medicineId, "CEIL", expiry, 10, 1.0, null, null);
+        stockService.receiveBatch(medicineId, "CEIL", expiry, Integer.MAX_VALUE - 10, new java.math.BigDecimal("1.0"), null, null);
+        stockService.receiveBatch(medicineId, "CEIL", expiry, 10, new java.math.BigDecimal("1.0"), null, null);
 
         MedicineStockBatch batch = stockService.batchesFor(medicineId).get(0);
         assertThat(batch.getCurrentQuantity()).isEqualTo(Integer.MAX_VALUE);
@@ -289,10 +289,10 @@ class MedicineStockServiceTest {
     @Test
     void aReceiptThatWouldOverflowTheBatchIsRefused_andTheBatchIsUntouched() {
         LocalDate expiry = LocalDate.now().plusMonths(3);
-        stockService.receiveBatch(medicineId, "FULL", expiry, Integer.MAX_VALUE, 1.0, null, null);
+        stockService.receiveBatch(medicineId, "FULL", expiry, Integer.MAX_VALUE, new java.math.BigDecimal("1.0"), null, null);
 
         assertThatThrownBy(() ->
-                stockService.receiveBatch(medicineId, "FULL", expiry, 1, 1.0, null, null))
+                stockService.receiveBatch(medicineId, "FULL", expiry, 1, new java.math.BigDecimal("1.0"), null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("too large");
 
@@ -322,7 +322,7 @@ class MedicineStockServiceTest {
         LocalDate expiry = LocalDate.now().plusMonths(3);
         for (int bad : new int[] {0, -1, Integer.MIN_VALUE}) {
             assertThatThrownBy(() ->
-                    stockService.receiveBatch(medicineId, "BAD", expiry, bad, 1.0, null, null))
+                    stockService.receiveBatch(medicineId, "BAD", expiry, bad, new java.math.BigDecimal("1.0"), null, null))
                     .as("quantity %s", bad)
                     .isInstanceOf(IllegalArgumentException.class);
         }
@@ -333,14 +333,14 @@ class MedicineStockServiceTest {
     @Test
     void overflowRefusalDoesNotCrossTenants() {
         LocalDate expiry = LocalDate.now().plusMonths(3);
-        stockService.receiveBatch(medicineId, "SHARED", expiry, Integer.MAX_VALUE, 1.0, null, null);
+        stockService.receiveBatch(medicineId, "SHARED", expiry, Integer.MAX_VALUE, new java.math.BigDecimal("1.0"), null, null);
         assertThatThrownBy(() ->
-                stockService.receiveBatch(medicineId, "SHARED", expiry, 1, 1.0, null, null))
+                stockService.receiveBatch(medicineId, "SHARED", expiry, 1, new java.math.BigDecimal("1.0"), null, null))
                 .isInstanceOf(IllegalArgumentException.class);
 
         when(securityHelper.getCurrentHospitalId()).thenReturn(OTHER_HOSPITAL);
         Long otherMedicine = newMedicine(OTHER_HOSPITAL, "Paracetamol");
-        stockService.receiveBatch(otherMedicine, "SHARED", expiry, 5, 1.0, null, null);
+        stockService.receiveBatch(otherMedicine, "SHARED", expiry, 5, new java.math.BigDecimal("1.0"), null, null);
         assertThat(stockService.availableQuantity(otherMedicine))
                 .as("the other tenant's batch of the same name is its own row").isEqualTo(5);
     }

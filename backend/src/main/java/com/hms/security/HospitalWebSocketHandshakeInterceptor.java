@@ -39,10 +39,12 @@ public class HospitalWebSocketHandshakeInterceptor implements HandshakeIntercept
             ServletServerHttpRequest servletRequest = (ServletServerHttpRequest) request;
             HttpServletRequest httpServletRequest = servletRequest.getServletRequest();
             
-            // Extract token from query parameters
-            String token = httpServletRequest.getParameter("token");
+            // The login behind the one-time ticket, resolved (and the ticket spent) by
+            // JwtAuthenticationFilter. A raw ?token= is no longer accepted (audit 2.7).
+            Object resolved = httpServletRequest.getAttribute(JwtAuthenticationFilter.WS_TOKEN_ATTRIBUTE);
+            String token = resolved instanceof String s ? s : null;
             if (token == null || token.trim().isEmpty()) {
-                log.warn("Rejecting WebSocket handshake: token is missing or empty.");
+                log.warn("Rejecting WebSocket handshake: no valid connection ticket.");
                 return false;
             }
 

@@ -22,11 +22,11 @@ import ProfileModal from '../../components/ProfileModal';
 import Sidebar from '../../components/Sidebar';
 import { SkeletonTable, SkeletonDashboard } from '../../components/Skeleton';
 import { useToast } from '../../context/ToastContext';
-import { API_BASE_URL } from '../../services/apiService';
 import authService from '../../services/authService';
 import incidentService from '../../services/incidentService';
 import platformService from '../../services/platformService';
 import statsCache from '../../services/platformStatsCache';
+import { ticketedWsUrl } from '../../services/wsTicket';
 import { extractApiError } from '../../utils/apiError';
 import { formatDate, formatDay } from '../../utils/date';
 import { backdropProps } from '../../utils/modalA11y';
@@ -391,25 +391,27 @@ const PlatformDashboard = () => {
     const token = sessionStorage.getItem('token');
     if (!token) return;
     let ws;
-    try {
-      const base = API_BASE_URL || '';
-      const wsBase = base.startsWith('http')
-        ? base.replace(/^http/, 'ws')
-        : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}${base.startsWith('/') ? '' : '/'}${base}`;
-      ws = new WebSocket(`${wsBase}/ws/hospital/0?token=${encodeURIComponent(token)}`);
-      ws.onmessage = (evt) => {
-        try {
-          const data = JSON.parse(evt.data);
-          if (data?.type === 'NEW_TICKET') reloadTicketsRef.current();
-          else if (data?.type === 'REFRESH_DATA') reloadTenantsRef.current();
-        } catch {
-          /* ignore malformed frames */
-        }
-      };
-    } catch {
-      /* WebSocket unsupported/unavailable — silently skip */
-    }
+    let alive = true;
+    // A one-time ticket, never the login token, goes into the URL (audit 2.7).
+    ticketedWsUrl('/ws/hospital/0')
+      .then((url) => {
+        if (!alive) return;
+        ws = new WebSocket(url);
+        ws.onmessage = (evt) => {
+          try {
+            const data = JSON.parse(evt.data);
+            if (data?.type === 'NEW_TICKET') reloadTicketsRef.current();
+            else if (data?.type === 'REFRESH_DATA') reloadTenantsRef.current();
+          } catch {
+            /* ignore malformed frames */
+          }
+        };
+      })
+      .catch(() => {
+        /* no ticket / WebSocket unavailable — the screen still works with manual reload */
+      });
     return () => {
+      alive = false;
       try {
         ws && ws.close();
       } catch {

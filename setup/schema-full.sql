@@ -250,6 +250,38 @@ CREATE TABLE `hospital_modules` (
 DROP TABLE IF EXISTS `hospitals`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+-- Hospital equipment & consumables (created by Hibernate; recorded here, audit 2.2).
+CREATE TABLE `hospital_inventory` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) DEFAULT NULL,
+  `expiry_date` date DEFAULT NULL,
+  `hospital_id` bigint NOT NULL,
+  `is_active` bit(1) NOT NULL,
+  `manufacturer` varchar(100) DEFAULT NULL,
+  `min_stock_level` int DEFAULT NULL,
+  `name` varchar(150) NOT NULL,
+  `stock_quantity` int NOT NULL,
+  `type` varchar(50) DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `hospital_inventory_chk_1` CHECK ((`min_stock_level` >= 0)),
+  CONSTRAINT `hospital_inventory_chk_2` CHECK ((`stock_quantity` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `hospital_inventory_purchase` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `expiry_date` date DEFAULT NULL,
+  `hospital_id` bigint NOT NULL,
+  `manufacturer` varchar(100) DEFAULT NULL,
+  `min_stock_level` int DEFAULT NULL,
+  `name` varchar(255) NOT NULL,
+  `purchase_date` datetime(6) NOT NULL,
+  `quantity` int NOT NULL,
+  `type` varchar(50) DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `hospitals` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `address` varchar(500) DEFAULT NULL,
@@ -551,7 +583,7 @@ CREATE TABLE `medicines` (
   `name` varchar(255) NOT NULL,
   `stock_quantity` int NOT NULL,
   `type` varchar(255) DEFAULT NULL,
-  `unit_price` double DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -1976,7 +2008,7 @@ CREATE TABLE `medicine_stock_batches` (
   `expiry_date` date NOT NULL,
   `received_quantity` int NOT NULL DEFAULT '0',
   `current_quantity` int NOT NULL DEFAULT '0',
-  `unit_price` double DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `received_at` datetime(6) NOT NULL,
   `created_at` datetime(6) NOT NULL,
@@ -2412,7 +2444,7 @@ CREATE TABLE `medicine_purchase` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL,
   `quantity` int NOT NULL,
-  `unit_price` double DEFAULT NULL,
+  `unit_price` decimal(12,2) DEFAULT NULL,
   `expiry_date` date DEFAULT NULL,
   `batch_number` varchar(100) DEFAULT NULL,
   `min_stock_level` int DEFAULT 10,
