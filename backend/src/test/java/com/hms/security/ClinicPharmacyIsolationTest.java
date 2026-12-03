@@ -65,6 +65,9 @@ class ClinicPharmacyIsolationTest {
             // Follow-ups belong to an OPD consultation, which clinics also run. Reachable from
             // /clinic but never /pharmacy: a pharmacy has no consultations to follow up.
             "FollowUpController",
+            // Results of lab tests advised at an OPD consultation -- clinics order them too.
+            // /clinic only, never /pharmacy, for the same reason as follow-ups.
+            "OpdLabOrderController",
             // Patients bring outside reports to clinics too. Reachable from /clinic, never
             // /pharmacy -- a pharmacy holds no patient record to attach one to.
             "PatientDocumentController",

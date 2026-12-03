@@ -34,6 +34,9 @@ const PAGES = {
     subtitle: 'Patients asked to come back, by due date',
     search: 'Search by patient or doctor',
   },
+  'lab-results': {
+    subtitle: 'Lab tests advised at OPD visits — record results as reports come in',
+  },
   ot: { subtitle: 'Surgery requests, the theatre board and history' },
   pathology: { subtitle: 'Coming soon — lab tests are ordered from the IPD case for now' },
   wards: { subtitle: 'General wards, their beds, prices and nurse in-charge' },
