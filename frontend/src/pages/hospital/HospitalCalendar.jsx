@@ -83,6 +83,9 @@ const HospitalCalendar = () => {
     return firstDow === 0 ? 6 : firstDow - 1;
   }, [year, month]);
 
+  // Trailing blanks so the last week is a full row of cells with its grid lines (audit 4).
+  const trailingBlanks = (7 - ((leadingBlanks + (days?.length || 0)) % 7)) % 7;
+
   const prevMonth = () => {
     if (month === 1) {
       setMonth(12);
@@ -198,6 +201,12 @@ const HospitalCalendar = () => {
                 </button>
               );
             })}
+            {Array.from({ length: trailingBlanks }).map((_, i) => (
+              <div
+                key={`t${i}`}
+                className="min-h-[92px] border-b border-r border-gray-100 bg-gray-50/40"
+              />
+            ))}
           </div>
         )}
       </div>

@@ -25,6 +25,7 @@ const KNOWN = {
   EMERGENCY: 'Emergency',
   NEW: 'New',
   FOLLOW_UP: 'Follow-up',
+  FOLLOWUP: 'Follow-up',
 };
 
 export const labelFor = (code) => {

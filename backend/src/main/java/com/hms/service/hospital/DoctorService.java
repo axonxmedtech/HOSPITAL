@@ -654,7 +654,9 @@ public class DoctorService {
                 if (existingOpdOpt.isPresent() && existingOpdOpt.get().getDoctor() != null) {
                     resolvedDoctorId = existingOpdOpt.get().getDoctor().getId();
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                logger.warn("Could not read the doctor of OPD {}: {}", request.getOpdId(), e.getMessage());
+            }
         }
 
         if (resolvedDoctorId == null) {
@@ -663,7 +665,9 @@ public class DoctorService {
                 if (dopt.isPresent()) {
                     resolvedDoctorId = dopt.get().getId();
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                logger.warn("Could not match the signed-in user to a doctor by email: {}", e.getMessage());
+            }
         }
 
         if (resolvedDoctorId == null) {
@@ -675,16 +679,22 @@ public class DoctorService {
                         resolvedDoctorId = docOpt.get().getId();
                     }
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                logger.warn("Could not match the signed-in user to a doctor by id: {}", e.getMessage());
+            }
         }
 
+        // Last resort, and only when it cannot be wrong: a facility with exactly one active doctor.
+        // With several, picking "the first" recorded the consultation under a doctor who never saw
+        // the patient (audit 2.9), so it is refused instead.
         if (resolvedDoctorId == null) {
-            try {
-                var activeDocs = doctorRepository.findByHospitalIdAndIsActiveTrue(hospitalId);
-                if (activeDocs != null && !activeDocs.isEmpty()) {
-                    resolvedDoctorId = activeDocs.get(0).getId();
-                }
-            } catch (Exception ignored) {}
+            var activeDocs = doctorRepository.findByHospitalIdAndIsActiveTrue(hospitalId);
+            if (activeDocs != null && activeDocs.size() == 1) {
+                resolvedDoctorId = activeDocs.get(0).getId();
+            } else if (activeDocs != null && activeDocs.size() > 1) {
+                throw new IllegalArgumentException(
+                        "Could not tell which doctor this consultation is for. Open it from the patient's OPD visit or appointment.");
+            }
         }
 
         if (resolvedDoctorId == null) {

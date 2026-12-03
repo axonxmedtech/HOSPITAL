@@ -107,15 +107,15 @@ const MyPatientsView = ({ onOpenPatient, refreshKey }) => {
                 <td className="px-4 py-3 text-gray-500">{fmt(p.admissionDateTime)}</td>
                 <td className="px-4 py-3">
                   {p.admissionConfirmed ? (
-                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-green-100 text-green-700">
-                      ADMITTED
+                    <span className="px-2 py-0.5 text-xs font-semibold rounded-full whitespace-nowrap bg-green-100 text-green-700">
+                      Admitted
                     </span>
                   ) : (
                     <span
-                      className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800"
+                      className="px-2 py-0.5 text-xs font-semibold rounded-full whitespace-nowrap bg-amber-100 text-amber-800"
                       title="The patient is admitted and in the bed. The admission form still has to be completed (Complete Admission on the IPD case)."
                     >
-                      ADMITTED · FORM PENDING
+                      Form pending
                     </span>
                   )}
                   {p.surgeryStatus && (

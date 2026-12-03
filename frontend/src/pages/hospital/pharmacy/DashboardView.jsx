@@ -363,7 +363,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
                 onClick={() => onNavigate('billing')}
                 className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
               >
-                <span>🚶‍♂️ Walk-In & Prescription Billing</span>
+                <span>Walk-In & Prescription Billing</span>
                 <span>&rarr;</span>
               </button>
               {!isStandalonePharmacy && (
@@ -372,7 +372,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
                   onClick={() => onNavigate('prescriptions')}
                   className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
                 >
-                  <span>📋 Live Doctor Prescriptions</span>
+                  <span>Live Doctor Prescriptions</span>
                   <span>&rarr;</span>
                 </button>
               )}
@@ -381,7 +381,7 @@ const DashboardView = ({ onNavigate, refreshKey = 0 }) => {
                 onClick={() => onNavigate('purchase')}
                 className="w-full text-left px-3 py-2 bg-gray-50 border border-gray-200 hover:border-gray-900 rounded-lg text-xs font-bold text-gray-700 hover:bg-sky-800 hover:text-white transition-all flex items-center justify-between"
               >
-                <span>📦 Purchase Invoice Entry</span>
+                <span>Purchase Invoice Entry</span>
                 <span>&rarr;</span>
               </button>
               <button

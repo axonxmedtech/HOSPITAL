@@ -246,12 +246,9 @@ const HospitalInventoryTab = () => {
       {/* Header and Toggle Controls */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 border-b border-gray-100 pb-4">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">
-            Hospital Equipment & Service Inventory
-          </h2>
-          <p className="text-sm text-gray-500">
-            Configure global item mappings to services and manage active physical stock levels for
-            non-medicine procedures.
+          <h2 className="text-2xl font-bold text-slate-800">Equipment &amp; consumables</h2>
+          <p className="text-sm text-slate-500">
+            Stock of non-medicine items, their purchases, and which services use them.
           </p>
         </div>
 

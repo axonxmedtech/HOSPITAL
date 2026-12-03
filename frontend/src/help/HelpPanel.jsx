@@ -368,90 +368,101 @@ export default function HelpPanel() {
   ];
 
   return (
-    <aside
-      aria-label="Help and support"
-      className="fixed top-0 right-0 z-40 h-full w-full sm:w-[400px] bg-gray-50 border-l border-gray-200 shadow-2xl flex flex-col"
-    >
-      <header className="bg-white border-b border-gray-200 px-4 pt-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-gray-900">Help &amp; Support</h2>
-            <p className="text-xs text-gray-500">
-              For {ROLE_NAMES[user.role] || 'you'} · {entries.length} answers
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={helpStore.closePanel}
-            aria-label="Close help"
-            className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
-          >
-            ✕
-          </button>
-        </div>
-        <nav className="flex gap-1 mt-2" aria-label="Help sections">
-          {views.map(([id, label]) => (
+    <>
+      {/* A light backdrop: the page behind is clearly inactive and a click outside closes help
+          (audit 5: the drawer sat over a page that stayed clickable). */}
+      <button
+        type="button"
+        aria-label="Close help"
+        tabIndex={-1}
+        onClick={helpStore.closePanel}
+        className="fixed inset-0 z-30 bg-slate-900/20 cursor-default"
+      />
+      <aside
+        aria-label="Help and support"
+        className="fixed top-0 right-0 z-40 h-full w-full sm:w-[400px] bg-gray-50 border-l border-gray-200 shadow-2xl flex flex-col"
+      >
+        <header className="bg-white border-b border-gray-200 px-4 pt-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">Help &amp; Support</h2>
+              <p className="text-xs text-gray-500">
+                For {ROLE_NAMES[user.role] || 'you'} · {entries.length} answers
+              </p>
+            </div>
             <button
-              key={id}
               type="button"
-              aria-pressed={activeView === id}
-              onClick={() => {
-                setPicked(null);
-                helpStore.setView(id);
-              }}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 ${
-                activeView === id
-                  ? 'border-sky-600 text-sky-700'
-                  : 'border-transparent text-gray-500 hover:text-gray-800'
-              }`}
+              onClick={helpStore.closePanel}
+              aria-label="Close help"
+              className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
             >
-              {label}
+              ✕
             </button>
-          ))}
-        </nav>
-      </header>
-      <div className="flex-1 min-h-0">
-        {panelView === 'assistant' && (
-          <Assistant
-            key={`${question || ''}|${answerId || ''}|${picked?.id || ''}`}
-            entries={entries}
-            screen={screen}
-            user={user}
-            initialQuestion={question}
-            initialAnswerId={picked?.id || answerId}
-            onGo={goTo}
-            onSupport={openSupport}
-          />
-        )}
-        {panelView === 'topics' && (
-          <Topics
-            entries={entries}
-            onPick={(e) => {
-              setPicked(e);
-              helpStore.setView('assistant');
-            }}
-          />
-        )}
-        {panelView === 'shortcuts' && <Shortcuts />}
-        {(panelView === 'guides' || panelView === 'setup') && <Guides user={user} onGo={goTo} />}
-      </div>
-      <footer className="bg-white border-t border-gray-200 px-4 py-2 text-xs text-gray-500">
-        {isAdmin ? (
-          <>
-            Need more help?{' '}
-            <button
-              type="button"
-              onClick={openSupport}
-              className="font-semibold text-sky-700 underline"
-            >
-              Raise a support ticket
-            </button>{' '}
-            · {SUPPORT_PHONE}
-          </>
-        ) : (
-          'Can’t find it? Ask your hospital admin.'
-        )}
-      </footer>
-    </aside>
+          </div>
+          <nav className="flex gap-1 mt-2" aria-label="Help sections">
+            {views.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={activeView === id}
+                onClick={() => {
+                  setPicked(null);
+                  helpStore.setView(id);
+                }}
+                className={`px-3 py-2 text-xs font-semibold border-b-2 ${
+                  activeView === id
+                    ? 'border-sky-600 text-sky-700'
+                    : 'border-transparent text-gray-500 hover:text-gray-800'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        </header>
+        <div className="flex-1 min-h-0">
+          {panelView === 'assistant' && (
+            <Assistant
+              key={`${question || ''}|${answerId || ''}|${picked?.id || ''}`}
+              entries={entries}
+              screen={screen}
+              user={user}
+              initialQuestion={question}
+              initialAnswerId={picked?.id || answerId}
+              onGo={goTo}
+              onSupport={openSupport}
+            />
+          )}
+          {panelView === 'topics' && (
+            <Topics
+              entries={entries}
+              onPick={(e) => {
+                setPicked(e);
+                helpStore.setView('assistant');
+              }}
+            />
+          )}
+          {panelView === 'shortcuts' && <Shortcuts />}
+          {(panelView === 'guides' || panelView === 'setup') && <Guides user={user} onGo={goTo} />}
+        </div>
+        <footer className="bg-white border-t border-gray-200 px-4 py-2 text-xs text-gray-500">
+          {isAdmin ? (
+            <>
+              Need more help?{' '}
+              <button
+                type="button"
+                onClick={openSupport}
+                className="font-semibold text-sky-700 underline"
+              >
+                Raise a support ticket
+              </button>{' '}
+              · {SUPPORT_PHONE}
+            </>
+          ) : (
+            'Can’t find it? Ask your hospital admin.'
+          )}
+        </footer>
+      </aside>
+    </>
   );
 }

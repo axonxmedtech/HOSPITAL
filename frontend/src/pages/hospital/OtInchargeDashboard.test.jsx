@@ -114,7 +114,8 @@ describe('OtInchargeDashboard', () => {
   it('carries only theatre work — no reception or admin sections', async () => {
     await renderWith(FULL);
 
-    expect(screen.getByText('OT Board')).toBeInTheDocument();
+    // The menu item and the page title (the screen now opens with its title).
+    expect(screen.getAllByText('OT Board').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Today's List")).toBeInTheDocument();
     for (const foreign of ['Appointments', 'Patients', 'Billing', 'IPD', 'OPD', 'Pharmacy']) {
       expect(screen.queryByText(foreign)).not.toBeInTheDocument();

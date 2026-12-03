@@ -414,20 +414,22 @@ Apply the components above to each screen listed in Phase 4, then fix the wordin
   - A new facility starts at PAT1 / DOC1; an existing one carries on after its highest number.
 - `48b53445`: first UI checkpoint covering 3.1, 3.2, the table layout, 3.7, 3.8, the Phase 4 items for Overview / Patients / OPD lists / Settings / Wards / Billing / IPD case, and most of Phase 6.
 
-**Still open, safe to do next**
+**Done in the third checkpoint (3 Dec)**
 
-- Visual: Pharmacy admin page style.
-- Visual: Calendar (grid borders, its place in the menu).
-- Visual: Help drawer (backdrop, FAQ count).
-- Visual: pharmacy counter layout (search width, fold, emoji icons).
-- Visual: Daily Collection header.
-- Visual: Hospital Inventory header.
-- Visual: nurse and OT screens (quick-action colours, page titles, wrapping pills).
-- Visual: one date format on every screen.
-- Phone layout for the custom (non-DataTable) tables.
-- 2.9 empty catches.
-- 2.10 hook-dependency warnings.
-- 2.13 audit text ("null → 1").
+- Pharmacy admin page in the app's light style.
+- Calendar: full grid, moved under Patient Management.
+- Help drawer: backdrop added; FAQ count and wording fixed.
+- Pharmacy counter: real page titles, roomier medicine search, action bar always in view, no emoji icons.
+- Daily Collection and Inventory headers.
+- OT Board title.
+- Nurse in-charge quick actions: one primary, the rest plain.
+- Nurse status pills.
+- Drawn notification bell.
+- Shared date formatting replaces 15 ad-hoc formats (audit logs keep seconds on purpose).
+- Phone cards for the reception OPD list.
+- 2.9: empty catches now log. A consultation is no longer recorded under "the first active doctor" when several exist.
+- 2.10: the nurse tabs effect no longer runs on every render.
+- 2.13: the ward audit text shows nurse names.
 
 **Needs owner approval** (not covered by the 2 Dec approvals)
 

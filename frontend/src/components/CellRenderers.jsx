@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDate, formatDateTime } from '../utils/date';
 
 /**
  * Cell Renderers for AG Grid
@@ -49,12 +50,7 @@ export const DateRenderer = (params) => {
   if (!value) return null;
 
   try {
-    const date = new Date(value);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+    return formatDate(value); // one date format app-wide (audit 3.4)
   } catch (error) {
     return value;
   }
@@ -69,14 +65,7 @@ export const DateTimeRenderer = (params) => {
   if (!value) return null;
 
   try {
-    const date = new Date(value);
-    return date.toLocaleString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatDateTime(value);
   } catch (error) {
     return value;
   }

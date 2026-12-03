@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 // BUG-028: single source-of-truth for base URL
 import authService from '../services/authService';
 import hospitalService from '../services/hospitalService';
-import { formatDay, formatWhen } from '../utils/date';
+import { formatDate, formatDateTime, formatDay, formatWhen } from '../utils/date';
 import PatientDocumentsPanel from './PatientDocumentsPanel';
 import PdfViewerModal from './PdfViewerModal';
 
@@ -318,13 +318,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                           </span>
                           <span className="mx-2 text-gray-300">•</span>
                           <span className="text-xs text-gray-500">
-                            {record.date
-                              ? new Date(record.date).toLocaleDateString('en-US', {
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric',
-                                })
-                              : 'N/A'}
+                            {record.date ? formatDate(record.date) : 'N/A'}
                           </span>
                         </div>
                         {record.followUpDate && (
@@ -511,27 +505,13 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                           </span>
                           <span className="mx-2 text-gray-300">•</span>
                           <span className="text-xs text-gray-500">
-                            Admitted:{' '}
-                            {new Date(admission.admissionDatetime).toLocaleString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                            Admitted: {formatDateTime(admission.admissionDatetime)}
                           </span>
                           {admission.dischargeDatetime && (
                             <>
                               <span className="mx-2 text-gray-300">•</span>
                               <span className="text-xs text-gray-500">
-                                Discharged:{' '}
-                                {new Date(admission.dischargeDatetime).toLocaleString('en-US', {
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
+                                Discharged: {formatDateTime(admission.dischargeDatetime)}
                               </span>
                             </>
                           )}
@@ -562,11 +542,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                             Date of Admission
                           </span>
                           <p className="text-sm text-gray-800 mt-0.5">
-                            {new Date(admission.admissionDatetime).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'long',
-                              day: 'numeric',
-                            })}
+                            {formatDate(admission.admissionDatetime)}
                           </p>
                         </div>
                       </div>
@@ -758,13 +734,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                                       Follow-up Date
                                     </span>
                                     <span className="font-semibold text-blue-700">
-                                      {new Date(
-                                        admission.dischargeSummary.followUpDate
-                                      ).toLocaleDateString('en-US', {
-                                        year: 'numeric',
-                                        month: 'short',
-                                        day: 'numeric',
-                                      })}
+                                      {formatDate(admission.dischargeSummary.followUpDate)}
                                     </span>
                                   </div>
                                 )}

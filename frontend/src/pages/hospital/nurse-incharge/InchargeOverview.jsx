@@ -42,10 +42,10 @@ const InchargeOverview = ({ onNavigate, refreshKey }) => {
     b = d?.beds || {};
 
   const actions = [
-    { label: 'Create Nurse', tab: 'my-nurses', cls: 'bg-gray-900 hover:bg-gray-800' },
-    { label: 'Mark Attendance', tab: 'attendance', cls: 'bg-indigo-600 hover:bg-indigo-700' },
-    { label: 'Manage Beds', tab: 'beds', cls: 'bg-teal-700 hover:bg-teal-800' },
-    { label: 'View Schedule', tab: 'schedule', cls: 'bg-blue-600 hover:bg-blue-700' },
+    { label: 'Mark Attendance', tab: 'attendance', primary: true },
+    { label: 'Manage Nurses', tab: 'my-nurses' },
+    { label: 'Manage Beds', tab: 'beds' },
+    { label: 'View Schedule', tab: 'schedule' },
   ];
 
   return (
@@ -79,7 +79,7 @@ const InchargeOverview = ({ onNavigate, refreshKey }) => {
               type="button"
               key={a.tab}
               onClick={() => onNavigate && onNavigate(a.tab)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold text-white ${a.cls}`}
+              className={`h-10 px-4 rounded-lg text-sm font-semibold ${a.primary ? 'text-white bg-sky-700 hover:bg-sky-800' : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'}`}
             >
               {a.label}
             </button>
@@ -87,7 +87,7 @@ const InchargeOverview = ({ onNavigate, refreshKey }) => {
           <button
             type="button"
             onClick={() => onNavigate && onNavigate('calendar')}
-            className="px-4 py-2 rounded-lg text-sm font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50"
+            className="h-10 px-4 rounded-lg text-sm font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50"
           >
             View Calendar
           </button>

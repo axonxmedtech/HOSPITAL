@@ -287,6 +287,23 @@ class ConsultationRealPayloadTest {
     // -- fixtures ----------------------------------------------------------------
 
     /** The payload ConsultationModal builds, with the parts under test substituted in. */
+    /**
+     * Audit 2.9: an admin's direct consultation (no visit, no appointment) used to be recorded
+     * under "the first active doctor". With one doctor that is unambiguous; with several it is a
+     * guess, so it is refused rather than written under a doctor who never saw the patient.
+     */
+    @Test
+    void aDirectConsultationIsNeverGuessedOntoOneOfSeveralDoctors() {
+        String adminToken = tokenFor(hospital, "HOSPITAL_ADMIN", "adm." + uniq() + "@payload.test");
+        ok(post("/hospital/doctors/consultation", adminToken, uiPayload(null)));
+        assertThat(latestRecord().getDoctorId()).as("the only doctor").isEqualTo(doctor.getId());
+
+        doctorIn(hospital, "doc2." + uniq() + "@payload.test");
+        ResponseEntity<String> guessed = post("/hospital/doctors/consultation", adminToken, uiPayload(null));
+        assertThat(guessed.getStatusCode().value()).as(guessed.getBody()).isEqualTo(400);
+        assertThat(guessed.getBody()).contains("which doctor");
+    }
+
     private String uiPayload(Long opdId, String... extras) {
         StringBuilder b = new StringBuilder("{\"appointmentId\":null")
                 .append(",\"opdId\":").append(opdId)

@@ -5,6 +5,7 @@ import authService from '../services/authService';
 import hospitalService from '../services/hospitalService';
 import vitalsService from '../services/vitalsService';
 import { extractApiError } from '../utils/apiError';
+import { formatDate } from '../utils/date';
 import { describeFoodTiming, FOOD_TIMING_OPTIONS } from '../utils/foodTiming';
 import { doseProblem, parseDose, strengthFromName } from '../utils/medicineDose';
 import CharCountInput from './CharCountInput';
@@ -1069,11 +1070,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
                           className="bg-white rounded-lg p-3 shadow-sm border border-gray-200"
                         >
                           <div className="text-xs text-gray-500 mb-1">
-                            {new Date(record.date).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                            })}
+                            {formatDate(record.date)}
                           </div>
                           {record.symptoms && (
                             <div className="text-sm mb-1">

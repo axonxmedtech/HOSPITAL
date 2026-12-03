@@ -28,7 +28,7 @@ import incidentService from '../../services/incidentService';
 import platformService from '../../services/platformService';
 import statsCache from '../../services/platformStatsCache';
 import { extractApiError } from '../../utils/apiError';
-import { formatDay } from '../../utils/date';
+import { formatDate, formatDay } from '../../utils/date';
 import { backdropProps } from '../../utils/modalA11y';
 import { humanizeCode } from '../../utils/text';
 import { validateForm } from '../../utils/validation';
@@ -997,11 +997,7 @@ const PlatformDashboard = () => {
                               </span>
                             </td>
                             <td className="px-6 py-4 text-sm text-gray-600">
-                              {new Date(hospital.createdAt).toLocaleDateString('en-US', {
-                                year: 'numeric',
-                                month: 'short',
-                                day: 'numeric',
-                              })}
+                              {formatDate(hospital.createdAt)}
                             </td>
                             <td className="px-6 py-4 text-right">
                               <button

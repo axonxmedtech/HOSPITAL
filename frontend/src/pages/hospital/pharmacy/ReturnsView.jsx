@@ -294,7 +294,7 @@ const ReturnsView = () => {
           onClick={handleOpenHistory}
           className="px-4 py-2.5 border border-gray-300 hover:border-gray-900 text-gray-700 hover:text-gray-900 bg-white rounded-lg text-xs font-bold transition-all flex items-center gap-2 active:scale-95 shadow-sm"
         >
-          📜 Returns History Log
+          Returns History Log
         </button>
       </div>
 
@@ -309,7 +309,7 @@ const ReturnsView = () => {
               : 'border-transparent text-gray-400 hover:text-gray-600'
           }`}
         >
-          🚶‍♂️ Customer / Patient Refunds
+          Customer / Patient Refunds
         </button>
         <button
           type="button"
@@ -320,7 +320,7 @@ const ReturnsView = () => {
               : 'border-transparent text-gray-400 hover:text-gray-600'
           }`}
         >
-          📦 Supplier Dispatch Returns
+          Supplier Dispatch Returns
         </button>
       </div>
 

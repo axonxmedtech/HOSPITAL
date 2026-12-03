@@ -2432,7 +2432,9 @@ const HospitalAdminDashboard = () => {
     {
       id: 'group-patient-management',
       label: 'Patient Management',
-      tabIds: ['patients', 'appointments', 'opd', 'ipd', 'icu', 'ot', 'pathology'],
+      // The calendar holds surgeries, events and shifts for the whole facility, so it sits with
+      // the daily patient work rather than under Nursing (audit 4).
+      tabIds: ['patients', 'appointments', 'opd', 'ipd', 'icu', 'ot', 'pathology', 'calendar'],
     },
     { id: 'group-rooms', label: 'Rooms', tabIds: ['wards', 'icu-wards'] },
     {
@@ -2443,7 +2445,7 @@ const HospitalAdminDashboard = () => {
     {
       id: 'group-nursing',
       label: 'Nursing',
-      tabIds: ['nurses', 'nurse-assignments', 'nurse-tasks', 'time-slots', 'calendar'],
+      tabIds: ['nurses', 'nurse-assignments', 'nurse-tasks', 'time-slots'],
     },
     { id: 'group-pharmacy', label: 'Pharmacy', tabIds: ['pharmacy'] },
     { id: 'group-inventory', label: 'Inventory', tabIds: ['inventory', 'hospital-inventory'] },
@@ -4808,20 +4810,19 @@ const HospitalAdminDashboard = () => {
                 <div className="space-y-6 animate-in fade-in duration-300">
                   {renderBranchFilterBar()}
 
-                  {/* Header Controls Panel */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-emerald-600 to-teal-600 p-6 rounded-2xl text-white shadow-lg relative overflow-hidden">
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_107%,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0)_50%)]"></div>
-                    <div className="relative z-10">
-                      <h2 className="text-2xl font-bold tracking-tight">Pharmacy overview</h2>
-                      <p className="text-emerald-100 text-sm mt-1">
+                  {/* Page header: the same light style as every other screen (audit 4). */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h2 className="text-2xl font-bold text-slate-800">Pharmacy overview</h2>
+                      <p className="text-slate-500 text-sm mt-1">
                         Sales, GST, stock value and medicines about to expire.
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-3 relative z-10">
+                    <div className="flex flex-wrap gap-3">
                       <button
                         type="button"
                         onClick={handleExportLedger}
-                        className="px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 active:scale-95 shadow-inner"
+                        className="h-10 px-4 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 whitespace-nowrap"
                       >
                         <svg
                           className="w-4 h-4"
@@ -4836,7 +4837,7 @@ const HospitalAdminDashboard = () => {
                             d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                           />
                         </svg>
-                        <span>Export Tax Ledger CSV</span>
+                        <span>Export GST ledger (CSV)</span>
                       </button>
                     </div>
                   </div>
@@ -4984,9 +4985,9 @@ const HospitalAdminDashboard = () => {
                       </div>
 
                       {/* GST Tax Ledger Summary */}
-                      <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl border border-slate-950 shadow-md text-white">
+                      <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
                         <div className="flex items-center gap-3 mb-6">
-                          <span className="p-2 bg-slate-800 text-emerald-400 rounded-xl">
+                          <span className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
                             <svg
                               className="w-5 h-5"
                               fill="none"
@@ -5002,43 +5003,41 @@ const HospitalAdminDashboard = () => {
                             </svg>
                           </span>
                           <div>
-                            <h3 className="font-bold text-base">GST summary</h3>
-                            <p className="text-slate-400 text-xs mt-0.5">
+                            <h3 className="font-bold text-base text-slate-800">GST summary</h3>
+                            <p className="text-slate-500 text-xs mt-0.5">
                               Summary of input credit vs output tax liabilities.
                             </p>
                           </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                          <div className="bg-slate-800/40 p-4 border border-slate-700/50 rounded-xl">
-                            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                          <div className="bg-slate-50 p-4 border border-gray-200 rounded-xl">
+                            <div className="text-xs uppercase font-semibold text-slate-500 tracking-wider">
                               Input GST (On Purchases)
                             </div>
-                            <div className="text-2xl font-black text-slate-100 mt-1">
+                            <div className="text-2xl font-bold text-slate-800 mt-1">
                               ₹{(pharmacyStats?.taxSummary?.inputGst || 0).toLocaleString()}
                             </div>
-                            <p className="text-[10px] text-emerald-400 font-semibold mt-1">
+                            <p className="text-xs text-emerald-700 font-medium mt-1">
                               Claimable Input Credit
                             </p>
                           </div>
-                          <div className="bg-slate-800/40 p-4 border border-slate-700/50 rounded-xl">
-                            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                          <div className="bg-slate-50 p-4 border border-gray-200 rounded-xl">
+                            <div className="text-xs uppercase font-semibold text-slate-500 tracking-wider">
                               Output GST (Collected on Sales)
                             </div>
-                            <div className="text-2xl font-black text-slate-100 mt-1">
+                            <div className="text-2xl font-bold text-slate-800 mt-1">
                               ₹{(pharmacyStats?.taxSummary?.outputGst || 0).toLocaleString()}
                             </div>
-                            <p className="text-[10px] text-slate-400 mt-1">
-                              Collected tax liabilities
-                            </p>
+                            <p className="text-xs text-slate-500 mt-1">Collected tax liabilities</p>
                           </div>
-                          <div className="bg-slate-800/40 p-4 border border-slate-700/50 rounded-xl relative overflow-hidden group">
-                            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                          <div className="bg-slate-50 p-4 border border-gray-200 rounded-xl relative overflow-hidden group">
+                            <div className="text-xs uppercase font-semibold text-slate-500 tracking-wider">
                               Net Tax Payable
                             </div>
-                            <div className="text-2xl font-black text-emerald-400 mt-1">
+                            <div className="text-2xl font-bold text-emerald-700 mt-1">
                               ₹{(pharmacyStats?.taxSummary?.netGstPayable || 0).toLocaleString()}
                             </div>
-                            <p className="text-[10px] text-slate-400 mt-1">
+                            <p className="text-xs text-slate-500 mt-1">
                               Output tax minus Input credits
                             </p>
                           </div>
@@ -5912,9 +5911,11 @@ const HospitalAdminDashboard = () => {
                               </svg>
                               Frequently Asked Questions
                             </h3>
-                            <span className="text-xs text-gray-400 font-medium">
-                              {faqs.length} articles
-                            </span>
+                            {faqs.length > 0 && (
+                              <span className="text-xs text-gray-400 font-medium">
+                                {faqs.length} {faqs.length === 1 ? 'article' : 'articles'}
+                              </span>
+                            )}
                           </div>
 
                           {/* Local search bar for FAQs */}
@@ -5963,12 +5964,12 @@ const HospitalAdminDashboard = () => {
                                 />
                               </svg>
                               <p className="text-sm font-medium text-gray-600">
-                                {faqSearch ? 'No matching FAQs found' : 'No FAQs yet'}
+                                {faqSearch ? 'No matching FAQs found' : 'No FAQs from AxonX yet'}
                               </p>
                               <p className="text-xs text-gray-400 mt-1">
                                 {faqSearch
                                   ? 'Try searching for other keywords'
-                                  : 'Use the ? at the top right for help on any screen, or raise a ticket below.'}
+                                  : 'The ? at the top right answers questions about every screen. Still stuck? Raise a ticket.'}
                               </p>
                             </div>
                           ) : (

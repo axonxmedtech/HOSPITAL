@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import hospitalService from '../../services/hospitalService';
 import { extractApiError } from '../../utils/apiError';
+import { formatDateTime } from '../../utils/date';
 import { keyForAct, newIdempotencyKey } from '../../utils/idempotencyKey';
 
 const STATUS = {
@@ -11,15 +12,7 @@ const STATUS = {
   CANCELLED: { label: 'Cancelled', cls: 'bg-gray-100 text-gray-500' },
 };
 
-const stamp = (at) =>
-  at
-    ? new Date(at).toLocaleString(undefined, {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '';
+const stamp = (at) => (at ? formatDateTime(at) : '');
 
 /**
  * Investigations for one inpatient. The doctor orders and cancels; the ward (nurse, reception)

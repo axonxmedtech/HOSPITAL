@@ -1944,96 +1944,144 @@ const ReceptionistDashboard = () => {
               {activeTab === 'follow-ups' && <FollowUpPanel role="RECEPTIONIST" />}
               {activeTab === 'opd' &&
                 (opds.length > 0 ? (
-                  <div className="p-4 overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                      {/* Same header style as every other list (DataTable). */}
-                      <thead className="bg-neutral-50">
-                        <tr>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                            S.No.
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                            Case ID
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                            Patient
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                            Doctor
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                            Visit
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                            Created
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                            Bill
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                            Actions
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {opds.map((o, idx) => (
-                          <tr key={o.id} className="border-t">
-                            <td className="px-4 py-3">{page * pageSize + idx + 1}</td>
-                            <td className="px-4 py-3 whitespace-nowrap font-medium">{o.caseId}</td>
-                            <td className="px-4 py-3">{o.patient?.name}</td>
-                            <td className="px-4 py-3 whitespace-nowrap">{o.doctor?.name || '—'}</td>
-                            <td className="px-4 py-3 whitespace-nowrap">{labelFor(o.visitType)}</td>
-                            <td className="px-4 py-3 whitespace-nowrap">
-                              {formatDateTime(o.createdAt)}
-                            </td>
-                            <td className="px-4 py-3">
-                              <OpdBillCell
-                                opd={o}
-                                onChanged={() => loadData(false)}
-                                onPaid={(bill, result) =>
-                                  setPaymentSuccessModal({
-                                    isOpen: true,
-                                    billId: bill.id,
-                                    patientName: bill.patientName || '',
-                                    amount: Number(result?.collected ?? bill.balance),
-                                  })
-                                }
-                              />
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handlePrintOpd(o)}
-                                  className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-700 text-white hover:bg-sky-800"
-                                >
-                                  Print
-                                </button>
-                                {/* A prescription exists only once the doctor has completed the visit. */}
-                                {o.status === 'COMPLETED' && (
+                  <div className="p-4">
+                    {/* Phones: one card per visit, so the actions are reachable without
+                        scrolling sideways (audit 5). Tablets and up keep the table. */}
+                    <ul className="md:hidden space-y-3">
+                      {opds.map((o) => (
+                        <li key={o.id} className="border border-gray-200 rounded-xl p-3 bg-white">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-gray-900 truncate">
+                                {o.patient?.name}
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                {o.caseId} · {o.doctor?.name || '—'} · {formatDateTime(o.createdAt)}
+                              </div>
+                            </div>
+                            <span className="text-xs text-gray-500 whitespace-nowrap">
+                              {labelFor(o.visitType)}
+                            </span>
+                          </div>
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handlePrintOpd(o)}
+                              className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-700 text-white hover:bg-sky-800"
+                            >
+                              Print
+                            </button>
+                            {o.status === 'COMPLETED' && (
+                              <button
+                                type="button"
+                                onClick={() => handleViewOpdPrescription(o)}
+                                className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap border border-gray-300 text-gray-700 hover:bg-gray-50"
+                              >
+                                Prescription
+                              </button>
+                            )}
+                            <OpdVisitActions opd={o} onChanged={() => loadData(false)} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                        {/* Same header style as every other list (DataTable). */}
+                        <thead className="bg-neutral-50">
+                          <tr>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              S.No.
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Case ID
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Patient
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Doctor
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Visit
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Created
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Bill
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                              Actions
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {opds.map((o, idx) => (
+                            <tr key={o.id} className="border-t">
+                              <td className="px-4 py-3">{page * pageSize + idx + 1}</td>
+                              <td className="px-4 py-3 whitespace-nowrap font-medium">
+                                {o.caseId}
+                              </td>
+                              <td className="px-4 py-3">{o.patient?.name}</td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {o.doctor?.name || '—'}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {labelFor(o.visitType)}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                {formatDateTime(o.createdAt)}
+                              </td>
+                              <td className="px-4 py-3">
+                                <OpdBillCell
+                                  opd={o}
+                                  onChanged={() => loadData(false)}
+                                  onPaid={(bill, result) =>
+                                    setPaymentSuccessModal({
+                                      isOpen: true,
+                                      billId: bill.id,
+                                      patientName: bill.patientName || '',
+                                      amount: Number(result?.collected ?? bill.balance),
+                                    })
+                                  }
+                                />
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-2">
                                   <button
                                     type="button"
-                                    onClick={() => handleViewOpdPrescription(o)}
-                                    className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                    onClick={() => handlePrintOpd(o)}
+                                    className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap bg-sky-700 text-white hover:bg-sky-800"
                                   >
-                                    Prescription
+                                    Print
                                   </button>
-                                )}
-                                <OpdVisitActions opd={o} onChanged={() => loadData(false)} />
-                                {o.status === 'CANCELLED' && (
-                                  <span
-                                    className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-700"
-                                    title={o.cancelReason || undefined}
-                                  >
-                                    Cancelled
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                                  {/* A prescription exists only once the doctor has completed the visit. */}
+                                  {o.status === 'COMPLETED' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleViewOpdPrescription(o)}
+                                      className="h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                    >
+                                      Prescription
+                                    </button>
+                                  )}
+                                  <OpdVisitActions opd={o} onChanged={() => loadData(false)} />
+                                  {o.status === 'CANCELLED' && (
+                                    <span
+                                      className="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-700"
+                                      title={o.cancelReason || undefined}
+                                    >
+                                      Cancelled
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 ) : (
                   <EmptyState

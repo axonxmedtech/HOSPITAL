@@ -1,17 +1,9 @@
 import { useEffect, useState } from 'react';
 import hospitalService from '../../services/hospitalService';
 import { extractApiError } from '../../utils/apiError';
+import { formatDateTime } from '../../utils/date';
 
-const when = (at) =>
-  at
-    ? new Date(at).toLocaleString(undefined, {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '';
+const when = (at) => (at ? formatDateTime(at) : '');
 
 /**
  * The doctor's rounds on one admission, newest first, each with its date and time. Read-only:

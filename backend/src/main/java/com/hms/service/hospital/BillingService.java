@@ -1343,7 +1343,9 @@ public class BillingService {
         if ("PAID".equals(status)) {
             try {
                 bill.setMarkedPaidBy(securityHelper.getCurrentUserRole() + " (" + securityHelper.getCurrentUserEmail() + ")");
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                logger.warn("Could not record who marked bill {} paid: {}", bill.getId(), e.getMessage());
+            }
         }
 
         Billing saved = saveBillWithCollisionRetry(bill);
