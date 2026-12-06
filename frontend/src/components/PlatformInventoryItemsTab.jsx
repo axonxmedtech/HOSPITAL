@@ -131,12 +131,12 @@ export default function PlatformInventoryItemsTab({ hospitalType = null }) {
 
     setCsvImporting(true);
     try {
-      await platformService.importMasterItemsCsv(file);
-      success('CSV imported successfully');
+      await platformService.importMasterItemsExcel(file);
+      success('Excel file imported successfully');
       void loadItems(0);
     } catch (err) {
       toastError(
-        extractApiError(err, 'Failed to import CSV file. Make sure file formatting is correct.')
+        extractApiError(err, 'Failed to import Excel file. Make sure file formatting is correct.')
       );
     } finally {
       setCsvImporting(false);
@@ -175,7 +175,7 @@ export default function PlatformInventoryItemsTab({ hospitalType = null }) {
         <div className="w-full sm:w-auto flex gap-2 flex-wrap items-center">
           <input
             type="file"
-            accept=".csv"
+            accept=".xlsx"
             onChange={handleImportCsv}
             className="hidden"
             ref={fileInputRef}
@@ -195,7 +195,7 @@ export default function PlatformInventoryItemsTab({ hospitalType = null }) {
                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
               />
             </svg>
-            <span>{csvImporting ? 'Importing...' : 'Import CSV'}</span>
+            <span>{csvImporting ? 'Importing...' : 'Import Excel'}</span>
           </button>
           <button
             type="button"

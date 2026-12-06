@@ -13,6 +13,13 @@ const reportsApi = {
     });
     return response.data;
   },
+  exportLedgerExcel: async (params = {}) => {
+    const response = await apiClient.get('/pharmacy/reports/export-excel', {
+      params,
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };
 
 export default reportsApi;

@@ -59,7 +59,7 @@ export const IMPORT_FIELDS = [
 export const EXCLUDE = '__exclude__';
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const fileError = (file) => {
-  if (!file || !/\.(csv|xlsx)$/i.test(file.name)) return 'Choose a .csv or .xlsx file.';
+  if (!file || !/\.xlsx$/i.test(file.name)) return 'Choose an Excel (.xlsx) file.';
   if (!file.size) return 'The file is empty. Choose a file containing patient data.';
   if (file.size > MAX_FILE_BYTES) return 'The file is too large. The maximum is 50 MiB.';
   return null;

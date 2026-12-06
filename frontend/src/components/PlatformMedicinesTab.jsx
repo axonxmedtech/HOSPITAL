@@ -152,7 +152,7 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
 
     setCsvImporting(true);
     try {
-      const res = await platformService.importPlatformMedicinesCsv(file);
+      const res = await platformService.importPlatformMedicinesExcel(file);
       const msg = `Bulk Import Complete: Imported ${res.imported || 0} new, updated ${res.updated || 0} existing medicines.`;
       if (res.errors && res.errors.length > 0) {
         toastError(`${msg} ${res.errors.length} rows had errors.`);
@@ -161,7 +161,7 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
       }
       void loadMedicines(0);
     } catch (err) {
-      toastError(extractApiError(err, 'CSV import failed. Please verify format.'));
+      toastError(extractApiError(err, 'Excel import failed. Please verify format.'));
     } finally {
       setCsvImporting(false);
     }
@@ -197,7 +197,7 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv"
+            accept=".xlsx"
             className="hidden"
             onChange={handleCsvUpload}
           />
@@ -215,7 +215,7 @@ export default function PlatformMedicinesTab({ hospitalType = null }) {
                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
               />
             </svg>
-            <span>{csvImporting ? 'Importing...' : 'Import CSV'}</span>
+            <span>{csvImporting ? 'Importing...' : 'Import Excel'}</span>
           </button>
           <button
             type="button"

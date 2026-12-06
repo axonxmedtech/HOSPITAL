@@ -55,8 +55,8 @@ const renderPage = (entry = '/hospital/patients/import') =>
     </MemoryRouter>
   );
 const chooseFile = async () => {
-  const file = new File(['Name,Phone,Extra\nPerson,9000000001,private'], 'patients.csv', {
-    type: 'text/csv',
+  const file = new File(['xlsx fixture'], 'patients.xlsx', {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
   fireEvent.change(screen.getByLabelText(/Browse File/), { target: { files: [file] } });
   await screen.findByRole('combobox', { name: 'Map Extra' });
@@ -104,7 +104,7 @@ describe('patient import workflow', () => {
     fireEvent.change(screen.getByLabelText(/Browse File/), {
       target: { files: [new File(['x'], 'bad.exe')] },
     });
-    expect(screen.getByRole('alert')).toHaveTextContent('.csv or .xlsx');
+    expect(screen.getByRole('alert')).toHaveTextContent('.xlsx');
     expect(readImportHeaders).not.toHaveBeenCalled();
   });
   it('requires an explicit choice for every column and a name mapping', async () => {
