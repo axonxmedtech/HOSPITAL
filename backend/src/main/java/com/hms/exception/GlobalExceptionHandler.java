@@ -16,6 +16,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -186,6 +187,30 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
         return respond(ErrorCode.METHOD_NOT_ALLOWED, "Method " + ex.getMethod() + " not supported for this endpoint");
+    }
+
+    /**
+     * Handle ResponseStatusException — preserve status code and message.
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponseStatusException(ResponseStatusException ex) {
+        String msg = ex.getReason() != null ? ex.getReason() : ex.getMessage();
+        int code = ex.getStatusCode().value();
+        ErrorCode mapped = switch (code) {
+            case 400 -> ErrorCode.VALIDATION_ERROR;
+            case 401 -> ErrorCode.AUTHENTICATION_ERROR;
+            case 403 -> ErrorCode.AUTHORIZATION_ERROR;
+            case 404 -> ErrorCode.RESOURCE_NOT_FOUND;
+            case 409 -> ErrorCode.CONFLICT;
+            case 413 -> ErrorCode.PAYLOAD_TOO_LARGE;
+            case 429 -> ErrorCode.RATE_LIMITED;
+            default -> null;
+        };
+        if (mapped != null) {
+            return respond(mapped, msg);
+        }
+        return ResponseEntity.status(ex.getStatusCode())
+                .body(ApiErrorResponse.of(ErrorCode.UNEXPECTED_ERROR, msg, CorrelationIdFilter.currentId()));
     }
 
     /**

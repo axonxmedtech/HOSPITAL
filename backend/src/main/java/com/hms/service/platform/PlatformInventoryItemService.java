@@ -76,4 +76,22 @@ public class PlatformInventoryItemService {
         result.put("skipped", skipped);
         return result;
     }
+
+    public Map<String, Object> importExcel(MultipartFile file) throws Exception {
+        List<List<String>> rows = com.hms.util.ExcelUploads.readRows(file);
+        int imported = 0, skipped = 0;
+        for (List<String> cols : rows) {
+            String name = cols.isEmpty() ? "" : cols.get(0).trim();
+            if (name.isEmpty()) { continue; }
+            if (repository.existsByNameIgnoreCase(name)) { skipped++; continue; }
+            InventoryMasterItem item = new InventoryMasterItem();
+            item.setName(name);
+            repository.save(item);
+            imported++;
+        }
+        Map<String, Object> result = new HashMap<>();
+        result.put("imported", imported);
+        result.put("skipped", skipped);
+        return result;
+    }
 }
