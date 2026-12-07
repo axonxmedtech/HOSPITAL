@@ -74,19 +74,18 @@ public final class BackupCryptoUtil {
             throw new IllegalArgumentException("Password cannot be empty");
         }
 
-        byte[] magic = new byte[MAGIC_HEADER.length];
-        int readMagic = in.readNBytes(magic, 0, magic.length);
-        if (readMagic != magic.length || !Arrays.equals(magic, MAGIC_HEADER)) {
+        byte[] magic = in.readNBytes(MAGIC_HEADER.length);
+        if (magic.length != MAGIC_HEADER.length || !Arrays.equals(magic, MAGIC_HEADER)) {
             throw new IllegalArgumentException("Invalid backup file: missing HMSBACKUP header");
         }
 
-        byte[] salt = new byte[SALT_LEN];
-        if (in.readNBytes(salt, 0, salt.length) != salt.length) {
+        byte[] salt = in.readNBytes(SALT_LEN);
+        if (salt.length != SALT_LEN) {
             throw new IllegalArgumentException("Invalid backup file: truncated salt header");
         }
 
-        byte[] ivBytes = new byte[IV_LEN_BYTES];
-        if (in.readNBytes(ivBytes, 0, ivBytes.length) != ivBytes.length) {
+        byte[] ivBytes = in.readNBytes(IV_LEN_BYTES);
+        if (ivBytes.length != IV_LEN_BYTES) {
             throw new IllegalArgumentException("Invalid backup file: truncated IV header");
         }
 
