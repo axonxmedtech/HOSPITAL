@@ -25,7 +25,7 @@ class BackupCryptoUtilTest {
         byte[] encryptedBytes = encOut.toByteArray();
         assertThat(encryptedBytes).isNotEmpty();
         // Verify OpenSSL magic prefix
-        assertThat(new String(encryptedBytes, 0, 8, StandardCharsets.US_ASCII)).isEqualTo("Salted__");
+        assertThat(new String(encryptedBytes, 0, 9, StandardCharsets.US_ASCII)).isEqualTo("HMSBACKUP");
 
         ByteArrayOutputStream decOut = new ByteArrayOutputStream();
         try (ByteArrayInputStream in = new ByteArrayInputStream(encryptedBytes)) {
@@ -61,7 +61,7 @@ class BackupCryptoUtilTest {
         try (ByteArrayInputStream in = new ByteArrayInputStream(invalidData)) {
             assertThatThrownBy(() -> BackupCryptoUtil.decrypt(in, decOut, "dummyKey"))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("missing OpenSSL Salted__ header");
+                    .hasMessageContaining("missing HMSBACKUP header");
         }
     }
 

@@ -5,7 +5,7 @@ import javax.crypto.CipherInputStream;
 import javax.crypto.CipherOutputStream;
 import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
@@ -17,23 +17,24 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 
 /**
- * Utility for streaming AES-256-CBC encryption and decryption, fully compatible with:
- * openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt
+ * Utility for streaming AES-256-GCM authenticated encryption and decryption.
+ * Stream format: "HMSBACKUP" (9 bytes) || salt (16 bytes) || iv (12 bytes) || ciphertext+tag.
  */
 public final class BackupCryptoUtil {
 
-    private static final byte[] SALTED_MAGIC = "Salted__".getBytes(StandardCharsets.US_ASCII);
-    private static final int SALT_LEN = 8;
+    private static final byte[] MAGIC_HEADER = "HMSBACKUP".getBytes(StandardCharsets.US_ASCII);
+    private static final int SALT_LEN = 16;
+    private static final int IV_LEN_BYTES = 12;
+    private static final int GCM_TAG_BITS = 128;
     private static final int ITERATION_COUNT = 100_000;
-    private static final int KEY_LEN_BYTES = 32; // 256 bits
-    private static final int IV_LEN_BYTES = 16;  // 128 bits
-    private static final int TOTAL_DERIVED_BYTES = KEY_LEN_BYTES + IV_LEN_BYTES;
+    private static final int KEY_LEN_BITS = 256;
     private static final int BUFFER_SIZE = 8192;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private BackupCryptoUtil() {}
 
     /**
-     * Encrypts input stream into output stream in OpenSSL-compatible format.
+     * Encrypts input stream into output stream using AES-256-GCM with a random salt and IV.
      */
     public static void encrypt(InputStream in, OutputStream out, String password)
             throws IOException, GeneralSecurityException {
@@ -42,21 +43,17 @@ public final class BackupCryptoUtil {
         }
 
         byte[] salt = new byte[SALT_LEN];
-        new SecureRandom().nextBytes(salt);
+        SECURE_RANDOM.nextBytes(salt);
+        byte[] ivBytes = new byte[IV_LEN_BYTES];
+        SECURE_RANDOM.nextBytes(ivBytes);
 
-        // Write OpenSSL magic "Salted__" followed by 8 bytes salt
-        out.write(SALTED_MAGIC);
+        out.write(MAGIC_HEADER);
         out.write(salt);
+        out.write(ivBytes);
 
-        byte[] derived = deriveKeyAndIv(password.toCharArray(), salt);
-        byte[] keyBytes = Arrays.copyOfRange(derived, 0, KEY_LEN_BYTES);
-        byte[] ivBytes = Arrays.copyOfRange(derived, KEY_LEN_BYTES, TOTAL_DERIVED_BYTES);
-
-        SecretKey secretKey = new SecretKeySpec(keyBytes, "AES");
-        IvParameterSpec ivSpec = new IvParameterSpec(ivBytes);
-
-        Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey, ivSpec);
+        SecretKey secretKey = deriveKey(password.toCharArray(), salt);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_BITS, ivBytes));
 
         try (CipherOutputStream cos = new CipherOutputStream(out, cipher)) {
             byte[] buf = new byte[BUFFER_SIZE];
@@ -69,7 +66,7 @@ public final class BackupCryptoUtil {
     }
 
     /**
-     * Creates an InputStream that decrypts on-the-fly, reading OpenSSL Salted__ header and salt.
+     * Creates an InputStream that decrypts on-the-fly, reading the header, salt, and IV.
      */
     public static InputStream createDecryptionStream(InputStream in, String password)
             throws IOException, GeneralSecurityException {
@@ -77,33 +74,31 @@ public final class BackupCryptoUtil {
             throw new IllegalArgumentException("Password cannot be empty");
         }
 
-        byte[] magic = new byte[SALTED_MAGIC.length];
+        byte[] magic = new byte[MAGIC_HEADER.length];
         int readMagic = in.readNBytes(magic, 0, magic.length);
-        if (readMagic != magic.length || !Arrays.equals(magic, SALTED_MAGIC)) {
-            throw new IllegalArgumentException("Invalid backup file: missing OpenSSL Salted__ header");
+        if (readMagic != magic.length || !Arrays.equals(magic, MAGIC_HEADER)) {
+            throw new IllegalArgumentException("Invalid backup file: missing HMSBACKUP header");
         }
 
         byte[] salt = new byte[SALT_LEN];
-        int readSalt = in.readNBytes(salt, 0, salt.length);
-        if (readSalt != salt.length) {
+        if (in.readNBytes(salt, 0, salt.length) != salt.length) {
             throw new IllegalArgumentException("Invalid backup file: truncated salt header");
         }
 
-        byte[] derived = deriveKeyAndIv(password.toCharArray(), salt);
-        byte[] keyBytes = Arrays.copyOfRange(derived, 0, KEY_LEN_BYTES);
-        byte[] ivBytes = Arrays.copyOfRange(derived, KEY_LEN_BYTES, TOTAL_DERIVED_BYTES);
+        byte[] ivBytes = new byte[IV_LEN_BYTES];
+        if (in.readNBytes(ivBytes, 0, ivBytes.length) != ivBytes.length) {
+            throw new IllegalArgumentException("Invalid backup file: truncated IV header");
+        }
 
-        SecretKey secretKey = new SecretKeySpec(keyBytes, "AES");
-        IvParameterSpec ivSpec = new IvParameterSpec(ivBytes);
-
-        Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
-        cipher.init(Cipher.DECRYPT_MODE, secretKey, ivSpec);
+        SecretKey secretKey = deriveKey(password.toCharArray(), salt);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_BITS, ivBytes));
 
         return new CipherInputStream(in, cipher);
     }
 
     /**
-     * Decrypts input stream into output stream, expecting OpenSSL-compatible format.
+     * Decrypts input stream into output stream.
      */
     public static void decrypt(InputStream in, OutputStream out, String password)
             throws IOException, GeneralSecurityException {
@@ -117,9 +112,10 @@ public final class BackupCryptoUtil {
         }
     }
 
-    private static byte[] deriveKeyAndIv(char[] password, byte[] salt) throws GeneralSecurityException {
-        PBEKeySpec spec = new PBEKeySpec(password, salt, ITERATION_COUNT, TOTAL_DERIVED_BYTES * 8);
+    private static SecretKey deriveKey(char[] password, byte[] salt) throws GeneralSecurityException {
+        PBEKeySpec spec = new PBEKeySpec(password, salt, ITERATION_COUNT, KEY_LEN_BITS);
         SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-        return factory.generateSecret(spec).getEncoded();
+        byte[] keyBytes = factory.generateSecret(spec).getEncoded();
+        return new SecretKeySpec(keyBytes, "AES");
     }
 }

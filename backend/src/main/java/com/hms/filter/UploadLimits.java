@@ -40,7 +40,7 @@ public final class UploadLimits {
     /** 529,530,880 — the whole backup upload request (505 MiB). */
     public static final long BACKUP_REQUEST_BYTES = 505L * MEBIBYTE;
 
-    private static final String BACKUP_UPLOAD_PATH = "/platform/backups/upload";
+    private static final Set<String> BACKUP_UPLOAD_PATHS = Set.of("/platform/backups/upload");
 
     private static final Set<String> IMPORT_UPLOAD_PATHS = Set.of(
             "/hospital/patients/import/preview",
@@ -77,7 +77,7 @@ public final class UploadLimits {
             uri = uri.substring(ctx.length());
         }
         if (uri.contains("%") || uri.contains("..") || uri.contains("//") || uri.contains(";") || uri.contains("\\")) return false;
-        return BACKUP_UPLOAD_PATH.equals(uri);
+        return BACKUP_UPLOAD_PATHS.contains(uri);
     }
 
     public static long requestLimitFor(HttpServletRequest request) {

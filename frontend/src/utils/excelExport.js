@@ -17,19 +17,19 @@ const CRC_TABLE = (() => {
 
 function crc32(bytes) {
   let crc = 0xffffffff;
-  for (let i = 0; i < bytes.length; i += 1) {
-    crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  for (const byte of bytes) {
+    crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
   }
   return (crc ^ 0xffffffff) >>> 0;
 }
 
 function escapeXml(value) {
   return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
 }
 
 function columnLetter(index) {
@@ -37,7 +37,7 @@ function columnLetter(index) {
   let result = '';
   while (n > 0) {
     const rem = (n - 1) % 26;
-    result = String.fromCharCode(65 + rem) + result;
+    result = String.fromCodePoint(65 + rem) + result;
     n = Math.floor((n - 1) / 26);
   }
   return result;

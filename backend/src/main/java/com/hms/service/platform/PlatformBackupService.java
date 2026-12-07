@@ -41,6 +41,10 @@ public class PlatformBackupService {
 
     private static final Logger log = LoggerFactory.getLogger(PlatformBackupService.class);
     private static final Pattern SAFE_FILENAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_.-]+\\.sql\\.gz\\.enc$");
+    private static final String ENTITY_BACKUP = "BACKUP";
+    private static final String KEY_ENC_SHA256 = "encSha256";
+    private static final String ACTION_VALIDATION_FAILED = "BACKUP_VALIDATION_FAILED";
+    private static final String REASON_VALIDATION_CHECK = "Restore validation check";
 
     @Value("${hms.backup.dir:/var/backups/hms}")
     private String backupDir;
@@ -116,7 +120,8 @@ public class PlatformBackupService {
         try {
             size = Files.size(file);
             createdAt = LocalDateTime.ofInstant(Files.getLastModifiedTime(file).toInstant(), ZoneId.systemDefault());
-        } catch (IOException ignored) {
+        } catch (IOException ex) {
+            log.debug("Could not read file attributes for {}", fileName, ex);
         }
 
         String sha256 = "";
@@ -127,24 +132,20 @@ public class PlatformBackupService {
         if (Files.exists(metaPath)) {
             try {
                 JsonNode root = objectMapper.readTree(metaPath.toFile());
-                if (root.has("encSha256") && !root.get("encSha256").asText().isBlank()) {
-                    sha256 = root.get("encSha256").asText();
+                if (root.has(KEY_ENC_SHA256) && !root.get(KEY_ENC_SHA256).asText().isBlank()) {
+                    sha256 = root.get(KEY_ENC_SHA256).asText();
                 } else if (root.has("sha256")) {
                     sha256 = root.get("sha256").asText();
                 }
                 if (root.has("createdAt")) {
-                    String rawCreated = root.get("createdAt").asText();
-                    try {
-                        createdAt = LocalDateTime.ofInstant(Instant.parse(rawCreated), ZoneId.systemDefault());
-                    } catch (Exception parseEx) {
-                        createdAt = LocalDateTime.parse(rawCreated.replace("Z", ""));
-                    }
+                    createdAt = parseCreatedAt(root.get("createdAt").asText(), createdAt);
                 }
-            } catch (Exception ignored) {
+            } catch (Exception ex) {
+                log.debug("Could not parse backup metadata {}", metaName, ex);
             }
         }
 
-        List<AuditLog> downloads = auditLogRepository.findByEntityTypeAndEntityIdOrderByTimestampDesc("BACKUP",
+        List<AuditLog> downloads = auditLogRepository.findByEntityTypeAndEntityIdOrderByTimestampDesc(ENTITY_BACKUP,
                 fileName);
         LocalDateTime lastDownloadedAt = null;
         String lastDownloadedBy = null;
@@ -171,7 +172,8 @@ public class PlatformBackupService {
             return null;
         }
         LocalDateTime latest = allDownloads.get(0).getTimestamp();
-        return ChronoUnit.DAYS.between(latest, LocalDateTime.now());
+        ZoneId zone = ZoneId.systemDefault();
+        return ChronoUnit.DAYS.between(latest.atZone(zone), Instant.now().atZone(zone));
     }
 
     public Resource downloadBackup(String fileName, String userEmail, String clientIp) {
@@ -191,7 +193,7 @@ public class PlatformBackupService {
                 "Downloaded encrypted backup: " + fileName + " from IP: " + clientIp,
                 userEmail,
                 null,
-                "BACKUP",
+                ENTITY_BACKUP,
                 fileName,
                 "Disaster recovery offline copy");
 
@@ -223,54 +225,38 @@ public class PlatformBackupService {
                 "Uploaded backup file: " + originalName + " (" + file.getSize() + " bytes) from IP: " + clientIp,
                 userEmail,
                 null,
-                "BACKUP",
+                ENTITY_BACKUP,
                 originalName,
                 "Disaster recovery upload");
     }
 
-    public BackupValidateResponse validateRestore(BackupValidateRequest request, String userEmail, String clientIp) {
+    public BackupValidateResponse validateRestore(BackupValidateRequest request, String userEmail) {
         Path target = getVerifiedBackupPath(request.getFileName());
         if (!Files.exists(target) || !Files.isRegularFile(target)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Backup file not found");
         }
 
-        int tableCount = 0;
+        String safeFileName = sanitizeForLog(request.getFileName());
         Set<String> foundCoreTables = new HashSet<>();
-        List<String> coreTables = List.of("patients", "patient", "users", "user", "hospitals", "hospital");
-
-        try (InputStream fileIn = Files.newInputStream(target);
-                InputStream decryptedIn = BackupCryptoUtil.createDecryptionStream(fileIn, request.getBackupKey());
-                GZIPInputStream gis = new GZIPInputStream(decryptedIn);
-                BufferedReader reader = new BufferedReader(new InputStreamReader(gis, StandardCharsets.UTF_8))) {
-
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.startsWith("CREATE TABLE ")) {
-                    tableCount++;
-                    String lower = line.toLowerCase();
-                    for (String core : coreTables) {
-                        if (lower.contains("`" + core + "`") || lower.contains(" " + core + " ")) {
-                            foundCoreTables.add(core);
-                        }
-                    }
-                }
-            }
+        int tableCount;
+        try {
+            tableCount = scanDumpTables(target, request.getBackupKey(), foundCoreTables);
         } catch (IllegalArgumentException | GeneralSecurityException e) {
-            log.warn("Decryption failed for backup {}: {}", request.getFileName(), e.getMessage());
+            log.warn("Decryption failed for backup {}: {}", safeFileName, e.getMessage());
             auditLogService.logAction(
-                    "BACKUP_VALIDATION_FAILED",
-                    "Decryption failed for backup " + request.getFileName() + ": invalid key or corrupted file",
-                    userEmail, null, "BACKUP", request.getFileName(), "Restore validation check");
+                    ACTION_VALIDATION_FAILED,
+                    "Decryption failed for backup " + safeFileName + ": invalid key or corrupted file",
+                    userEmail, null, ENTITY_BACKUP, request.getFileName(), REASON_VALIDATION_CHECK);
             return BackupValidateResponse.builder()
                     .valid(false)
                     .message("Decryption failed: invalid key or corrupted backup file.")
                     .build();
         } catch (IOException e) {
-            log.warn("Corrupted archive or invalid key for backup {}: {}", request.getFileName(), e.getMessage());
+            log.warn("Corrupted archive or invalid key for backup {}: {}", safeFileName, e.getMessage());
             auditLogService.logAction(
-                    "BACKUP_VALIDATION_FAILED",
-                    "Validation failed for backup " + request.getFileName() + ": corrupted gzip or invalid key",
-                    userEmail, null, "BACKUP", request.getFileName(), "Restore validation check");
+                    ACTION_VALIDATION_FAILED,
+                    "Validation failed for backup " + safeFileName + ": corrupted gzip or invalid key",
+                    userEmail, null, ENTITY_BACKUP, request.getFileName(), REASON_VALIDATION_CHECK);
             return BackupValidateResponse.builder()
                     .valid(false)
                     .message("Validation failed: corrupted archive or bad key.")
@@ -281,9 +267,9 @@ public class PlatformBackupService {
         boolean isValid = tableCount > 0 && corePresent;
 
         auditLogService.logAction(
-                isValid ? "BACKUP_VALIDATION_PASSED" : "BACKUP_VALIDATION_FAILED",
-                "Validated backup " + request.getFileName() + ": " + tableCount + " tables found",
-                userEmail, null, "BACKUP", request.getFileName(), "Restore validation check");
+                isValid ? "BACKUP_VALIDATION_PASSED" : ACTION_VALIDATION_FAILED,
+                "Validated backup " + safeFileName + ": " + tableCount + " tables found",
+                userEmail, null, ENTITY_BACKUP, request.getFileName(), REASON_VALIDATION_CHECK);
 
         return BackupValidateResponse.builder()
                 .valid(isValid)
@@ -295,7 +281,7 @@ public class PlatformBackupService {
                 .build();
     }
 
-    public void executeLiveRestore(BackupRestoreRequest request, String userEmail, String clientIp) {
+    public void executeLiveRestore(BackupRestoreRequest request, String userEmail) {
         if (!"RESTORE-LIVE-DATABASE".equals(request.getConfirmation())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Confirmation mismatch: type RESTORE-LIVE-DATABASE to confirm.");
@@ -303,7 +289,7 @@ public class PlatformBackupService {
 
         BackupValidateResponse validation = validateRestore(
                 new BackupValidateRequest(request.getFileName(), request.getBackupKey()),
-                userEmail, clientIp
+                userEmail
         );
         if (!validation.isValid()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -312,8 +298,54 @@ public class PlatformBackupService {
 
         auditLogService.logAction(
                 "BACKUP_RESTORED",
-                "CRITICAL: Live database restore requested for backup " + request.getFileName() + " by " + userEmail,
-                userEmail, null, "BACKUP", request.getFileName(), "Emergency database restore"
+                "CRITICAL: Live database restore requested for backup " + sanitizeForLog(request.getFileName()) + " by " + userEmail,
+                userEmail, null, ENTITY_BACKUP, request.getFileName(), "Emergency database restore"
         );
+    }
+
+    private int scanDumpTables(Path target, String backupKey, Set<String> foundCoreTables)
+            throws IOException, GeneralSecurityException {
+        int tableCount = 0;
+        List<String> coreTables = List.of("patients", "patient", "users", "user", "hospitals", "hospital");
+        try (InputStream fileIn = Files.newInputStream(target);
+                InputStream decryptedIn = BackupCryptoUtil.createDecryptionStream(fileIn, backupKey);
+                GZIPInputStream gis = new GZIPInputStream(decryptedIn);
+                BufferedReader reader = new BufferedReader(new InputStreamReader(gis, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("CREATE TABLE ")) {
+                    tableCount++;
+                    collectMatchingCoreTables(line.toLowerCase(Locale.ROOT), coreTables, foundCoreTables);
+                }
+            }
+        }
+        return tableCount;
+    }
+
+    private static void collectMatchingCoreTables(String lower, List<String> coreTables, Set<String> foundCoreTables) {
+        for (String core : coreTables) {
+            if (lower.contains("`" + core + "`") || lower.contains(" " + core + " ")) {
+                foundCoreTables.add(core);
+            }
+        }
+    }
+
+    private static LocalDateTime parseCreatedAt(String rawCreated, LocalDateTime fallback) {
+        try {
+            return LocalDateTime.ofInstant(Instant.parse(rawCreated), ZoneId.systemDefault());
+        } catch (Exception parseEx) {
+            try {
+                return LocalDateTime.parse(rawCreated.replace("Z", ""));
+            } catch (Exception ignored) {
+                return fallback;
+            }
+        }
+    }
+
+    private static String sanitizeForLog(String value) {
+        if (value == null) {
+            return "<null>";
+        }
+        return value.replace('\r', '_').replace('\n', '_');
     }
 }

@@ -22,6 +22,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PlatformBackupController {
 
+    private static final String DEFAULT_ADMIN = "SUPER_ADMIN";
+
     private final PlatformBackupService backupService;
 
     @GetMapping
@@ -35,7 +37,7 @@ public class PlatformBackupController {
             Principal principal,
             HttpServletRequest request) {
 
-        String userEmail = principal != null ? principal.getName() : "SUPER_ADMIN";
+        String userEmail = principal != null ? principal.getName() : DEFAULT_ADMIN;
         String clientIp = extractClientIp(request);
 
         Resource resource = backupService.downloadBackup(fileName, userEmail, clientIp);
@@ -53,7 +55,7 @@ public class PlatformBackupController {
             Principal principal,
             HttpServletRequest request) {
 
-        String userEmail = principal != null ? principal.getName() : "SUPER_ADMIN";
+        String userEmail = principal != null ? principal.getName() : DEFAULT_ADMIN;
         String clientIp = extractClientIp(request);
 
         backupService.uploadBackup(file, userEmail, clientIp);
@@ -67,25 +69,21 @@ public class PlatformBackupController {
     @PostMapping("/validate-restore")
     public ResponseEntity<BackupValidateResponse> validateRestore(
             @Valid @RequestBody BackupValidateRequest validateRequest,
-            Principal principal,
-            HttpServletRequest request) {
+            Principal principal) {
 
-        String userEmail = principal != null ? principal.getName() : "SUPER_ADMIN";
-        String clientIp = extractClientIp(request);
+        String userEmail = principal != null ? principal.getName() : DEFAULT_ADMIN;
 
-        return ResponseEntity.ok(backupService.validateRestore(validateRequest, userEmail, clientIp));
+        return ResponseEntity.ok(backupService.validateRestore(validateRequest, userEmail));
     }
 
     @PostMapping("/execute-restore")
     public ResponseEntity<?> executeRestore(
             @Valid @RequestBody BackupRestoreRequest restoreRequest,
-            Principal principal,
-            HttpServletRequest request) {
+            Principal principal) {
 
-        String userEmail = principal != null ? principal.getName() : "SUPER_ADMIN";
-        String clientIp = extractClientIp(request);
+        String userEmail = principal != null ? principal.getName() : DEFAULT_ADMIN;
 
-        backupService.executeLiveRestore(restoreRequest, userEmail, clientIp);
+        backupService.executeLiveRestore(restoreRequest, userEmail);
 
         return ResponseEntity.ok(Map.of(
                 "message", "Live database restore initiated successfully"

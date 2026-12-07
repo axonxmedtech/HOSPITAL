@@ -186,7 +186,7 @@ class PlatformBackupControllerTest {
                 .message("Backup verified successfully")
                 .build();
 
-        when(backupService.validateRestore(any(), any(), any())).thenReturn(response);
+        when(backupService.validateRestore(any(), any())).thenReturn(response);
 
         mockMvc.perform(post("/platform/backups/validate-restore")
                         .with(csrf())
@@ -222,7 +222,7 @@ class PlatformBackupControllerTest {
         );
 
         doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirmation mismatch"))
-                .when(backupService).executeLiveRestore(any(), any(), any());
+                .when(backupService).executeLiveRestore(any(), any());
 
         mockMvc.perform(post("/platform/backups/execute-restore")
                         .with(csrf())

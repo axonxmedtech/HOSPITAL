@@ -21,7 +21,7 @@ import org.springframework.web.servlet.DispatcherServlet;
 @Configuration
 public class BackupUploadServletConfig {
 
-    public static final String[] BACKUP_SERVLET_PATTERNS = {"/platform/backups/upload"};
+    private static final String[] BACKUP_SERVLET_PATTERNS = {"/platform/backups/upload"};
 
     public static final class BackupUploadServlet extends HttpServlet {
         private final transient DispatcherServlet dispatcher;
