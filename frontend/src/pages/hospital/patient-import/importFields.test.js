@@ -40,11 +40,12 @@ describe('patient import column choices', () => {
     for (const headers of [[], ['Name', ' name '], [''], ['a'.repeat(2001)], Array(101).fill('X')])
       expect(() => validateHeaders(headers)).toThrow();
   });
-  it('accepts CSV/XLSX and rejects unsupported, empty and oversized files', () => {
-    expect(fileError({ name: 'a.CSV', size: MAX_FILE_BYTES })).toBeNull();
+  it('accepts XLSX and rejects unsupported, empty and oversized files', () => {
+    expect(fileError({ name: 'a.XLSX', size: MAX_FILE_BYTES })).toBeNull();
     expect(fileError({ name: 'a.xlsx', size: 10 })).toBeNull();
-    expect(fileError({ name: 'a.xls', size: 10 })).toContain('.csv or .xlsx');
-    expect(fileError({ name: 'a.csv', size: 0 })).toContain('empty');
-    expect(fileError({ name: 'a.csv', size: MAX_FILE_BYTES + 1 })).toContain('50 MiB');
+    expect(fileError({ name: 'a.csv', size: 10 })).toContain('.xlsx');
+    expect(fileError({ name: 'a.xls', size: 10 })).toContain('.xlsx');
+    expect(fileError({ name: 'a.xlsx', size: 0 })).toContain('empty');
+    expect(fileError({ name: 'a.xlsx', size: MAX_FILE_BYTES + 1 })).toContain('50 MiB');
   });
 });

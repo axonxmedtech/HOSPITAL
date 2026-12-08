@@ -142,6 +142,48 @@ public class MedicineService {
         return result;
     }
 
+    @Transactional
+    public Map<String, Object> importCatalogExcel(MultipartFile file) throws Exception {
+        List<List<String>> rows = com.hms.util.ExcelUploads.readRows(file);
+        int imported = 0;
+        int updated = 0;
+        List<String> errors = new ArrayList<>();
+
+        int rowNum = 0;
+        for (List<String> cols : rows) {
+            rowNum++;
+            String name = cols.isEmpty() ? "" : cols.get(0).trim();
+            if (name.isEmpty()) continue;
+
+            String type = cols.size() > 1 ? cols.get(1).trim() : "";
+            if (type.isEmpty()) type = TABLET;
+
+            try {
+                Optional<MedicineList> existing = medicineListRepository.findByNameIgnoreCase(name);
+                if (existing.isPresent()) {
+                    MedicineList m = existing.get();
+                    m.setType(type);
+                    medicineListRepository.save(m);
+                    updated++;
+                } else {
+                    MedicineList m = new MedicineList();
+                    m.setName(name);
+                    m.setType(type);
+                    medicineListRepository.save(m);
+                    imported++;
+                }
+            } catch (Exception e) {
+                errors.add("Row " + rowNum + " (" + name + "): " + e.getMessage());
+            }
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("imported", imported);
+        result.put("updated", updated);
+        result.put("errors", errors);
+        return result;
+    }
+
     private String stripQuotes(String s) {
         if (s == null) return "";
         s = s.trim();

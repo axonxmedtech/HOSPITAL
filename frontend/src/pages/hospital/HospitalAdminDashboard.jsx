@@ -95,6 +95,7 @@ import { safeLoadMessage, extractApiError } from '../../utils/apiError';
 import { formatDay, formatWhen, localIsoDate } from '../../utils/date';
 import { rangeFor, rangeParams } from '../../utils/dateRange';
 import { extractPhoneConflicts } from '../../utils/duplicatePhone';
+import { downloadWorkbookXlsx } from '../../utils/excelExport';
 import { backdropProps } from '../../utils/modalA11y';
 import { describeShift, isOnShiftNow } from '../../utils/nurseShift';
 import { createOptionalModuleFetcher } from '../../utils/optionalModule';
@@ -1021,17 +1022,18 @@ const HospitalAdminDashboard = () => {
 
   const handleExportLedger = async () => {
     try {
-      const blob = await reportsApi.exportLedgerCsv();
+      const blob = await reportsApi.exportLedgerExcel();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `pharmacy_tax_ledger.csv`);
+      link.setAttribute('download', `pharmacy_tax_ledger.xlsx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
-      success('Pharmacy tax ledger CSV exported successfully');
+      window.URL.revokeObjectURL(url);
+      success('Pharmacy tax ledger Excel exported successfully');
     } catch (err) {
-      toastError('Failed to export ledger CSV');
+      toastError('Failed to export ledger Excel');
     }
   };
 
@@ -2130,21 +2132,28 @@ const HospitalAdminDashboard = () => {
     });
   };
 
-  const handleExportCSV = () => {
+  const handleExportExcel = () => {
     if (!analyticsData || !analyticsData.monthlyTrends) return;
-    let csvContent = 'data:text/csv;charset=utf-8,';
-    csvContent +=
-      'Month,OPD Consultations,IPD Admissions,Billing Revenue (INR),Pharmacy Revenue (INR),Total Revenue (INR)\r\n';
-    analyticsData.monthlyTrends.forEach((item) => {
-      csvContent += `"${item.month}",${item.opdCount},${item.ipdCount},${item.billingRevenue},${item.pharmacyRevenue},${item.totalRevenue}\r\n`;
+    downloadWorkbookXlsx({
+      filename: `Hospital_Analytics_Report_${localIsoDate()}.xlsx`,
+      sheetName: 'Analytics Report',
+      headers: [
+        'Month',
+        'OPD Consultations',
+        'IPD Admissions',
+        'Billing Revenue (INR)',
+        'Pharmacy Revenue (INR)',
+        'Total Revenue (INR)',
+      ],
+      rows: analyticsData.monthlyTrends.map((item) => [
+        item.month,
+        Number(item.opdCount ?? 0),
+        Number(item.ipdCount ?? 0),
+        Number(item.billingRevenue ?? 0),
+        Number(item.pharmacyRevenue ?? 0),
+        Number(item.totalRevenue ?? 0),
+      ]),
     });
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Hospital_Analytics_Report_${localIsoDate()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   const handleExportPDF = () => {
@@ -4850,7 +4859,7 @@ const HospitalAdminDashboard = () => {
                             d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                           />
                         </svg>
-                        <span>Export GST ledger (CSV)</span>
+                        <span>Export GST ledger (Excel)</span>
                       </button>
                     </div>
                   </div>
@@ -5320,7 +5329,7 @@ const HospitalAdminDashboard = () => {
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
-                        onClick={handleExportCSV}
+                        onClick={handleExportExcel}
                         className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer shadow-sm gap-2"
                       >
                         <svg
@@ -5336,7 +5345,7 @@ const HospitalAdminDashboard = () => {
                             d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                           />
                         </svg>
-                        Export CSV
+                        Export Excel
                       </button>
 
                       <button

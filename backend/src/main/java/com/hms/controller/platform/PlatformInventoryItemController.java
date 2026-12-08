@@ -109,4 +109,13 @@ public class PlatformInventoryItemController {
             return com.hms.util.ApiErrors.handle(e);
         }
     }
+
+    @PostMapping("/import-excel")
+    public ResponseEntity<?> importExcel(@RequestParam("file") MultipartFile file) {
+        try {
+            return ResponseEntity.ok(service.importExcel(file));
+        } catch (Exception e) {
+            return com.hms.util.ApiErrors.handle(e);
+        }
+    }
 }

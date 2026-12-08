@@ -45,7 +45,7 @@ export const importErrorMessage = (error, committing = false) => {
     404: 'This import could not be found for your hospital or clinic.',
     409: 'This file already has an import, or another import is starting. Check its status before trying again.',
     411: 'The upload length could not be determined. Select the local file again and retry the preview.',
-    413: 'The upload is too large. Select a CSV or XLSX file no larger than 50 MiB.',
+    413: 'The upload is too large. Select an Excel (.xlsx) file no larger than 50 MiB.',
   };
   const message =
     messages[status] ||

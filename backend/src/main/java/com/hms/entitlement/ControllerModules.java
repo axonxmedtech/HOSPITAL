@@ -123,7 +123,7 @@ public final class ControllerModules {
             "PlatformMedicineController", "PlatformInventoryItemController", "PlatformAuditController",
             "PlatformStatementController", "PlatformHelpInsightsController", "PlatformSubscriptionController",
             "PlatformLegalController", "PlatformIncidentController", "PlatformDataExportController",
-            "HealthController", "PublicLegalController");
+            "PlatformBackupController", "HealthController", "PublicLegalController");
 
     /** The module this controller belongs to, or null if it has not been declared. */
     public static String moduleOf(String controllerSimpleName) {

@@ -360,13 +360,13 @@ function PatientImportWorkflow() {
                   className="block text-sm font-medium text-slate-700"
                   htmlFor="patient-import-file"
                 >
-                  Browse File or drop one CSV / XLSX file here
+                  Browse File or drop one Excel (.xlsx) file here
                 </label>
                 <input
                   ref={input}
                   id="patient-import-file"
                   type="file"
-                  accept=".csv,.xlsx"
+                  accept=".xlsx"
                   disabled={!!busy && busy !== 'read'}
                   className="mt-3 max-w-full text-sm"
                   onChange={(event) => {

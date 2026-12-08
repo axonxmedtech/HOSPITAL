@@ -123,4 +123,14 @@ public class PlatformMedicineController {
             return com.hms.util.ApiErrors.handle(e);
         }
     }
+
+    @PostMapping("/import-excel")
+    public ResponseEntity<?> importExcel(@RequestParam("file") MultipartFile file) {
+        try {
+            Map<String, Object> result = medicineService.importCatalogExcel(file);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return com.hms.util.ApiErrors.handle(e);
+        }
+    }
 }
