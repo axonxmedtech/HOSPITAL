@@ -724,7 +724,6 @@ const MedicineSearch = ({ value, usePlatform, onPick }) => {
               localId: m.id,
               name: m.medicineName,
               type: m.medicineType,
-              strength: m.strength,
             }));
             // A medicine the hospital has never stocked has no local record yet, and the screen
             // that created one was removed. Offer the platform catalog instead: a pick with no
@@ -788,10 +787,7 @@ const MedicineSearch = ({ value, usePlatform, onPick }) => {
               className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
             >
               <div className="font-bold text-gray-900">{r.name}</div>
-              <div className="text-[10px] text-gray-500 uppercase">
-                {r.type}
-                {r.strength ? ` • ${r.strength}` : ''}
-              </div>
+              <div className="text-[10px] text-gray-500 uppercase">{r.type}</div>
             </div>
           ))}
         </div>

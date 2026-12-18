@@ -19,8 +19,14 @@ export const validators = {
   phone: (value) => {
     if (!value) return null;
     const digits = String(value).replace(/\D/g, '');
-    const cleanDigits = (digits.length > 10 && digits.startsWith('91')) ? digits.slice(-10) : digits;
+    const cleanDigits = digits.length > 10 && digits.startsWith('91') ? digits.slice(-10) : digits;
     return cleanDigits.length === 10 ? null : 'Phone number must be exactly 10 digits';
+  },
+
+  aadhar: (value) => {
+    if (!value || !String(value).trim()) return null;
+    const digits = String(value).replace(/\D/g, '');
+    return digits.length === 12 ? null : 'Aadhar number must be exactly 12 digits';
   },
 
   password: (value) => {

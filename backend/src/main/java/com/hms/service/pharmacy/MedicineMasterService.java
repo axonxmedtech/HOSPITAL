@@ -122,7 +122,6 @@ public class MedicineMasterService {
         m.setMedicineType(req.getMedicineType());
         m.setScheduleType(req.getScheduleType());
         m.setDosageForm(req.getDosageForm());
-        m.setStrength(req.getStrength());
         m.setUnitOfMeasure(req.getUnitOfMeasure());
         m.setReorderLevel(req.getReorderLevel() != null ? req.getReorderLevel() : 0);
         m.setMinStockLevel(req.getMinStockLevel() != null ? req.getMinStockLevel() : 0);

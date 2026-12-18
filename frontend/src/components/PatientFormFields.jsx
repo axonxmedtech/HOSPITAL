@@ -22,6 +22,7 @@ export const patientFormRules = {
   gender: ['required'],
   phone: ['required', 'phone'],
   email: ['email'], // optional but valid if present
+  aadharNumber: ['aadhar'],
 };
 
 /**
@@ -30,6 +31,10 @@ export const patientFormRules = {
  */
 export const stripPatientPayload = (values) => {
   const { insurance: _insurance, ...payload } = values || {};
+  if (typeof payload.aadharNumber === 'string') {
+    const digits = payload.aadharNumber.replace(/\D/g, '');
+    payload.aadharNumber = digits || null;
+  }
   return payload;
 };
 
@@ -155,6 +160,19 @@ const PatientFormFields = ({ values = {}, errors = {}, onChange, withConsent = f
             <option value="YES">Yes</option>
           </select>
         </div>
+      </div>
+
+      {/* Row: Aadhar Number */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <CharCountInput
+          label="Aadhar Number"
+          value={values.aadharNumber || ''}
+          onChange={(e) => onChange('aadharNumber', e.target.value)}
+          maxLength={14}
+          placeholder="Enter 12-digit Aadhar number"
+          error={errors.aadharNumber}
+          showCount={false}
+        />
       </div>
 
       {/* Address - Full width */}

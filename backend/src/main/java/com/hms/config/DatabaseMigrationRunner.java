@@ -268,7 +268,6 @@ public class DatabaseMigrationRunner {
         addColumnIfMissing("prescription_preset_items", "medicine_id", BIGINT_NULL);
         addColumnIfMissing("prescription_preset_items", "quantity", INT_NULL);
         backfillPrescriptionPresetType();
-        addColumnIfMissing(PRESCRIPTIONS_TABLE, "strength", "VARCHAR(50) NULL"); // V35
         backfillPrescriptionDurationText(); // V35: days missing from medicine lists
 
         // Print Settings (pages in the consultation-complete print) + bill payment timing.
@@ -322,6 +321,7 @@ public class DatabaseMigrationRunner {
         ensureIcuStayTable();          // ICU Phase 3
         migrateIcuWardsAndStays();
         ensurePatientDuplicatePhoneAckColumns(); // Patient duplicate prevention (Phase A)
+        addColumnIfMissing(PATIENTS_TABLE, "aadhar_number", "VARCHAR(12) DEFAULT NULL"); // V59
         ensureAppointmentActiveSlotUniqueness(); // V49 — one active booking per doctor slot
         ensureRequestIdempotencyTable(); // V50 — idempotent IPD prescriptions / lab orders
         ensureTenantNumberSequences(); // V51 — per-hospital PAT / BIL numbers

@@ -280,6 +280,7 @@ public class PatientService {
         if (patient.getPhone() == null || !patient.getPhone().matches("^[0-9]{10}$")) {
             throw new IllegalArgumentException("Phone number must be exactly 10 digits");
         }
+        patient.setAadharNumber(normalizeAndValidateAadhar(patient.getAadharNumber()));
         validateDateOfBirth(patient.getDateOfBirth());
 
         // Get hospital_id from security context (multi-tenant isolation)
@@ -379,6 +380,7 @@ public class PatientService {
         if (updatedData.getPhone() == null || !updatedData.getPhone().matches("^[0-9]{10}$")) {
             throw new IllegalArgumentException("Phone number must be exactly 10 digits");
         }
+        updatedData.setAadharNumber(normalizeAndValidateAadhar(updatedData.getAadharNumber()));
 
         // Ensure patient exists and belongs to this hospital
         Patient existingPatient = getPatientById(publicId);
@@ -412,6 +414,7 @@ public class PatientService {
         existingPatient.setDateOfBirth(updatedData.getDateOfBirth());
         existingPatient.setGender(updatedData.getGender());
         existingPatient.setPhone(updatedData.getPhone());
+        existingPatient.setAadharNumber(updatedData.getAadharNumber());
         existingPatient.setAddress(updatedData.getAddress());
         existingPatient.setMedicalHistory(updatedData.getMedicalHistory());
 
@@ -1256,6 +1259,17 @@ public class PatientService {
         java.util.List<com.hms.entity.Prescription> prescriptions = prescriptionRepository.findByIpdAdmissionIdOrderByStartDate(ipdId);
         
         return pdfService.generateIpdPrescriptionPdf(hospital, patient, ipd, prescriptions);
+    }
+
+    private static String normalizeAndValidateAadhar(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String digits = raw.replaceAll("[^0-9]", "");
+        if (!digits.matches("^[0-9]{12}$")) {
+            throw new IllegalArgumentException("Aadhar number must be exactly 12 digits");
+        }
+        return digits;
     }
 }
 

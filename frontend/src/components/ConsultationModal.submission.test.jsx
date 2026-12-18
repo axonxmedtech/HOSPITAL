@@ -128,8 +128,7 @@ describe('ConsultationModal — submission', () => {
     await user.type(screen.getByPlaceholderText('Search medicine from catalog...'), name);
     await user.click(screen.getByRole('button', { name: `pick ${name}` }));
 
-    // Strength, dose and duration are structured fields: "500mg" → 500 mg, 1 tablet, "5 Days" → 5.
-    await user.type(screen.getByLabelText('Strength'), dosage.match(/\d+/)[0]);
+    // Dose and duration are structured fields: 1 tablet, "5 Days" → 5.
     await user.selectOptions(screen.getByLabelText('Dose'), '1');
     await user.type(screen.getByLabelText('Duration'), duration.match(/\d+/)[0]);
     if (frequency) {
@@ -173,7 +172,6 @@ describe('ConsultationModal — submission', () => {
     expect(payload.prescription).toHaveLength(1);
     expect(payload.prescription[0]).toMatchObject({
       medicineName: 'Paracetamol',
-      strength: '500 mg',
       dosage: '1 tablet',
       duration: '5 Days',
     });
@@ -192,7 +190,6 @@ describe('ConsultationModal — submission', () => {
 
     await user.type(screen.getByPlaceholderText('Search medicine from catalog...'), 'Paracetamol');
     await user.click(screen.getByRole('button', { name: 'pick Paracetamol' }));
-    await user.type(screen.getByLabelText('Strength'), '500');
     await user.selectOptions(screen.getByLabelText('Dose'), '1');
     await user.type(screen.getByLabelText('Duration'), '5');
 
@@ -261,6 +258,8 @@ describe('ConsultationModal — submission', () => {
     const user = userEvent.setup();
     open();
 
+    // In-clinic medicines sit behind their card button on the right of Clinical Notes.
+    await user.click(await screen.findByRole('button', { name: /Diagnosis medicines/ }));
     const stockSearch = await screen.findByPlaceholderText(/Search active clinical stock/);
     await user.type(stockSearch, 'Saline');
     await user.click(await screen.findByRole('button', { name: /Saline 500ml/ }));

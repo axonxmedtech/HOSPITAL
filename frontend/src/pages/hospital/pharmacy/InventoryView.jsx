@@ -1,4 +1,4 @@
-﻿import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   ViewLayout,
   ViewToolbar,
@@ -414,12 +414,6 @@ const InventoryView = ({ onNavigate, refreshKey = 0 }) => {
                       Medicine Specifications
                     </h4>
                     <div className="space-y-2 text-xs">
-                      <div className="flex justify-between border-b border-gray-100 pb-1.5">
-                        <span className="text-gray-400 font-medium">Strength / Dosage:</span>
-                        <span className="font-bold text-gray-800">
-                          {selectedItem.medicine?.strength || 'N/A'}
-                        </span>
-                      </div>
                       <div className="flex justify-between border-b border-gray-100 pb-1.5">
                         <span className="text-gray-400 font-medium">UOM / Package:</span>
                         <span className="font-bold text-gray-800">

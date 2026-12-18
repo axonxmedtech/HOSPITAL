@@ -7,7 +7,7 @@ import vitalsService from '../services/vitalsService';
 import { extractApiError } from '../utils/apiError';
 import { formatDate } from '../utils/date';
 import { describeFoodTiming, FOOD_TIMING_OPTIONS } from '../utils/foodTiming';
-import { doseProblem, parseDose, strengthFromName } from '../utils/medicineDose';
+import { doseProblem, parseDose } from '../utils/medicineDose';
 import CharCountInput from './CharCountInput';
 import DateSelect from './DateSelect';
 import FrequencyInput, { isFrequencyValid } from './FrequencyInput';
@@ -29,21 +29,77 @@ const BUILT_IN_OPD_FIELD = {
 };
 
 /**
- * Pre-fill from the catalogue. Its "default dosage" is sometimes a strength ("500mg") and
- * sometimes a dose ("1 tab"): each goes to its own field. A strength in the name ("Amoxicillin
- * 250") is used when nothing else gives one. What the doctor already typed is kept.
+ * Pre-fill from the catalogue. When "default dosage" is a dose ("1 tab"), pre-fill dosage.
+ * What the doctor already typed is kept.
  */
 function catalogueDefaults(med, prev) {
   const raw = String(med.defaultDosage || '').trim();
-  const looksLikeStrength = /\d\s*(mg|mcg|g|ml|iu|%)\b/i.test(raw) && !/tab|cap/i.test(raw);
   return {
-    strength:
-      prev.strength ||
-      (looksLikeStrength ? raw.replace(/(\d)\s*([a-z%])/i, '$1 $2') : '') ||
-      strengthFromName(med.name),
-    dosage: prev.dosage || (!looksLikeStrength && parseDose(raw).amount ? raw : ''),
+    dosage: prev.dosage || (parseDose(raw).amount ? raw : ''),
     duration: med.defaultDuration || prev.duration,
   };
+}
+
+const SIDE_PANEL_ICONS = {
+  // Pill capsule
+  meds: 'M10.5 20.5a4.95 4.95 0 01-7-7l10-10a4.95 4.95 0 017 7l-10 10zM8.5 8.5l7 7',
+  // Receipt
+  items: 'M9 14l2 2 4-4M7 3h10a1 1 0 011 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 011-1z',
+};
+
+/** One of the two card buttons on the right of Clinical Notes; opens its panel below. */
+function SidePanelButton({ title, subtitle, icon, count, active, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={active}
+      className={`group relative flex items-center gap-3 w-full text-left rounded-xl border px-4 py-3 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 ${
+        active
+          ? 'bg-gradient-to-br from-teal-600 to-teal-700 border-teal-700 text-white shadow-lg shadow-teal-600/20'
+          : 'bg-white border-gray-200 text-gray-800 hover:border-teal-300 hover:shadow-md hover:-translate-y-0.5'
+      }`}
+    >
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors ${
+          active ? 'bg-white/15 text-white' : 'bg-teal-50 text-teal-700 group-hover:bg-teal-100'
+        }`}
+      >
+        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d={SIDE_PANEL_ICONS[icon]}
+          />
+        </svg>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold truncate">{title}</span>
+        <span className={`block text-xs truncate ${active ? 'text-teal-100' : 'text-gray-500'}`}>
+          {subtitle}
+        </span>
+      </span>
+      {count > 0 && (
+        <span
+          className={`inline-flex min-w-[1.5rem] h-6 items-center justify-center rounded-full px-2 text-xs font-bold ${
+            active ? 'bg-white text-teal-700' : 'bg-teal-600 text-white'
+          }`}
+        >
+          {count}
+        </span>
+      )}
+      <svg
+        className={`h-4 w-4 shrink-0 transition-transform duration-200 ${active ? 'rotate-180 text-white' : 'text-gray-400'}`}
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden
+      >
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+  );
 }
 
 const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, opd }) => {
@@ -98,6 +154,10 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
   const hasBilling = modules.includes('BILLING');
   const hasMedicalInventory = modules.includes('MEDICAL_INVENTORY');
   const hasHospitalInventory = modules.includes('HOSPITAL_INVENTORY');
+  // Right-hand panels of Clinical Notes: which one is open ('meds' | 'items' | null).
+  const [sidePanel, setSidePanel] = useState(null);
+  const showItemsPanel = hasBilling || hasHospitalInventory;
+  const showMedsPanel = hasMedicalInventory && user?.inClinic !== false;
   const [inventory, setInventory] = useState([]);
   const [administeredList, setAdministeredList] = useState([]); // List of { medicineId, medicineName, quantity, maxStock }
 
@@ -441,7 +501,6 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
 
   const [newMedicine, setNewMedicine] = useState({
     medicineName: '',
-    strength: '',
     dosage: '',
     frequency: '',
     duration: '',
@@ -520,6 +579,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
       setSearchQuery('');
       setHospitalInvSearch('');
       setActiveTab('clinical');
+      setSidePanel(null);
       setShowIpdAdmitModal(false);
       setSubmitting(false);
       setAdmitModalOpd(null);
@@ -606,7 +666,6 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
     });
     setNewMedicine({
       medicineName: '',
-      strength: '',
       dosage: '',
       frequency: '',
       duration: '',
@@ -625,7 +684,6 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
   const handleCancelEditMedicine = () => {
     setNewMedicine({
       medicineName: '',
-      strength: '',
       dosage: '',
       frequency: '',
       duration: '',
@@ -908,7 +966,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl h-[90vh] flex flex-col m-4 animate-fade-in-up">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-[96rem] h-[90vh] flex flex-col m-4 animate-fade-in-up">
         {/* Header */}
         <div className="p-6 border-b border-gray-200 flex justify-between items-center bg-white rounded-t-lg">
           <div>
@@ -992,7 +1050,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
         {/* 2-Column Layout */}
         <div className="flex flex-1 overflow-hidden">
           {/* LEFT PANEL - Patient Profile */}
-          <div className="w-1/3 border-r border-gray-200 bg-gray-50 overflow-y-auto">
+          <div className="w-1/4 border-r border-gray-200 bg-gray-50 overflow-y-auto">
             {loadingDetails ? (
               <div className="p-6 space-y-4">
                 <div className="animate-pulse">
@@ -1123,670 +1181,733 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
             {/* Tab Content */}
             <div className="flex-1 overflow-y-auto p-6 bg-white">
               {activeTab === 'clinical' ? (
-                <div className="space-y-4">
-                  <CharCountInput
-                    label="Symptoms"
-                    textarea
-                    rows={3}
-                    value={formData.symptoms}
-                    onChange={(e) => handleChange('symptoms', e.target.value)}
-                    maxLength={500}
-                    placeholder="Enter patient's symptoms..."
-                  />
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 items-start">
+                  {/* Left: the notes in the order the doctor writes them, then the follow-up / lab ticks. */}
+                  <div className="space-y-4 min-w-0">
+                    <CharCountInput
+                      label="Symptoms"
+                      textarea
+                      rows={3}
+                      value={formData.symptoms}
+                      onChange={(e) => handleChange('symptoms', e.target.value)}
+                      maxLength={500}
+                      placeholder="Enter patient's symptoms..."
+                    />
 
-                  <div className="flex flex-wrap items-center gap-2 -mt-2">
-                    {symptomPresets.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => handleInsertSymptomPreset(preset.text)}
-                        className="inline-flex items-center px-3 py-1 text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200 rounded-full hover:bg-teal-100 transition"
-                      >
-                        {preset.text}
-                      </button>
-                    ))}
-                    {symptomPresets.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowManageSymptomPresets(true)}
-                        className="text-xs text-gray-500 hover:text-gray-700 underline"
-                      >
-                        Add your first symptom preset
-                      </button>
-                    )}
-                    {symptomPresets.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowManageSymptomPresets(true)}
-                        className="text-xs text-gray-500 hover:text-gray-700 underline ml-1"
-                      >
-                        Manage
-                      </button>
-                    )}
-                  </div>
+                    <div className="flex flex-wrap items-center gap-2 -mt-2">
+                      {symptomPresets.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => handleInsertSymptomPreset(preset.text)}
+                          className="inline-flex items-center px-3 py-1 text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200 rounded-full hover:bg-teal-100 transition"
+                        >
+                          {preset.text}
+                        </button>
+                      ))}
+                      {symptomPresets.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowManageSymptomPresets(true)}
+                          className="text-xs text-gray-500 hover:text-gray-700 underline"
+                        >
+                          Add your first symptom preset
+                        </button>
+                      )}
+                      {symptomPresets.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowManageSymptomPresets(true)}
+                          className="text-xs text-gray-500 hover:text-gray-700 underline ml-1"
+                        >
+                          Manage
+                        </button>
+                      )}
+                    </div>
 
-                  <CharCountInput
-                    label="Diagnosis"
-                    textarea
-                    rows={3}
-                    value={formData.diagnosis}
-                    onChange={(e) => handleChange('diagnosis', e.target.value)}
-                    maxLength={500}
-                    placeholder="Enter diagnosis..."
-                  />
+                    <CharCountInput
+                      label="Treatment Notes"
+                      textarea
+                      rows={4}
+                      value={formData.treatmentNotes}
+                      onChange={(e) => handleChange('treatmentNotes', e.target.value)}
+                      maxLength={500}
+                      placeholder="Enter treatment plan and notes..."
+                    />
 
-                  <div className="flex flex-wrap items-center gap-2 -mt-2">
-                    {diagnosisPresets.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => handleInsertDiagnosisPreset(preset.text)}
-                        className="inline-flex items-center px-3 py-1 text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200 rounded-full hover:bg-teal-100 transition"
-                      >
-                        {preset.text}
-                      </button>
-                    ))}
-                    {diagnosisPresets.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowManageDiagnosisPresets(true)}
-                        className="text-xs text-gray-500 hover:text-gray-700 underline"
-                      >
-                        Add your first diagnosis preset
-                      </button>
-                    )}
-                    {diagnosisPresets.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowManageDiagnosisPresets(true)}
-                        className="text-xs text-gray-500 hover:text-gray-700 underline ml-1"
-                      >
-                        Manage
-                      </button>
-                    )}
-                  </div>
+                    <div className="flex flex-wrap items-center gap-2 -mt-2">
+                      {notePresets.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => handleInsertPreset(preset.text)}
+                          className="inline-flex items-center px-3 py-1 text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200 rounded-full hover:bg-teal-100 transition"
+                        >
+                          {preset.text}
+                        </button>
+                      ))}
+                      {notePresets.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowManagePresets(true)}
+                          className="text-xs text-gray-500 hover:text-gray-700 underline"
+                        >
+                          Add your first quick note
+                        </button>
+                      )}
+                      {notePresets.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowManagePresets(true)}
+                          className="text-xs text-gray-500 hover:text-gray-700 underline ml-1"
+                        >
+                          Manage
+                        </button>
+                      )}
+                    </div>
 
-                  {/* Hospital Inventory Items Used Section */}
-                  {(hasBilling || hasHospitalInventory) && (
-                    <div className="bg-slate-50 p-4 rounded-xl border border-gray-200 mt-4 space-y-3">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <h4 className="text-sm font-bold text-gray-800">Items Used / Charges</h4>
-                          <p className="text-xs text-gray-500 mt-0.5">
-                            {hasHospitalInventory
-                              ? 'Search hospital inventory items — linked fees are auto-applied to billing.'
-                              : 'Applicable standard consultation charges.'}
-                          </p>
-                        </div>
+                    <CharCountInput
+                      label="Diagnosis"
+                      textarea
+                      rows={3}
+                      value={formData.diagnosis}
+                      onChange={(e) => handleChange('diagnosis', e.target.value)}
+                      maxLength={500}
+                      placeholder="Enter diagnosis..."
+                    />
+
+                    <div className="flex flex-wrap items-center gap-2 -mt-2">
+                      {diagnosisPresets.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => handleInsertDiagnosisPreset(preset.text)}
+                          className="inline-flex items-center px-3 py-1 text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200 rounded-full hover:bg-teal-100 transition"
+                        >
+                          {preset.text}
+                        </button>
+                      ))}
+                      {diagnosisPresets.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowManageDiagnosisPresets(true)}
+                          className="text-xs text-gray-500 hover:text-gray-700 underline"
+                        >
+                          Add your first diagnosis preset
+                        </button>
+                      )}
+                      {diagnosisPresets.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowManageDiagnosisPresets(true)}
+                          className="text-xs text-gray-500 hover:text-gray-700 underline ml-1"
+                        >
+                          Manage
+                        </button>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-3">
+                        <input
+                          id="followup-checkbox"
+                          type="checkbox"
+                          checked={formData.followUpRequired}
+                          onChange={(e) =>
+                            setFormData((prev) => ({ ...prev, followUpRequired: e.target.checked }))
+                          }
+                          className="h-4 w-4"
+                        />
+                        <label
+                          htmlFor="followup-checkbox"
+                          className="text-sm font-medium text-gray-700"
+                        >
+                          Schedule Follow-up
+                        </label>
                       </div>
-
-                      {/* Standard fee summary (read-only) */}
-                      {hasBilling && appliedCharges.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                          {appliedCharges.map((c, i) => (
-                            <span
-                              key={i}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100 rounded-full"
-                            >
-                              {c.description}: ₹{c.amount}
-                            </span>
-                          ))}
+                      {formData.followUpRequired && (
+                        <div className="mt-3">
+                          <label
+                            htmlFor="fld-1"
+                            className="block text-sm font-semibold text-gray-700 mb-2"
+                          >
+                            Follow-up Date
+                          </label>
+                          <DateSelect
+                            value={formData.followUpDate}
+                            onChange={(v) => handleChange('followUpDate', v)}
+                          />
                         </div>
                       )}
 
-                      {/* Hospital Inventory Search — chargeable catalog items only */}
-                      {hasHospitalInventory && (
-                        <div className="relative">
+                      <div className="mt-4">
+                        <div className="flex items-center gap-3">
                           <input
-                            type="text"
-                            placeholder="Search services (nebulization, dressing...)..."
-                            value={hospitalInvSearch}
-                            onChange={(e) => {
-                              setHospitalInvSearch(e.target.value);
-                              setHospitalInvDropdown(true);
-                            }}
-                            onFocus={() => setHospitalInvDropdown(true)}
-                            onBlur={() => setTimeout(() => setHospitalInvDropdown(false), 200)}
-                            className="w-full border border-gray-300 px-3 py-2 text-sm rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none"
+                            id="lab-checkbox"
+                            type="checkbox"
+                            checked={formData.labRequired}
+                            onChange={(e) =>
+                              setFormData((prev) => ({ ...prev, labRequired: e.target.checked }))
+                            }
+                            className="h-4 w-4"
                           />
-                          {hospitalInvDropdown && hospitalInvSearch.trim().length >= 1 && (
-                            <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto divide-y divide-gray-100">
-                              {hospitalInventoryCatalog
-                                .filter((catItem) =>
-                                  catItem.name
-                                    ?.toLowerCase()
-                                    .includes(hospitalInvSearch.toLowerCase())
-                                )
-                                .map((catItem) => {
-                                  return (
-                                    <button
-                                      key={catItem.id}
-                                      type="button"
-                                      onMouseDown={() => addOrIncrementHospitalInvItem(catItem)}
-                                      className="w-full text-left px-3 py-2 flex justify-between items-center text-xs hover:bg-slate-50"
-                                    >
-                                      <span className="font-semibold text-gray-800">
-                                        {catItem.name}
-                                      </span>
-                                      <span className="text-gray-455 font-bold">
-                                        ₹{catItem.charge?.toFixed(2)}
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              {hospitalInventoryCatalog.filter((catItem) =>
-                                catItem.name
-                                  ?.toLowerCase()
-                                  .includes(hospitalInvSearch.toLowerCase())
-                              ).length === 0 && (
-                                <div className="p-2 text-center text-xs text-gray-400">
-                                  No matching services found.
+                          <label
+                            htmlFor="lab-checkbox"
+                            className="text-sm font-medium text-gray-700"
+                          >
+                            Order Lab Tests
+                          </label>
+                        </div>
+
+                        {formData.labRequired && (
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            {LAB_OPTIONS.map((opt) => (
+                              <label key={opt} className="inline-flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={formData.labTests.includes(opt)}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setFormData((prev) => ({
+                                        ...prev,
+                                        labTests: [...prev.labTests, opt],
+                                      }));
+                                    } else {
+                                      setFormData((prev) => ({
+                                        ...prev,
+                                        labTests: prev.labTests.filter((t) => t !== opt),
+                                      }));
+                                    }
+                                  }}
+                                  className="h-4 w-4"
+                                />
+                                <span className="text-sm">{opt}</span>
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: in-clinic medicines and chargeable items, one panel open at a time. */}
+                  {(showItemsPanel || showMedsPanel) && (
+                    <div className="space-y-3 min-w-0 lg:sticky lg:top-0">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {showMedsPanel && (
+                          <SidePanelButton
+                            title="Diagnosis medicines"
+                            subtitle="Given in-clinic now"
+                            icon="meds"
+                            count={administeredList.length}
+                            active={sidePanel === 'meds'}
+                            onClick={() => setSidePanel((p) => (p === 'meds' ? null : 'meds'))}
+                          />
+                        )}
+                        {showItemsPanel && (
+                          <SidePanelButton
+                            title="Items Used / Charges"
+                            subtitle="Services added to the bill"
+                            icon="items"
+                            count={hospitalInvItems.length}
+                            active={sidePanel === 'items'}
+                            onClick={() => setSidePanel((p) => (p === 'items' ? null : 'items'))}
+                          />
+                        )}
+                      </div>
+
+                      {sidePanel === 'meds' && (
+                        <div className="animate-fade-in-up">
+                          {hasMedicalInventory && user?.inClinic !== false && (
+                            <div className="bg-slate-50 p-4 rounded-xl border border-gray-200 space-y-4">
+                              <div>
+                                <h4 className="text-sm font-bold text-gray-800">
+                                  Diagnosis medicines
+                                </h4>
+                                <p className="text-xs text-gray-550 mt-0.5">
+                                  Administer clinical items and medicines in-clinic during
+                                  consultation.
+                                </p>
+                              </div>
+
+                              {/* In-Clinic presets — one click adds the whole bundle. The doctor can
+                                                          build them here too, exactly like prescription/note presets. */}
+                              <div className="mb-3">
+                                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                                  <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">
+                                    Quick Add
+                                  </p>
+                                  <span className="flex-1" />
+                                  <button
+                                    type="button"
+                                    onClick={handleSaveCurrentAsInClinicPreset}
+                                    className="text-xs text-gray-600 hover:text-gray-800 underline whitespace-nowrap"
+                                  >
+                                    Save current as preset
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowManageInClinicPresets(true)}
+                                    className="text-xs text-gray-600 hover:text-gray-800 underline whitespace-nowrap"
+                                  >
+                                    Manage Presets
+                                  </button>
+                                </div>
+
+                                {inClinicPresets.length > 0 ? (
+                                  <div className="flex flex-wrap gap-2">
+                                    {inClinicPresets.map((preset) => (
+                                      <button
+                                        key={preset.id}
+                                        type="button"
+                                        onClick={() => applyInClinicPreset(preset)}
+                                        title={(preset.items || [])
+                                          .map((it) => {
+                                            const detail = [it.dosage, it.frequency, it.duration]
+                                              .filter(Boolean)
+                                              .join(' · ');
+                                            return `${it.medicineName} ×${it.quantity ?? 1}${detail ? ` — ${detail}` : ''}`;
+                                          })
+                                          .join('\n')}
+                                        className="px-3 py-1.5 text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 rounded-full hover:bg-teal-100 transition-colors"
+                                      >
+                                        + {preset.name}
+                                      </button>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <p className="text-xs text-gray-400">
+                                    No in-clinic presets yet — build one with “Manage Presets”.
+                                  </p>
+                                )}
+                              </div>
+
+                              {/* Search and Auto-Complete Input */}
+                              <div className="relative">
+                                <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                                  <svg
+                                    className="w-5 h-5"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                                    />
+                                  </svg>
+                                </span>
+                                <input
+                                  type="text"
+                                  placeholder="Search active clinical stock (saline, injection, etc. from medicine table)..."
+                                  value={searchQuery}
+                                  onChange={(e) => {
+                                    setSearchQuery(e.target.value);
+                                    setShowSuggestions(true);
+                                  }}
+                                  onFocus={() => setShowSuggestions(true)}
+                                  className="w-full border border-gray-300 pl-10 pr-4 py-2 text-sm rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none bg-white"
+                                />
+
+                                {/* Suggestions Dropdown */}
+                                {showSuggestions && searchQuery.trim().length >= 1 && (
+                                  <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-auto bg-white rounded-lg border border-gray-200 shadow-lg z-50 divide-y divide-gray-100">
+                                    {inventory
+                                      .filter(
+                                        (item) =>
+                                          item &&
+                                          item.name &&
+                                          item.name
+                                            .toLowerCase()
+                                            .includes(searchQuery.toLowerCase().trim())
+                                      )
+                                      .map((item) => (
+                                        <button
+                                          key={item.id}
+                                          type="button"
+                                          onMouseDown={() => {
+                                            const existing = administeredList.find(
+                                              (x) => x.medicineId === item.id
+                                            );
+                                            if (existing) {
+                                              if (existing.quantity < item.stockQuantity) {
+                                                setAdministeredList((prev) =>
+                                                  prev.map((x) =>
+                                                    x.medicineId === item.id
+                                                      ? { ...x, quantity: x.quantity + 1 }
+                                                      : x
+                                                  )
+                                                );
+                                              } else {
+                                                toastError(
+                                                  `Cannot add more. Only ${item.stockQuantity} units available in stock.`
+                                                );
+                                              }
+                                            } else {
+                                              setAdministeredList((prev) => [
+                                                ...prev,
+                                                {
+                                                  medicineId: item.id,
+                                                  medicineName: item.name,
+                                                  quantity: 1,
+                                                  maxStock: item.stockQuantity,
+                                                  dosage: item.defaultDosage || '',
+                                                  frequency: item.defaultFrequency || '',
+                                                  duration: item.defaultDuration || '',
+                                                  instructions: '',
+                                                },
+                                              ]);
+                                            }
+                                            setSearchQuery('');
+                                            setShowSuggestions(false);
+                                          }}
+                                          className="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex justify-between items-center text-sm"
+                                        >
+                                          <div>
+                                            <span className="font-semibold text-gray-800">
+                                              {item.name}
+                                            </span>
+                                            <span className="ml-2 text-xs bg-slate-100 px-2 py-0.5 rounded-full text-gray-600">
+                                              {item.type}
+                                            </span>
+                                          </div>
+                                          <span
+                                            className={`text-xs font-bold ${item.stockQuantity <= item.minStockLevel ? 'text-amber-600' : 'text-gray-500'}`}
+                                          >
+                                            Stock: {item.stockQuantity} available
+                                          </span>
+                                        </button>
+                                      ))}
+                                    {inventory.filter(
+                                      (item) =>
+                                        item &&
+                                        item.name &&
+                                        item.name
+                                          .toLowerCase()
+                                          .includes(searchQuery.toLowerCase().trim())
+                                    ).length === 0 && (
+                                      <div className="p-3 text-center text-xs text-gray-400">
+                                        No active stock item matches.
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Administered List Table */}
+                              {administeredList.length > 0 && (
+                                <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+                                  <table className="min-w-full text-sm">
+                                    <thead className="bg-slate-50 text-gray-500 font-medium border-b border-gray-200">
+                                      <tr>
+                                        <th className="px-4 py-2.5 text-left">Medicine Name</th>
+                                        <th className="px-4 py-2.5 text-center">Qty</th>
+                                        <th className="px-4 py-2.5 text-right">Stock Status</th>
+                                        <th className="px-4 py-2.5 text-right">Actions</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                      {administeredList.map((item) => (
+                                        <tr key={item.medicineId} className="hover:bg-slate-50/50">
+                                          <td className="px-4 py-3 text-left">
+                                            <div className="font-semibold text-gray-800">
+                                              {item.medicineName}
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-1.5 mt-2">
+                                              <input
+                                                type="text"
+                                                placeholder="Dosage"
+                                                value={item.dosage || ''}
+                                                onChange={(e) =>
+                                                  updateAdministeredField(
+                                                    item.medicineId,
+                                                    'dosage',
+                                                    e.target.value
+                                                  )
+                                                }
+                                                className="border border-gray-300 rounded px-1.5 py-0.5 text-xs outline-none focus:ring-1 focus:ring-teal-500 font-normal"
+                                              />
+                                              <input
+                                                type="text"
+                                                placeholder="Duration"
+                                                value={item.duration || ''}
+                                                onChange={(e) =>
+                                                  updateAdministeredField(
+                                                    item.medicineId,
+                                                    'duration',
+                                                    e.target.value
+                                                  )
+                                                }
+                                                className="border border-gray-300 rounded px-1.5 py-0.5 text-xs outline-none focus:ring-1 focus:ring-teal-500 font-normal"
+                                              />
+                                              <div className="col-span-2 flex items-center gap-2">
+                                                <span className="text-xs text-gray-500">Freq</span>
+                                                <FrequencyInput
+                                                  value={item.frequency || ''}
+                                                  onChange={(val) =>
+                                                    updateAdministeredField(
+                                                      item.medicineId,
+                                                      'frequency',
+                                                      val
+                                                    )
+                                                  }
+                                                />
+                                              </div>
+                                              <input
+                                                type="text"
+                                                placeholder="Instruction"
+                                                value={item.instructions || ''}
+                                                onChange={(e) =>
+                                                  updateAdministeredField(
+                                                    item.medicineId,
+                                                    'instructions',
+                                                    e.target.value
+                                                  )
+                                                }
+                                                className="col-span-2 border border-gray-300 rounded px-1.5 py-0.5 text-xs outline-none focus:ring-1 focus:ring-teal-500 font-normal"
+                                              />
+                                            </div>
+                                          </td>
+                                          <td className="px-4 py-3 text-center">
+                                            <div className="inline-flex items-center gap-2">
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  if (item.quantity > 1)
+                                                    updateAdministeredField(
+                                                      item.medicineId,
+                                                      'quantity',
+                                                      item.quantity - 1
+                                                    );
+                                                }}
+                                                disabled={item.quantity <= 1}
+                                                className="w-6 h-6 flex items-center justify-center border border-gray-300 rounded-md text-gray-500 hover:bg-slate-100 disabled:opacity-50"
+                                              >
+                                                -
+                                              </button>
+                                              <span className="font-bold w-6 text-center">
+                                                {item.quantity}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  if (item.quantity < item.maxStock)
+                                                    updateAdministeredField(
+                                                      item.medicineId,
+                                                      'quantity',
+                                                      item.quantity + 1
+                                                    );
+                                                  else
+                                                    toastError(
+                                                      `Cannot exceed available stock of ${item.maxStock} units.`
+                                                    );
+                                                }}
+                                                className="w-6 h-6 flex items-center justify-center border border-gray-300 rounded-md text-gray-500 hover:bg-slate-100"
+                                              >
+                                                +
+                                              </button>
+                                            </div>
+                                          </td>
+                                          <td className="px-4 py-3 text-right text-xs">
+                                            <span className="text-gray-500">
+                                              Max available: {item.maxStock}
+                                            </span>
+                                          </td>
+                                          <td className="px-4 py-3 text-right">
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setAdministeredList((prev) =>
+                                                  prev.filter(
+                                                    (x) => x.medicineId !== item.medicineId
+                                                  )
+                                                );
+                                              }}
+                                              className="text-red-500 hover:text-red-700 font-semibold text-xs"
+                                            >
+                                              Remove
+                                            </button>
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
                                 </div>
                               )}
                             </div>
                           )}
                         </div>
                       )}
-
-                      {/* Selected Items List */}
-                      {hasHospitalInventory && hospitalInvItems.length > 0 && (
-                        <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
-                          <table className="min-w-full text-xs">
-                            <thead className="bg-slate-50 text-gray-500 font-medium border-b border-gray-200">
-                              <tr>
-                                <th className="px-3 py-2 text-left">Service</th>
-                                <th className="px-3 py-2 text-center">Qty</th>
-                                <th className="px-3 py-2 text-right">Charge</th>
-                                <th className="px-3 py-2 text-right">Action</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                              {hospitalInvItems.map((item) => (
-                                <tr key={item.serviceId} className="hover:bg-slate-50/50">
-                                  <td className="px-3 py-2 font-semibold text-gray-800">
-                                    {item.name}
-                                  </td>
-                                  <td className="px-3 py-2 text-center">
-                                    <div className="inline-flex items-center gap-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => decrementHospitalInvItem(item)}
-                                        className="w-5 h-5 border border-gray-300 rounded text-gray-500 hover:bg-slate-100"
-                                      >
-                                        -
-                                      </button>
-                                      <span className="font-bold w-4 text-center">{item.qty}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => incrementHospitalInvItem(item)}
-                                        className="w-5 h-5 border border-gray-300 rounded text-gray-500 hover:bg-slate-100"
-                                      >
-                                        +
-                                      </button>
-                                    </div>
-                                  </td>
-                                  <td className="px-3 py-2 text-right text-teal-700 font-semibold">
-                                    ₹{(item.feeAmount * item.qty).toFixed(2)}
-                                  </td>
-                                  <td className="px-3 py-2 text-right">
-                                    <button
-                                      type="button"
-                                      onClick={() => removeHospitalInvItem(item.serviceId)}
-                                      className="text-red-500 hover:text-red-700 font-semibold"
-                                    >
-                                      Remove
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))}
-                              <tr className="bg-slate-50 font-semibold border-t border-gray-200">
-                                <td colSpan={2} className="px-3 py-2 text-left text-gray-700">
-                                  Total Added Charges
-                                </td>
-                                <td className="px-3 py-2 text-right text-teal-600 font-bold">
-                                  ₹
-                                  {hospitalInvItems
-                                    .reduce((s, x) => s + (x.feeAmount || 0) * x.qty, 0)
-                                    .toFixed(2)}
-                                </td>
-                                <td />
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {hasMedicalInventory && user?.inClinic !== false && (
-                    <div className="bg-slate-50 p-4 rounded-xl border border-gray-200 mt-4 space-y-4">
-                      <div>
-                        <h4 className="text-sm font-bold text-gray-800">Diagnosis medicines</h4>
-                        <p className="text-xs text-gray-550 mt-0.5">
-                          Administer clinical items and medicines in-clinic during consultation.
-                        </p>
-                      </div>
-
-                      {/* In-Clinic presets — one click adds the whole bundle. The doctor can
-                                                build them here too, exactly like prescription/note presets. */}
-                      <div className="mb-3">
-                        <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">
-                            Quick Add
-                          </p>
-                          <span className="flex-1" />
-                          <button
-                            type="button"
-                            onClick={handleSaveCurrentAsInClinicPreset}
-                            className="text-xs text-gray-600 hover:text-gray-800 underline whitespace-nowrap"
-                          >
-                            Save current as preset
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setShowManageInClinicPresets(true)}
-                            className="text-xs text-gray-600 hover:text-gray-800 underline whitespace-nowrap"
-                          >
-                            Manage Presets
-                          </button>
-                        </div>
-
-                        {inClinicPresets.length > 0 ? (
-                          <div className="flex flex-wrap gap-2">
-                            {inClinicPresets.map((preset) => (
-                              <button
-                                key={preset.id}
-                                type="button"
-                                onClick={() => applyInClinicPreset(preset)}
-                                title={(preset.items || [])
-                                  .map((it) => {
-                                    const detail = [it.dosage, it.frequency, it.duration]
-                                      .filter(Boolean)
-                                      .join(' · ');
-                                    return `${it.medicineName} ×${it.quantity ?? 1}${detail ? ` — ${detail}` : ''}`;
-                                  })
-                                  .join('\n')}
-                                className="px-3 py-1.5 text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 rounded-full hover:bg-teal-100 transition-colors"
-                              >
-                                + {preset.name}
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-xs text-gray-400">
-                            No in-clinic presets yet — build one with “Manage Presets”.
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Search and Auto-Complete Input */}
-                      <div className="relative">
-                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-                          <svg
-                            className="w-5 h-5"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                            />
-                          </svg>
-                        </span>
-                        <input
-                          type="text"
-                          placeholder="Search active clinical stock (saline, injection, etc. from medicine table)..."
-                          value={searchQuery}
-                          onChange={(e) => {
-                            setSearchQuery(e.target.value);
-                            setShowSuggestions(true);
-                          }}
-                          onFocus={() => setShowSuggestions(true)}
-                          className="w-full border border-gray-300 pl-10 pr-4 py-2 text-sm rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none bg-white"
-                        />
-
-                        {/* Suggestions Dropdown */}
-                        {showSuggestions && searchQuery.trim().length >= 1 && (
-                          <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-auto bg-white rounded-lg border border-gray-200 shadow-lg z-50 divide-y divide-gray-100">
-                            {inventory
-                              .filter(
-                                (item) =>
-                                  item &&
-                                  item.name &&
-                                  item.name.toLowerCase().includes(searchQuery.toLowerCase().trim())
-                              )
-                              .map((item) => (
-                                <button
-                                  key={item.id}
-                                  type="button"
-                                  onMouseDown={() => {
-                                    const existing = administeredList.find(
-                                      (x) => x.medicineId === item.id
-                                    );
-                                    if (existing) {
-                                      if (existing.quantity < item.stockQuantity) {
-                                        setAdministeredList((prev) =>
-                                          prev.map((x) =>
-                                            x.medicineId === item.id
-                                              ? { ...x, quantity: x.quantity + 1 }
-                                              : x
-                                          )
-                                        );
-                                      } else {
-                                        toastError(
-                                          `Cannot add more. Only ${item.stockQuantity} units available in stock.`
-                                        );
-                                      }
-                                    } else {
-                                      setAdministeredList((prev) => [
-                                        ...prev,
-                                        {
-                                          medicineId: item.id,
-                                          medicineName: item.name,
-                                          quantity: 1,
-                                          maxStock: item.stockQuantity,
-                                          dosage: item.defaultDosage || '',
-                                          frequency: item.defaultFrequency || '',
-                                          duration: item.defaultDuration || '',
-                                          instructions: '',
-                                        },
-                                      ]);
-                                    }
-                                    setSearchQuery('');
-                                    setShowSuggestions(false);
-                                  }}
-                                  className="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex justify-between items-center text-sm"
-                                >
-                                  <div>
-                                    <span className="font-semibold text-gray-800">{item.name}</span>
-                                    <span className="ml-2 text-xs bg-slate-100 px-2 py-0.5 rounded-full text-gray-600">
-                                      {item.type}
-                                    </span>
-                                  </div>
-                                  <span
-                                    className={`text-xs font-bold ${item.stockQuantity <= item.minStockLevel ? 'text-amber-600' : 'text-gray-500'}`}
-                                  >
-                                    Stock: {item.stockQuantity} available
-                                  </span>
-                                </button>
-                              ))}
-                            {inventory.filter(
-                              (item) =>
-                                item &&
-                                item.name &&
-                                item.name.toLowerCase().includes(searchQuery.toLowerCase().trim())
-                            ).length === 0 && (
-                              <div className="p-3 text-center text-xs text-gray-400">
-                                No active stock item matches.
+                      {sidePanel === 'items' && (
+                        <div className="animate-fade-in-up">
+                          {/* Hospital Inventory Items Used Section */}
+                          {(hasBilling || hasHospitalInventory) && (
+                            <div className="bg-slate-50 p-4 rounded-xl border border-gray-200 space-y-3">
+                              <div className="flex items-start justify-between">
+                                <div>
+                                  <h4 className="text-sm font-bold text-gray-800">
+                                    Items Used / Charges
+                                  </h4>
+                                  <p className="text-xs text-gray-500 mt-0.5">
+                                    {hasHospitalInventory
+                                      ? 'Search hospital inventory items — linked fees are auto-applied to billing.'
+                                      : 'Applicable standard consultation charges.'}
+                                  </p>
+                                </div>
                               </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
 
-                      {/* Administered List Table */}
-                      {administeredList.length > 0 && (
-                        <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
-                          <table className="min-w-full text-sm">
-                            <thead className="bg-slate-50 text-gray-500 font-medium border-b border-gray-200">
-                              <tr>
-                                <th className="px-4 py-2.5 text-left">Medicine Name</th>
-                                <th className="px-4 py-2.5 text-center">Qty</th>
-                                <th className="px-4 py-2.5 text-right">Stock Status</th>
-                                <th className="px-4 py-2.5 text-right">Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                              {administeredList.map((item) => (
-                                <tr key={item.medicineId} className="hover:bg-slate-50/50">
-                                  <td className="px-4 py-3 text-left">
-                                    <div className="font-semibold text-gray-800">
-                                      {item.medicineName}
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-1.5 mt-2">
-                                      <input
-                                        type="text"
-                                        placeholder="Dosage"
-                                        value={item.dosage || ''}
-                                        onChange={(e) =>
-                                          updateAdministeredField(
-                                            item.medicineId,
-                                            'dosage',
-                                            e.target.value
-                                          )
-                                        }
-                                        className="border border-gray-300 rounded px-1.5 py-0.5 text-xs outline-none focus:ring-1 focus:ring-teal-500 font-normal"
-                                      />
-                                      <input
-                                        type="text"
-                                        placeholder="Duration"
-                                        value={item.duration || ''}
-                                        onChange={(e) =>
-                                          updateAdministeredField(
-                                            item.medicineId,
-                                            'duration',
-                                            e.target.value
-                                          )
-                                        }
-                                        className="border border-gray-300 rounded px-1.5 py-0.5 text-xs outline-none focus:ring-1 focus:ring-teal-500 font-normal"
-                                      />
-                                      <div className="col-span-2 flex items-center gap-2">
-                                        <span className="text-xs text-gray-500">Freq</span>
-                                        <FrequencyInput
-                                          value={item.frequency || ''}
-                                          onChange={(val) =>
-                                            updateAdministeredField(
-                                              item.medicineId,
-                                              'frequency',
-                                              val
-                                            )
-                                          }
-                                        />
-                                      </div>
-                                      <input
-                                        type="text"
-                                        placeholder="Instruction"
-                                        value={item.instructions || ''}
-                                        onChange={(e) =>
-                                          updateAdministeredField(
-                                            item.medicineId,
-                                            'instructions',
-                                            e.target.value
-                                          )
-                                        }
-                                        className="col-span-2 border border-gray-300 rounded px-1.5 py-0.5 text-xs outline-none focus:ring-1 focus:ring-teal-500 font-normal"
-                                      />
-                                    </div>
-                                  </td>
-                                  <td className="px-4 py-3 text-center">
-                                    <div className="inline-flex items-center gap-2">
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          if (item.quantity > 1)
-                                            updateAdministeredField(
-                                              item.medicineId,
-                                              'quantity',
-                                              item.quantity - 1
-                                            );
-                                        }}
-                                        disabled={item.quantity <= 1}
-                                        className="w-6 h-6 flex items-center justify-center border border-gray-300 rounded-md text-gray-500 hover:bg-slate-100 disabled:opacity-50"
-                                      >
-                                        -
-                                      </button>
-                                      <span className="font-bold w-6 text-center">
-                                        {item.quantity}
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          if (item.quantity < item.maxStock)
-                                            updateAdministeredField(
-                                              item.medicineId,
-                                              'quantity',
-                                              item.quantity + 1
-                                            );
-                                          else
-                                            toastError(
-                                              `Cannot exceed available stock of ${item.maxStock} units.`
-                                            );
-                                        }}
-                                        className="w-6 h-6 flex items-center justify-center border border-gray-300 rounded-md text-gray-500 hover:bg-slate-100"
-                                      >
-                                        +
-                                      </button>
-                                    </div>
-                                  </td>
-                                  <td className="px-4 py-3 text-right text-xs">
-                                    <span className="text-gray-500">
-                                      Max available: {item.maxStock}
-                                    </span>
-                                  </td>
-                                  <td className="px-4 py-3 text-right">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setAdministeredList((prev) =>
-                                          prev.filter((x) => x.medicineId !== item.medicineId)
-                                        );
-                                      }}
-                                      className="text-red-500 hover:text-red-700 font-semibold text-xs"
+                              {/* Standard fee summary (read-only) */}
+                              {hasBilling && appliedCharges.length > 0 && (
+                                <div className="flex flex-wrap gap-2">
+                                  {appliedCharges.map((c, i) => (
+                                    <span
+                                      key={i}
+                                      className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100 rounded-full"
                                     >
-                                      Remove
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
+                                      {c.description}: ₹{c.amount}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* Hospital Inventory Search — chargeable catalog items only */}
+                              {hasHospitalInventory && (
+                                <div className="relative">
+                                  <input
+                                    type="text"
+                                    placeholder="Search services (nebulization, dressing...)..."
+                                    value={hospitalInvSearch}
+                                    onChange={(e) => {
+                                      setHospitalInvSearch(e.target.value);
+                                      setHospitalInvDropdown(true);
+                                    }}
+                                    onFocus={() => setHospitalInvDropdown(true)}
+                                    onBlur={() =>
+                                      setTimeout(() => setHospitalInvDropdown(false), 200)
+                                    }
+                                    className="w-full border border-gray-300 px-3 py-2 text-sm rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none"
+                                  />
+                                  {hospitalInvDropdown && hospitalInvSearch.trim().length >= 1 && (
+                                    <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto divide-y divide-gray-100">
+                                      {hospitalInventoryCatalog
+                                        .filter((catItem) =>
+                                          catItem.name
+                                            ?.toLowerCase()
+                                            .includes(hospitalInvSearch.toLowerCase())
+                                        )
+                                        .map((catItem) => {
+                                          return (
+                                            <button
+                                              key={catItem.id}
+                                              type="button"
+                                              onMouseDown={() =>
+                                                addOrIncrementHospitalInvItem(catItem)
+                                              }
+                                              className="w-full text-left px-3 py-2 flex justify-between items-center text-xs hover:bg-slate-50"
+                                            >
+                                              <span className="font-semibold text-gray-800">
+                                                {catItem.name}
+                                              </span>
+                                              <span className="text-gray-455 font-bold">
+                                                ₹{catItem.charge?.toFixed(2)}
+                                              </span>
+                                            </button>
+                                          );
+                                        })}
+                                      {hospitalInventoryCatalog.filter((catItem) =>
+                                        catItem.name
+                                          ?.toLowerCase()
+                                          .includes(hospitalInvSearch.toLowerCase())
+                                      ).length === 0 && (
+                                        <div className="p-2 text-center text-xs text-gray-400">
+                                          No matching services found.
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* Selected Items List */}
+                              {hasHospitalInventory && hospitalInvItems.length > 0 && (
+                                <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+                                  <table className="min-w-full text-xs">
+                                    <thead className="bg-slate-50 text-gray-500 font-medium border-b border-gray-200">
+                                      <tr>
+                                        <th className="px-3 py-2 text-left">Service</th>
+                                        <th className="px-3 py-2 text-center">Qty</th>
+                                        <th className="px-3 py-2 text-right">Charge</th>
+                                        <th className="px-3 py-2 text-right">Action</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                      {hospitalInvItems.map((item) => (
+                                        <tr key={item.serviceId} className="hover:bg-slate-50/50">
+                                          <td className="px-3 py-2 font-semibold text-gray-800">
+                                            {item.name}
+                                          </td>
+                                          <td className="px-3 py-2 text-center">
+                                            <div className="inline-flex items-center gap-1">
+                                              <button
+                                                type="button"
+                                                onClick={() => decrementHospitalInvItem(item)}
+                                                className="w-5 h-5 border border-gray-300 rounded text-gray-500 hover:bg-slate-100"
+                                              >
+                                                -
+                                              </button>
+                                              <span className="font-bold w-4 text-center">
+                                                {item.qty}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => incrementHospitalInvItem(item)}
+                                                className="w-5 h-5 border border-gray-300 rounded text-gray-500 hover:bg-slate-100"
+                                              >
+                                                +
+                                              </button>
+                                            </div>
+                                          </td>
+                                          <td className="px-3 py-2 text-right text-teal-700 font-semibold">
+                                            ₹{(item.feeAmount * item.qty).toFixed(2)}
+                                          </td>
+                                          <td className="px-3 py-2 text-right">
+                                            <button
+                                              type="button"
+                                              onClick={() => removeHospitalInvItem(item.serviceId)}
+                                              className="text-red-500 hover:text-red-700 font-semibold"
+                                            >
+                                              Remove
+                                            </button>
+                                          </td>
+                                        </tr>
+                                      ))}
+                                      <tr className="bg-slate-50 font-semibold border-t border-gray-200">
+                                        <td
+                                          colSpan={2}
+                                          className="px-3 py-2 text-left text-gray-700"
+                                        >
+                                          Total Added Charges
+                                        </td>
+                                        <td className="px-3 py-2 text-right text-teal-600 font-bold">
+                                          ₹
+                                          {hospitalInvItems
+                                            .reduce((s, x) => s + (x.feeAmount || 0) * x.qty, 0)
+                                            .toFixed(2)}
+                                        </td>
+                                        <td />
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
                   )}
-
-                  <CharCountInput
-                    label="Treatment Notes"
-                    textarea
-                    rows={4}
-                    value={formData.treatmentNotes}
-                    onChange={(e) => handleChange('treatmentNotes', e.target.value)}
-                    maxLength={500}
-                    placeholder="Enter treatment plan and notes..."
-                  />
-
-                  <div className="flex flex-wrap items-center gap-2 -mt-2">
-                    {notePresets.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => handleInsertPreset(preset.text)}
-                        className="inline-flex items-center px-3 py-1 text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200 rounded-full hover:bg-teal-100 transition"
-                      >
-                        {preset.text}
-                      </button>
-                    ))}
-                    {notePresets.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowManagePresets(true)}
-                        className="text-xs text-gray-500 hover:text-gray-700 underline"
-                      >
-                        Add your first quick note
-                      </button>
-                    )}
-                    {notePresets.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowManagePresets(true)}
-                        className="text-xs text-gray-500 hover:text-gray-700 underline ml-1"
-                      >
-                        Manage
-                      </button>
-                    )}
-                  </div>
-
-                  <div>
-                    <div className="flex items-center gap-3">
-                      <input
-                        id="followup-checkbox"
-                        type="checkbox"
-                        checked={formData.followUpRequired}
-                        onChange={(e) =>
-                          setFormData((prev) => ({ ...prev, followUpRequired: e.target.checked }))
-                        }
-                        className="h-4 w-4"
-                      />
-                      <label
-                        htmlFor="followup-checkbox"
-                        className="text-sm font-medium text-gray-700"
-                      >
-                        Schedule Follow-up
-                      </label>
-                    </div>
-                    {formData.followUpRequired && (
-                      <div className="mt-3">
-                        <label
-                          htmlFor="fld-1"
-                          className="block text-sm font-semibold text-gray-700 mb-2"
-                        >
-                          Follow-up Date
-                        </label>
-                        <DateSelect
-                          value={formData.followUpDate}
-                          onChange={(v) => handleChange('followUpDate', v)}
-                        />
-                      </div>
-                    )}
-
-                    <div className="mt-4">
-                      <div className="flex items-center gap-3">
-                        <input
-                          id="lab-checkbox"
-                          type="checkbox"
-                          checked={formData.labRequired}
-                          onChange={(e) =>
-                            setFormData((prev) => ({ ...prev, labRequired: e.target.checked }))
-                          }
-                          className="h-4 w-4"
-                        />
-                        <label htmlFor="lab-checkbox" className="text-sm font-medium text-gray-700">
-                          Order Lab Tests
-                        </label>
-                      </div>
-
-                      {formData.labRequired && (
-                        <div className="mt-3 grid grid-cols-2 gap-2">
-                          {LAB_OPTIONS.map((opt) => (
-                            <label key={opt} className="inline-flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={formData.labTests.includes(opt)}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setFormData((prev) => ({
-                                      ...prev,
-                                      labTests: [...prev.labTests, opt],
-                                    }));
-                                  } else {
-                                    setFormData((prev) => ({
-                                      ...prev,
-                                      labTests: prev.labTests.filter((t) => t !== opt),
-                                    }));
-                                  }
-                                }}
-                                className="h-4 w-4"
-                              />
-                              <span className="text-sm">{opt}</span>
-                            </label>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -1839,16 +1960,7 @@ const ConsultationModal = ({ isOpen, onClose, onSuccess, appointment, patient, o
                             className={`flex items-center justify-between p-3 rounded-lg border ${editingMedicineIndex === index ? 'bg-primary-50 border-primary-300' : 'bg-gray-50 border-gray-200'}`}
                           >
                             <div className="flex-1">
-                              <div className="font-semibold text-gray-800">
-                                {med.medicineName}
-                                {med.strength ? (
-                                  <span className="font-normal text-gray-600"> {med.strength}</span>
-                                ) : (
-                                  <span className="ml-2 text-xs font-semibold text-amber-700">
-                                    strength missing
-                                  </span>
-                                )}
-                              </div>
+                              <div className="font-semibold text-gray-800">{med.medicineName}</div>
                               <div className="text-xs text-gray-500 mt-1">
                                 {[med.dosage, med.frequency, med.duration || 'days missing']
                                   .filter(Boolean)

@@ -72,10 +72,6 @@ public class Prescription {
     @Column(length = 50)
     private String dosage; // the dose taken each time, e.g. "1/2 tablet"
 
-    /** Strength of the medicine, e.g. "500 mg", "250 mg/5 ml". Empty on older prescriptions. */
-    @Column(name = "strength", length = 50)
-    private String strength;
-
     @Column(length = 50)
     private String frequency; // e.g., "1-0-1" (Morning-Afternoon-Night)
 

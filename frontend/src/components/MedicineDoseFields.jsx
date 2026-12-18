@@ -1,13 +1,10 @@
-/** The strength, dose and duration fields of one prescribed medicine. Parsing lives in utils/medicineDose. */
+/** The dose and duration fields of one prescribed medicine. Parsing lives in utils/medicineDose. */
 import {
-  STRENGTH_UNITS,
   DOSE_AMOUNTS,
   DOSE_UNITS,
   DURATION_UNITS,
-  parseStrength,
   parseDose,
   parseDuration,
-  formatStrength,
   formatDose,
   formatDuration,
 } from '../utils/medicineDose';
@@ -15,39 +12,12 @@ import {
 const field =
   'border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 bg-white';
 
-/** The three rows of fields. `value` holds the strings; `onChange(patch)` updates them. */
+/** The two rows of fields. `value` holds the strings; `onChange(patch)` updates them. */
 export default function MedicineDoseFields({ value, onChange }) {
-  const s = parseStrength(value.strength);
   const d = parseDose(value.dosage);
   const r = parseDuration(value.duration);
   return (
     <>
-      <fieldset className="flex gap-2 min-w-0">
-        <legend className="sr-only">Strength</legend>
-        <input
-          type="number"
-          inputMode="decimal"
-          min="0"
-          step="any"
-          aria-label="Strength"
-          placeholder="Strength *"
-          value={s.value}
-          onChange={(e) =>
-            onChange({ strength: formatStrength(e.target.value, s.unit) || e.target.value })
-          }
-          className={`${field} flex-1 min-w-0`}
-        />
-        <select
-          aria-label="Strength unit"
-          value={s.unit}
-          onChange={(e) => onChange({ strength: formatStrength(s.value, e.target.value) })}
-          className={`${field} w-28`}
-        >
-          {STRENGTH_UNITS.map((u) => (
-            <option key={u}>{u}</option>
-          ))}
-        </select>
-      </fieldset>
       <fieldset className="flex gap-2 min-w-0">
         <legend className="sr-only">Dose</legend>
         <select

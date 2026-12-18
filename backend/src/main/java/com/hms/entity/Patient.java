@@ -125,6 +125,13 @@ public class Patient {
     private String email;
 
     /**
+     * Patient's 12-digit Aadhar number (optional)
+     */
+    @Column(name = "aadhar_number", length = 12)
+    @jakarta.validation.constraints.Pattern(regexp = "^[0-9]{12}$", message = "Aadhar number must be exactly 12 digits")
+    private String aadharNumber;
+
+    /**
      * Patient's address
      */
     @Column(length = 255)

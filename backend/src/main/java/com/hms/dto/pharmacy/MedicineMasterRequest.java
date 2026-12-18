@@ -43,10 +43,6 @@ public class MedicineMasterRequest {
     @Size(max = 100, message = "Dosage form cannot exceed 100 characters")
     @NoEmoji
     private String dosageForm;
-
-    @Size(max = 100, message = "Strength cannot exceed 100 characters")
-    @NoEmoji
-    private String strength;
     
     @NotBlank(message = "Unit of measure is required")
     @Pattern(regexp = "^(?i)(STRIP|BOTTLE|ML|TABLET|CAPSULE|TUBE|VIAL|BOX|PACK|AMP)$", message = "Invalid unit of measure")

@@ -66,8 +66,6 @@ public class MedicineMaster {
     @Column(name = "dosage_form")
     private String dosageForm;
 
-    private String strength;
-
     @Column(name = "unit_of_measure")
     private String unitOfMeasure;
 

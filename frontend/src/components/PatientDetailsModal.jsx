@@ -230,6 +230,7 @@ const PatientDetailsModal = ({ patient, onClose, initialTab = 'info' }) => {
                   <InfoField label="Gender" value={patient.gender} />
                   <InfoField label="Phone Number" value={patient.phone} />
                   <InfoField label="Email" value={patient.email || 'N/A'} />
+                  <InfoField label="Aadhar Number" value={patient.aadharNumber || 'N/A'} />
                   <InfoField label="Blood Group" value={patient.bloodGroup || 'N/A'} />
                   <InfoField
                     label="Registration Date"

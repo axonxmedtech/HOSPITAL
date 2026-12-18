@@ -118,7 +118,7 @@ describe('ConsultationModal — catalogue selection is required', () => {
     await openPrescriptionTab(user);
     const field = screen.getByPlaceholderText('Search medicine from catalog...');
     await user.type(field, 'Ascoril');
-    await user.click(screen.getByLabelText('Strength'));
+    await user.click(screen.getByLabelText('Dose'));
 
     expect(field).toHaveValue('');
     await submit(user);

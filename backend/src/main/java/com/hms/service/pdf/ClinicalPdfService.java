@@ -186,7 +186,7 @@ public class ClinicalPdfService {
 
             if (prescriptions != null && !prescriptions.isEmpty()) {
                 for (Prescription p : prescriptions) {
-                    helper.addTableCell(rxTable, withStrength(p), false);
+                    helper.addTableCell(rxTable, p.getMedicineName(), false);
                     helper.addTableCell(rxTable, PrintLabels.dose(p.getDosage(), printMode), false, PdfLayoutHelper.UNICODE_NORMAL_FONT);
                     helper.addTableCell(rxTable, PrintLabels.frequency(p.getFrequency(), printMode), false, PdfLayoutHelper.UNICODE_NORMAL_FONT);
                     helper.addTableCell(rxTable, PrintLabels.duration(p.getDuration(), printMode), false, PdfLayoutHelper.UNICODE_NORMAL_FONT);
@@ -299,7 +299,7 @@ public class ClinicalPdfService {
 
             if (prescriptions != null && !prescriptions.isEmpty()) {
                 for (Prescription p : prescriptions) {
-                    helper.addTableCell(rxTable, withStrength(p), false);
+                    helper.addTableCell(rxTable, p.getMedicineName(), false);
                     helper.addTableCell(rxTable, PrintLabels.dose(p.getDosage(), printMode), false, PdfLayoutHelper.UNICODE_NORMAL_FONT);
                     helper.addTableCell(rxTable, PrintLabels.frequency(p.getFrequency(), printMode), false, PdfLayoutHelper.UNICODE_NORMAL_FONT);
                     helper.addTableCell(rxTable, PrintLabels.duration(p.getDuration(), printMode), false, PdfLayoutHelper.UNICODE_NORMAL_FONT);
@@ -872,15 +872,5 @@ public class ClinicalPdfService {
         } catch (RuntimeException e) {
             return null;
         }
-    }
-
-    /** "Paracetamol 500 mg": the strength is printed with the name when it was recorded. */
-    private static String withStrength(Prescription p) {
-        String name = p.getMedicineName() == null ? "" : p.getMedicineName();
-        String strength = p.getStrength();
-        if (strength == null || strength.isBlank() || name.toLowerCase().contains(strength.trim().toLowerCase())) {
-            return name;
-        }
-        return name + " " + strength.trim();
     }
 }

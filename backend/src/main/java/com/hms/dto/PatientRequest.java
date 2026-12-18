@@ -20,6 +20,7 @@ public class PatientRequest {
     private String gender;
     private String phone;
     private String email;
+    private String aadharNumber;
     private String address;
     private String medicalHistory;
 
@@ -37,6 +38,7 @@ public class PatientRequest {
         p.setGender(gender);
         p.setPhone(phone);
         p.setEmail(email);
+        p.setAadharNumber(aadharNumber);
         p.setAddress(address);
         p.setMedicalHistory(medicalHistory);
         return p;

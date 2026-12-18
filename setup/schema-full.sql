@@ -643,6 +643,8 @@ CREATE TABLE `patients` (
   `custom_id` varchar(255) DEFAULT NULL,
   `date_of_birth` date DEFAULT NULL,
   `email` varchar(100) DEFAULT NULL,
+  -- V59: optional 12-digit Aadhar number (digits only; normalised by PatientService).
+  `aadhar_number` varchar(12) DEFAULT NULL,
   `gender` varchar(10) NOT NULL,
   `hospital_id` bigint NOT NULL,
   `is_active` bit(1) NOT NULL,
